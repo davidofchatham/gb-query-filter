@@ -119,7 +119,7 @@ NONCE="qf-$$"
 # correct and the render stale. Recycle rather than hope 120s elapsed.
 echo ""
 echo "recycling lsphp workers (defeats opcache.revalidate_freq=120)"
-docker compose exec -T litespeed bash -c 'killall lsphp 2>/dev/null; true' >/dev/null 2>&1 || true
+bash ./bin/recycle-lsphp.sh || err "could not recycle lsphp workers — renders may be from pre-edit bytecode"
 sleep 2
 
 # fetch <query-string> [page-slug]  — empty query for the unfiltered page.
