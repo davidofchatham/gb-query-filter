@@ -77,6 +77,21 @@ return array(
 	'version'       => 8,
 
 	/*
+	 * Composes on core-structures for the `department` taxonomy alone (the v5
+	 * taxonomy page). min_version 1: core-structures defines `department` and
+	 * assigns its terms to posts from its first version.
+	 */
+	'composes_on'   => array(
+		'blueprint'   => 'core-structures',
+		'min_version' => 1,
+	),
+
+	// Structures this blueprint reads but does not define, each keyed to its owner.
+	'uses'          => array(
+		'taxonomies' => array( 'department' => 'core-structures' ),
+	),
+
+	/*
 	 * A dedicated category, so the loops can select exactly these four posts
 	 * and nothing a sibling blueprint happens to have seeded.
 	 */
