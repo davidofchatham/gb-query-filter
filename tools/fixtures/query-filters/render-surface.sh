@@ -100,18 +100,6 @@ DOMAINS=$(docker compose exec -T litespeed \
 DOMAIN_ARR=(${DOMAINS//,/ })
 MAIN="${DOMAIN_ARR[0]}"
 
-# ALL http goes through a container curl, never the host's. Windows curl is
-# built against schannel: it ignores --cacert, fails --resolve outright, and
-# returns EMPTY OUTPUT rather than an error — which here would read as "zero
-# rows rendered" and turn every count assertion into a confident wrong answer.
-#
-# --network host is required, not incidental: --resolve points at 127.0.0.1,
-# which inside a bare container is the container itself.
-#
-# -k deliberate: this tests rendered output, not certificate trust.
-CURL_IMG='curlimages/curl:latest'
-NONCE="qf-$$"
-
 # opcache: this container runs opcache.revalidate_freq=120, and it is
 # asymmetric in the worst way — opcache.enable_cli=Off, so wp-cli reads fresh
 # source while a request inside the window is served by the previous bytecode.
@@ -123,12 +111,17 @@ bash ./bin/recycle-lsphp.sh || err "could not recycle lsphp workers — renders 
 sleep 2
 
 # fetch <query-string> [page-slug]  — empty query for the unfiltered page.
+#
+# The env's bin/fetch.sh busts the page cache and fails on no response or a
+# truncated 200. The -n check stays: a non-200 with no body still exits 0 there.
+# err only leaves the $(...) subshell; set -e on the assignment stops the run,
+# so always assign the result, never nest the call inside another command.
 fetch(){
-    local qs="${1:-}"
-    local url="https://${MAIN}/${2:-${PAGE}}/?nocache=${NONCE}"
-    [ -n "${qs}" ] && url="${url}&${qs}"
-    docker run --rm --network host "${CURL_IMG}" \
-        -sS -k --resolve "${MAIN}:443:127.0.0.1" "${url}" 2>/dev/null
+    local url="${MAIN}/${2:-${PAGE}}/" body
+    [ -z "${1:-}" ] || url="${url}?${1}"
+    body=$(bash ./bin/fetch.sh "${url}") || err "fetch failed: ${url}"
+    [ -n "${body}" ] || err "empty response: ${url}"
+    printf '%s' "${body}"
 }
 
 # rows <body> <marker>  — how many rows that loop rendered.
@@ -165,8 +158,7 @@ expect(){
 echo ""
 echo "0. preconditions (site: ${SITE}, domain: ${MAIN}, page: /${PAGE}/)"
 
-BASE=$(fetch || true)
-[ -n "${BASE}" ] || err "empty response for /${PAGE}/ — check --network host and that the stack is up."
+BASE=$(fetch)
 
 case "${BASE}" in
     *'</html>'*) ok "response is a complete HTML document ($(printf '%s' "${BASE}" | wc -c) bytes)" ;;
@@ -199,8 +191,7 @@ esac
 echo ""
 echo "1. scoped filter block, scoped params (the happy path)"
 
-SCOPED=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bsearch%5D=Bravo' || true)
-[ -n "${SCOPED}" ] || err 'empty response for the scoped request'
+SCOPED=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bsearch%5D=Bravo')
 
 expect "${SCOPED}" "${M_SCOPED}"     1 'scoped loop filters on its own scoped params'
 expect "${SCOPED}" "${M_CONTROL}"    4 'control loop untouched by another loop scoped params'
@@ -225,8 +216,7 @@ expect "${SCOPED}" "${M_CLASSMATCH}" 4 'classmatch loop untouched by another loo
 echo ""
 echo "2. unscoped filter block, flat params (characterization)"
 
-FLAT=$(fetch 'gbqf_search=Bravo' || true)
-[ -n "${FLAT}" ] || err 'empty response for the flat request'
+FLAT=$(fetch 'gbqf_search=Bravo')
 
 n_uns=$(rows "${FLAT}" "${M_UNSCOPED}")
 if [ "${n_uns}" = "4" ]; then
@@ -252,8 +242,7 @@ expect "${FLAT}" "${M_CLASSMATCH}" 4 'classmatch loop untouched by flat params'
 echo ""
 echo "3. scoped params for an unregistered target (invariant 2)"
 
-FORGED=$(fetch 'gbqf%5Bgbqf-loop-control%5D%5Bsearch%5D=Bravo' || true)
-[ -n "${FORGED}" ] || err 'empty response for the forged request'
+FORGED=$(fetch 'gbqf%5Bgbqf-loop-control%5D%5Bsearch%5D=Bravo')
 
 expect "${FORGED}" "${M_CONTROL}"    4 'control loop ignores params forged in its own name'
 expect "${FORGED}" "${M_UNSCOPED}"   4 'unscoped loop ignores forged params'
@@ -320,8 +309,7 @@ expect "${BASE}" "${M_LEGACY}" 4 'legacy-class loop unaffected with no params pr
 echo ""
 echo "5. scoped match by class, loop id differs from target name (v2)"
 
-ALIAS=$(fetch 'gbqf%5Bgbqf-alias%5D%5Bsearch%5D=Bravo' || true)
-[ -n "${ALIAS}" ] || err 'empty response for the class-match request'
+ALIAS=$(fetch 'gbqf%5Bgbqf-alias%5D%5Bsearch%5D=Bravo')
 
 n_cm=$(rows "${ALIAS}" "${M_CLASSMATCH}")
 if [ "${n_cm}" = "1" ]; then
@@ -472,8 +460,7 @@ check_refs "${BASE}" 'targeting page'
 # rendered by one method now, but the id stem (cat / tag / tax_<slug>) is what
 # each caller passes, so each is asserted by its own stem.
 TAX_PAGE='gbqf-taxonomy'
-TX=$(fetch '' "${TAX_PAGE}" || true)
-[ -n "${TX}" ] || err "empty response for /${TAX_PAGE}/ — reseed the blueprint (v5+)."
+TX=$(fetch '' "${TAX_PAGE}")
 
 echo "   taxonomy fields (page: /${TAX_PAGE}/)"
 
@@ -541,8 +528,7 @@ check_refs "${TX}" 'taxonomy page'
 # group that fell back to a select fails it too, so removing the rendering
 # cannot read as a pass.
 BTN_PAGE='gbqf-buttons'
-BT=$(fetch '' "${BTN_PAGE}" || true)
-[ -n "${BT}" ] || err "empty response for /${BTN_PAGE}/ — reseed the blueprint (v6+)."
+BT=$(fetch '' "${BTN_PAGE}")
 
 echo "   buttons control (page: /${BTN_PAGE}/)"
 
@@ -614,8 +600,7 @@ check_refs "${BT}" 'buttons page'
 # attributes are ignored once the list exists (any checkbox set means the
 # fallback fired).
 TL_PAGE='gbqf-taxlist'
-TL=$(fetch '' "${TL_PAGE}" || true)
-[ -n "${TL}" ] || err "empty response for /${TL_PAGE}/ — reseed the blueprint (v7+)."
+TL=$(fetch '' "${TL_PAGE}")
 
 echo ""
 echo "   taxonomies attribute (page: /${TL_PAGE}/)"
@@ -660,8 +645,7 @@ check_refs "${TL}" 'taxonomy-list page'
 # Counted across the page, so a visible-label block that kept its placeholder
 # shows up as a second placeholder rather than hiding behind the opt-out block.
 SL_PAGE='gbqf-searchlabel'
-SL=$(fetch '' "${SL_PAGE}" || true)
-[ -n "${SL}" ] || err "empty response for /${SL_PAGE}/ — reseed the blueprint (v8+)."
+SL=$(fetch '' "${SL_PAGE}")
 
 echo ""
 echo "   search label (page: /${SL_PAGE}/)"
@@ -703,8 +687,7 @@ check_refs "${SL}" 'search-label page'
 echo ""
 echo "7. Meta Box field filter, id-matched target (v3)"
 
-MB=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5Bgbqf_color%5D=red' || true)
-[ -n "${MB}" ] || err 'empty response for the Meta Box field request'
+MB=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5Bgbqf_color%5D=red')
 
 expect "${MB}" "${M_SCOPED}"     2 'scoped loop filters on its owned Meta Box field'
 expect "${MB}" "${M_CONTROL}"    4 'control loop untouched by a Meta Box field filter'
@@ -731,8 +714,7 @@ expect "${MB}" "${M_CLASSMATCH}" 4 'classmatch loop untouched by another target 
 echo ""
 echo "8. ACF field filter, class-matched target (v3)"
 
-ACF=$(fetch 'gbqf%5Bgbqf-alias%5D%5Bmeta%5D%5Bgbqf_size%5D=large' || true)
-[ -n "${ACF}" ] || err 'empty response for the ACF field request'
+ACF=$(fetch 'gbqf%5Bgbqf-alias%5D%5Bmeta%5D%5Bgbqf_size%5D=large')
 
 n_acf=$(rows "${ACF}" "${M_CLASSMATCH}")
 if [ "${n_acf}" = "2" ]; then
@@ -774,8 +756,7 @@ expect "${ACF}" "${M_LEGACY}"   4 'legacy loop untouched by an ACF field filter'
 echo ""
 echo "9. field ownership — unowned keys are ignored (v3)"
 
-OWN_A=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5Bgbqf_size%5D=large' || true)
-[ -n "${OWN_A}" ] || err 'empty response for the unowned-ACF-field request'
+OWN_A=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5Bgbqf_size%5D=large')
 
 n_a=$(rows "${OWN_A}" "${M_SCOPED}")
 if [ "${n_a}" = "4" ]; then
@@ -787,8 +768,7 @@ else
     note '"owns nothing", never "owns everything".'
 fi
 
-OWN_B=$(fetch 'gbqf%5Bgbqf-alias%5D%5Bmeta%5D%5Bgbqf_color%5D=red' || true)
-[ -n "${OWN_B}" ] || err 'empty response for the unowned-MetaBox-field request'
+OWN_B=$(fetch 'gbqf%5Bgbqf-alias%5D%5Bmeta%5D%5Bgbqf_color%5D=red')
 
 n_b=$(rows "${OWN_B}" "${M_CLASSMATCH}")
 if [ "${n_b}" = "4" ]; then
@@ -827,11 +807,9 @@ expect "${OWN_B}" "${M_CONTROL}" 4 'control loop untouched by an unowned-field r
 echo ""
 echo "   arbitrary undeclared protected key (the oracle this fix closed)"
 
-ORACLE_HIT=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5B_gbqf_undeclared%5D=zulu' || true)
-[ -n "${ORACLE_HIT}" ] || err 'empty response for the oracle (correct value) request'
+ORACLE_HIT=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5B_gbqf_undeclared%5D=zulu')
 
-ORACLE_MISS=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5B_gbqf_undeclared%5D=yankee' || true)
-[ -n "${ORACLE_MISS}" ] || err 'empty response for the oracle (wrong value) request'
+ORACLE_MISS=$(fetch 'gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5B_gbqf_undeclared%5D=yankee')
 
 n_hit=$(rows "${ORACLE_HIT}" "${M_SCOPED}")
 n_miss=$(rows "${ORACLE_MISS}" "${M_SCOPED}")
@@ -866,15 +844,14 @@ echo "10. pagination key (page: /${PAGING_PAGE}/)"
 PG_KEY='query-gbqfpag0-page'
 PG_SEARCH='gbqf%5Bgbqf-loop-paging%5D%5Bsearch%5D=Bravo'
 
-PG_BASE=$(fetch '' "${PAGING_PAGE}" || true)
-[ -n "${PG_BASE}" ] || err "empty response for /${PAGING_PAGE}/ — reseed the blueprint (v4+)."
+PG_BASE=$(fetch '' "${PAGING_PAGE}")
 expect "${PG_BASE}" "${M_PAGING}" 1 'paging loop renders 1 of 4 rows per page'
 
-PG_P3=$(fetch "${PG_KEY}=3" "${PAGING_PAGE}" || true)
+PG_P3=$(fetch "${PG_KEY}=3" "${PAGING_PAGE}")
 expect "${PG_P3}" "${M_PAGING}" 1 'page 3 exists unfiltered (fixture has 4 pages)'
 
 # Precondition, not a plugin assertion: this is the state the bug lands in.
-PG_STALE=$(fetch "${PG_KEY}=3&${PG_SEARCH}" "${PAGING_PAGE}" || true)
+PG_STALE=$(fetch "${PG_KEY}=3&${PG_SEARCH}" "${PAGING_PAGE}")
 expect "${PG_STALE}" "${M_PAGING}" 0 'precondition: a stale page 3 plus a 1-row search renders an empty loop'
 
 # reset_href <body>  — the first filter block's Reset href, entity-decoded.
@@ -893,7 +870,8 @@ else
 fi
 
 # Flat branch of get_reset_url(): the unscoped block on the targeting page.
-FLAT_RESET=$(reset_href "$(fetch "${PG_KEY}=3&gbqf_search=Bravo" || true)")
+PG_FLAT=$(fetch "${PG_KEY}=3&gbqf_search=Bravo")
+FLAT_RESET=$(reset_href "${PG_FLAT}")
 if [ -z "${FLAT_RESET}" ]; then
     bad 'no Reset href on the targeting page'
 elif printf '%s' "${FLAT_RESET}" | grep -q 'query-.*-page'; then
