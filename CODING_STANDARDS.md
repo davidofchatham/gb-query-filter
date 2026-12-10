@@ -19,8 +19,9 @@ Check each against the diff. The owner decides what the rule says.
 
 | What the reviewer checks | Owner |
 |---|---|
-| `composer lint` passes. A failing gate is a blocker, and its checks are not restated here. | `phpcs.xml` |
+| `composer lint` passes. A failing gate is a blocker, and its checks are not restated here. `tools/hooks/pre-commit` runs it on staged PHP; its header says how to install it. | `phpcs.xml` |
 | The three security invariants hold: no privilege leak, no filtering an unconnected loop, and no filtering on a field the block does not own. | `CONTEXT.md` §Security invariants |
+| A change to how `Filters` writes query args only narrows the loop, keeps render-surface §11 passing, and adds a §11 row for any new arg. | `CONTEXT.md` §Security invariants (invariant 1), ADR-0004 |
 | Any control or output added or modified meets the accessibility gate. A miss is a blocker. | `CONTEXT.md` §Accessibility, ADR-0003 |
 | Settings are read through `Settings`, filter params through `Params`, and the targeting decision is made only in `Targeting::match()`. | `CONTEXT.md` §Architecture |
 | Block attribute defaults do not change, and the JS and PHP registrations agree. | `CONTEXT.md` §Non-obvious gotchas |
