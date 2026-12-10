@@ -276,15 +276,19 @@ $post_slugs = wp_list_pluck( $manifest['posts'], 'slug' );
  * @param string   $marker Per-loop string emitted before the post title.
  * @param string[] $slugs  Fixture post slugs.
  * @param string   $uid    Block uniqueId (stable, so re-seeding does not churn).
+ * @param array    $preset Extra query args, the loop's own preset (v9).
  * @return string Block markup.
  */
-$loop_markup = function ( $id, $css_class, $marker, $slugs, $uid ) {
-	$query = array(
-		'post_type'      => 'post',
-		'post_name__in'  => array_values( $slugs ),
-		'posts_per_page' => 20,
-		'orderby'        => 'title',
-		'order'          => 'ASC',
+$loop_markup = function ( $id, $css_class, $marker, $slugs, $uid, $preset = array() ) {
+	$query = array_merge(
+		array(
+			'post_type'      => 'post',
+			'post_name__in'  => array_values( $slugs ),
+			'posts_per_page' => 20,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+		),
+		$preset
 	);
 
 	$query_attrs = array(
@@ -538,5 +542,44 @@ foreach ( $manifest['searchlabel']['blocks'] as $sl_attrs ) {
 	$sl_blocks[] = '<!-- wp:gbqf/query-filter ' . wp_json_encode( $sl_attrs, JSON_HEX_TAG ) . ' /-->';
 }
 $upsert_page( $manifest['searchlabel']['page'], wp_slash( implode( "\n\n", $sl_blocks ) ) );
+
+// ---------------------------------------------------------------------------
+// v9. The presets page: each loop with its own scoped filter block, above it.
+// The OR presets of `taxor` and `metaor` are added at render time by schema.php.
+// ---------------------------------------------------------------------------
+$preset_parts = array();
+foreach ( $manifest['presets']['loops'] as $name => $spec ) {
+	$preset = $spec['query'];
+	if ( ! empty( $spec['tag_in'] ) ) {
+		$preset['tag__in'] = array();
+		foreach ( $spec['tag_in'] as $tag_slug ) {
+			$tag_term = get_term_by( 'slug', $tag_slug, 'post_tag' );
+			if ( ! $tag_term ) {
+				WP_CLI::error( "presets loop {$name}: tag {$tag_slug} not found" );
+			}
+			$preset['tag__in'][] = (int) $tag_term->term_id;
+		}
+	}
+
+	$block_attrs = array_merge(
+		array(
+			'targetId'     => $spec['id'],
+			'enableSearch' => false,
+			'enableAjax'   => false,
+		),
+		$spec['block']
+	);
+
+	$preset_parts[] = '<!-- wp:heading --><h2 class="wp-block-heading">' . esc_html( $name ) . '</h2><!-- /wp:heading -->';
+	$preset_parts[] = '<!-- wp:gbqf/query-filter ' . wp_json_encode( $block_attrs, JSON_HEX_TAG ) . ' /-->';
+	$preset_parts[] = $loop_markup( $spec['id'], '', $spec['marker'], $post_slugs, $spec['uid'], $preset );
+}
+$upsert_page( $manifest['presets']['page'], wp_slash( implode( "\n\n", $preset_parts ) ) );
+
+// The presets page's search row measures the default merge. A site that saved
+// the setting off reads as a widening bug there, so say why up front.
+if ( ! \GBQF\Settings::should_preserve_search() ) {
+	WP_CLI::warning( 'gbqf_preserve_search is off on this site; the presets page search row will report widening by configuration, not by a defect.' );
+}
 
 WP_CLI::success( '[query-filters] seeded (manifest v' . $manifest['version'] . ')' );

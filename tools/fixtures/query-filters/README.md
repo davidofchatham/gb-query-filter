@@ -65,9 +65,15 @@ A fourth page, `/gbqf-taxlist/`, carries one filter block and no loop, driven by
 
 A fifth page, `/gbqf-searchlabel/`, carries two search-only filter blocks and no loop: one leaves `hideSearchLabel` unset (which is also what a block saved before the attribute looks like), the other sets it. §6 counts each shape across the page: one visible `gbqf-filter-label` "Search" label, one `screen-reader-text` label, no placeholder after a visible label, and the placeholder kept after the hidden one. Counting across the page means a visible-label block that kept its placeholder fails as a second placeholder instead of hiding behind the opt-out block. Written first against the old markup, it failed 3 of its 5 assertions (the "no placeholder after a visible label" check passes vacuously until a visible label exists).
 
+### Presets page (v9)
+
+A sixth page, `/gbqf-presets/`, carries five loops, each claimed by its own scoped filter block, for security invariant 1 (a URL filter may only narrow a loop) and for taxonomy ownership. Four loops carry a preset that narrows them: `tag__in` and `s` in the loop's own query, and an OR `tax_query` and an OR `meta_query` added by `schema.php` on `generateblocks_query_wp_query_args` just below GBQF's priority, the way another plugin would. §11 asks each for something outside its preset. ANDed beside the preset, the filter narrows; merged into the preset's list or OR group, it widens to a different count, so a failure says which happened (table in `manifest.php` `presets`). The fifth loop's block owns only `category`, and §11 sends it a tag by the `[tag]` and the `[tax][post_tag]` routes; both must be ignored, while a search on the same block still filters.
+
+The OR presets sit at priority 19, not 10: on `testbed` another plugin's priority-10 hook nests every `tax_query` inside an AND group, which hid the OR relation and let the merge row pass against the unfixed code. The search row measures the default `gbqf_preserve_search`; `seed.php` warns when a site has it off. Written first against the unfixed merge, §11 failed 6 of its 9 assertions.
+
 ## Current result
 
-**98 passed** on `testbed` (GenerateBlocks 2.4.0, Meta Box Lite 2.8.0, ACF Pro 6.8.7, scope `targeted`), blueprint v8, against the `fix/search-label-contrast` branch (the visible search label). Through v7, 92 passed against the `feat/sidebar-redesign` branch (the `taxonomies` attribute). Through v6, 84 passed against the `feat/button-filters` branch (the `buttons` control). Through v5, 72 passed on 0.4.0 plus the pagination-key fix and the taxonomy labeling fix (14 of the 72 fail against the pre-fix markup).
+**107 passed** on `testbed`, blueprint v9, against the `fix/query-merge-and-taxonomy-ownership` branch (preset merging and taxonomy ownership). Through v8, 98 passed on `testbed` (GenerateBlocks 2.4.0, Meta Box Lite 2.8.0, ACF Pro 6.8.7, scope `targeted`) against the `fix/search-label-contrast` branch (the visible search label). Through v7, 92 passed against the `feat/sidebar-redesign` branch (the `taxonomies` attribute). Through v6, 84 passed against the `feat/button-filters` branch (the `buttons` control). Through v5, 72 passed on 0.4.0 plus the pagination-key fix and the taxonomy labeling fix (14 of the 72 fail against the pre-fix markup).
 
 ## What it caught
 

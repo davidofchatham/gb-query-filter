@@ -127,6 +127,55 @@ function gbqf_fixture_query_filters_acf_group() {
 }
 
 /**
+ * The v9 OR presets on the presets page, added the way another plugin would.
+ *
+ * Priority 19, just below GBQF's 20, so GBQF meets the preset already in the
+ * args (ADR-0004) and nothing else rewrites it first: on testbed another
+ * plugin's priority-10 hook nests every tax_query inside an AND group, which
+ * would hide the OR relation from GBQF. Scoped to two loop ids, so no other
+ * query is touched. Each OR group
+ * pairs a real clause with one that matches nothing, so the group selects the
+ * same posts as its real clause while still being a two-clause OR.
+ *
+ * @param array $args       WP_Query args.
+ * @param array $attributes Query block attributes.
+ * @return array
+ */
+function gbqf_fixture_query_filters_or_presets( $args, $attributes ) {
+	$id = isset( $attributes['htmlAttributes']['id'] ) ? $attributes['htmlAttributes']['id'] : '';
+
+	if ( 'gbqf-loop-preset-taxor' === $id ) {
+		$args['tax_query'] = array(
+			'relation' => 'OR',
+			array(
+				'taxonomy' => 'post_tag',
+				'field'    => 'slug',
+				'terms'    => array( 'gbqf-tag-one' ),
+			),
+			array(
+				'taxonomy' => 'post_tag',
+				'field'    => 'slug',
+				'terms'    => array( 'gbqf-no-such-tag' ),
+			),
+		);
+	} elseif ( 'gbqf-loop-preset-metaor' === $id ) {
+		$args['meta_query'] = array(
+			'relation' => 'OR',
+			array(
+				'key'   => 'gbqf_color',
+				'value' => 'red',
+			),
+			array(
+				'key'   => 'gbqf_color',
+				'value' => 'gbqf-no-such-color',
+			),
+		);
+	}
+
+	return $args;
+}
+
+/**
  * Register both.
  *
  * Meta Box hooks `rwmb_meta_boxes` (a filter, so it must be added before Meta
@@ -159,6 +208,8 @@ function gbqf_fixture_query_filters_register() {
 	if ( did_action( 'acf/init' ) ) {
 		gbqf_fixture_query_filters_acf_group();
 	}
+
+	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets', 19, 2 );
 }
 
 gbqf_fixture_query_filters_register();

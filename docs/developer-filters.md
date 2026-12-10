@@ -8,7 +8,7 @@ GB Query Filter is designed to coexist with other plugins that modify GenerateBl
 |--------|------|---------|---------|
 | `gbqf_filter_priority` | int | `20` | Hook priority. Higher runs later. |
 | `gbqf_filter_scope` | string | `'targeted'` | `'targeted'` (match by HTML ID/class) or `'all'` (every Query Loop, legacy). |
-| `gbqf_preserve_search` | bool | `false` | Combine GBQF search with search terms from other plugins instead of replacing. |
+| `gbqf_preserve_search` | bool | `true` | Combine GBQF search with the Query Loop's own or another plugin's search terms. `false` replaces them, which can show posts the loop was set up to leave out. |
 | `gbqf_should_apply_to_block` | bool\|null | — | Per-block override; receives `$attributes`. |
 | `gbqf_enable_debug_logging` | bool | `false` | Log query args (PHP `error_log`) and enable browser console output. Also settable via the admin page, which writes the `gbqf_enable_debug_logging` option; the filter overrides the option. |
 
@@ -40,14 +40,14 @@ The radios are not given the `screen-reader-text` class. One plugin rule hides t
 
 ## Query Argument Merging
 
-Existing query modifications are preserved, not clobbered:
+A filter only narrows what the Query Loop already shows. Existing query arguments stay in force:
 
-- `tax_query` — new clauses appended, existing relation preserved
-- `meta_query` — new clauses appended, existing relation preserved
-- `category__in` / `tag__in` — merged with existing IDs (`array_merge`)
-- Search (`s`) — replaced by default; combined with a space delimiter when `gbqf_preserve_search` is enabled
+- `tax_query` and `meta_query`: the existing query is kept as one nested group with its own relation, and GBQF's clauses are ANDed beside it, never added inside it (inside an OR group they would widen the loop).
+- Categories and tags: added as `tax_query` clauses (`include_children` false), not merged into `category__in` or `tag__in`, whose existing IDs WordPress would OR with the new ones.
+- Search (`s`): combined with any existing search term by default (WordPress requires every term). With `gbqf_preserve_search` off, the visitor's search replaces it.
+- Only the taxonomies a filter block renders a control for, and the custom fields it declares, are read from its URL parameters. Any other taxonomy or field in its namespace is ignored.
 
-When two plugins each add `tax_query` clauses, both apply (AND/OR per the existing relation). Enable debug logging to inspect query args before and after each plugin's modifications.
+Enable debug logging to inspect query args before and after GBQF's changes.
 
 ## Examples
 
@@ -60,9 +60,9 @@ add_filter( 'gbqf_filter_scope', function () {
 } );
 ```
 
-**Merge search terms from other plugins:**
+**Let a visitor's search replace existing search terms:**
 ```php
-add_filter( 'gbqf_preserve_search', '__return_true' );
+add_filter( 'gbqf_preserve_search', '__return_false' );
 ```
 
 **Adjust priority:**

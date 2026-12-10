@@ -259,138 +259,86 @@ class Filters {
 		// this loop's own HTML id. They differ whenever the match was by class,
 		// and reading the loop's id there is exactly the bug that made
 		// class-based targeting a silent no-op before 0.4.0.
-		$params       = new \GBQF\Params( $target->scope_id() );
-		$search       = $params->get_search();
-		$cat_ids      = $params->get_cat_ids();
-		$tag_ids      = $params->get_tag_ids();
-		$extra_tax    = $params->get_tax_terms();
-		$raw_meta     = $params->get_meta();
-		$meta_filters = $this->get_meta_filters( $target->mb_fields(), $raw_meta );
-		$acf_filters  = $this->get_acf_filters( $target->acf_fields(), $raw_meta );
+		$params = new \GBQF\Params( $target->scope_id() );
+		$search = $params->get_search();
 
-		// Apply search (with optional preservation of existing search terms).
+		// Search. Merged by default, so a preset search term stays in force;
+		// replacing it would widen the loop (security invariant 1). Replacing
+		// is the `gbqf_preserve_search` opt-out.
 		if ( '' !== $search ) {
-			$preserve = Settings::should_preserve_search();
+			$query_args['s'] = Settings::should_preserve_search() && ! empty( $query_args['s'] )
+				? trim( $query_args['s'] ) . ' ' . $search
+				: $search;
+		}
 
-			if ( $preserve && ! empty( $query_args['s'] ) ) {
-				// Combine search terms (WordPress uses AND logic).
-				$existing        = trim( $query_args['s'] );
-				$query_args['s'] = $existing . ' ' . $search;
-			} else {
-				// Default: replace existing search (if any).
-				$query_args['s'] = $search;
+		// Taxonomies: only those the block owns (security invariant 3). Each
+		// becomes a tax_query clause, never a merge into category__in or
+		// tag__in, whose existing values WordPress would OR with ours.
+		$owned  = $target->taxonomies();
+		$routes = array(); // Each: taxonomy, term ids, include children.
+		if ( in_array( 'category', $owned, true ) ) {
+			// The cat and tag routes keep category__in semantics: no children.
+			$routes[] = array( 'category', $params->get_cat_ids(), false );
+		}
+		if ( in_array( 'post_tag', $owned, true ) ) {
+			$routes[] = array( 'post_tag', $params->get_tag_ids(), false );
+		}
+		foreach ( $params->get_tax_terms() as $slug => $term_ids ) {
+			if ( in_array( $slug, $owned, true ) ) {
+				$routes[] = array( $slug, $term_ids, true );
 			}
 		}
 
-		// Apply categories (if any selected).
-		if ( ! empty( $cat_ids ) ) {
-
-			if ( ! empty( $query_args['category__in'] ) ) {
-				$existing                   = (array) $query_args['category__in'];
-				$query_args['category__in'] = array_unique(
-					array_merge( $existing, $cat_ids )
-				);
-			} else {
-				$query_args['category__in'] = $cat_ids;
-			}
-		}
-
-		// Apply tags (if any selected).
-		if ( ! empty( $tag_ids ) ) {
-
-			if ( ! empty( $query_args['tag__in'] ) ) {
-				$existing              = (array) $query_args['tag__in'];
-				$query_args['tag__in'] = array_unique(
-					array_merge( $existing, $tag_ids )
-				);
-			} else {
-				$query_args['tag__in'] = $tag_ids;
-			}
-		}
-
-		// Apply extra taxonomy filters via tax_query.
-		if ( ! empty( $extra_tax ) ) {
-			$tax_query = array();
-
-			if ( ! empty( $query_args['tax_query'] ) && is_array( $query_args['tax_query'] ) ) {
-				$tax_query = $query_args['tax_query'];
-			}
-
-			if ( ! empty( $tax_query ) && empty( $tax_query['relation'] ) ) {
-				$tax_query['relation'] = 'AND';
-			} elseif ( empty( $tax_query ) ) {
-				$tax_query['relation'] = 'AND';
-			}
-
-			foreach ( $extra_tax as $taxonomy => $term_ids ) {
-				$tax_query[] = array(
-					'taxonomy' => $taxonomy,
-					'field'    => 'term_id',
-					'terms'    => $term_ids,
-					'operator' => 'IN',
+		$tax_clauses = array();
+		foreach ( $routes as list( $slug, $term_ids, $children ) ) {
+			if ( ! empty( $term_ids ) ) {
+				$tax_clauses[] = array(
+					'taxonomy'         => $slug,
+					'field'            => 'term_id',
+					'terms'            => $term_ids,
+					'operator'         => 'IN',
+					'include_children' => $children,
 				);
 			}
-
-			$query_args['tax_query'] = $tax_query;
 		}
+		$this->and_into( $query_args, 'tax_query', $tax_clauses );
 
-		// Apply meta filters (Meta Box fields).
-		if ( ! empty( $meta_filters ) ) {
-			$meta_query = array();
-
-			if ( ! empty( $query_args['meta_query'] ) && is_array( $query_args['meta_query'] ) ) {
-				$meta_query = $query_args['meta_query'];
-			}
-
-			if ( ! empty( $meta_query ) && empty( $meta_query['relation'] ) ) {
-				$meta_query['relation'] = 'AND';
-			} elseif ( empty( $meta_query ) ) {
-				$meta_query['relation'] = 'AND';
-			}
-
-			foreach ( $meta_filters as $filter ) {
-				$meta_query[] = array(
-					'key'   => $filter['key'],
-					'value' => $filter['value'],
-				);
-			}
-
-			$query_args['meta_query'] = $meta_query;
-		}
-
-		// Apply ACF filters (if any).
-		if ( ! empty( $acf_filters ) ) {
-			$meta_query = array();
-
-			if ( ! empty( $query_args['meta_query'] ) && is_array( $query_args['meta_query'] ) ) {
-				$meta_query = $query_args['meta_query'];
-			}
-
-			if ( ! empty( $meta_query ) && empty( $meta_query['relation'] ) ) {
-				$meta_query['relation'] = 'AND';
-			} elseif ( empty( $meta_query ) ) {
-				$meta_query['relation'] = 'AND';
-			}
-
-			foreach ( $acf_filters as $filter ) {
-				$meta_clause = array(
-					'key'   => $filter['key'],
-					'value' => $filter['value'],
-				);
-
-				// Add compare operator if specified (for LIKE queries).
-				if ( isset( $filter['compare'] ) ) {
-					$meta_clause['compare'] = $filter['compare'];
-				}
-
-				$meta_query[] = $meta_clause;
-			}
-
-			$query_args['meta_query'] = $meta_query;
-		}
+		// Custom fields, Meta Box and ACF alike: each builder returns ready clauses.
+		$raw_meta = $params->get_meta();
+		$this->and_into(
+			$query_args,
+			'meta_query',
+			array_merge(
+				$this->get_meta_filters( $target->mb_fields(), $raw_meta ),
+				$this->get_acf_filters( $target->acf_fields(), $raw_meta )
+			)
+		);
 
 		$this->debug_log( 'Query args after GBQF (GB 1.x)', $query_args );
 
 		return $query_args;
+	}
+
+	/**
+	 * AND clauses beside a tax_query or meta_query, never inside it.
+	 *
+	 * The existing query becomes one nested group that keeps its own relation, so
+	 * a filter can only narrow what the loop already shows (security invariant
+	 * 1). Appended into an OR group, the same clauses would widen it.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array  $query_args WP_Query args, changed in place.
+	 * @param string $key        'tax_query' or 'meta_query'.
+	 * @param array  $clauses    Clauses to add; none leaves the args untouched.
+	 */
+	private function and_into( array &$query_args, $key, array $clauses ) {
+		if ( empty( $clauses ) ) {
+			return;
+		}
+		if ( ! empty( $query_args[ $key ] ) && is_array( $query_args[ $key ] ) ) {
+			array_unshift( $clauses, $query_args[ $key ] );
+		}
+		$query_args[ $key ] = array_merge( array( 'relation' => 'AND' ), $clauses );
 	}
 }

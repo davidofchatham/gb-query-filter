@@ -880,6 +880,94 @@ else
     ok 'flat Reset href drops the pagination key'
 fi
 
+# ---------------------------------------------------------------------------
+# 11. Presets and taxonomy ownership (blueprint v9, page /gbqf-presets/).
+#
+# Security invariant 1: a URL filter must not override a loop's preset, so it
+# may only narrow. Each preset loop is asked for something outside its preset;
+# ANDed beside the preset that narrows, merged into the preset's own list or OR
+# group it widens. The table in manifest.php `presets` gives both counts, and
+# each failure message names which one came back.
+#
+# Then invariant 3 for taxonomies: a block that owns only `category` must ignore
+# a tag in its namespace, by either URL route.
+# ---------------------------------------------------------------------------
+PRESET_PAGE='gbqf-presets'
+M_P_TAG='GBQFX-PRESET-TAG'
+M_P_SEARCH='GBQFX-PRESET-SEARCH'
+M_P_TAXOR='GBQFX-PRESET-TAXOR'
+M_P_METAOR='GBQFX-PRESET-METAOR'
+M_OWNED='GBQFX-OWNED-CAT'
+
+echo ""
+echo "11. presets and taxonomy ownership (page: /${PRESET_PAGE}/, v9)"
+
+PR_BASE=$(fetch '' "${PRESET_PAGE}")
+
+# Preconditions: each preset narrows its loop as designed. A loop at the wrong
+# base count means the preset never reached the query, and every row below would
+# measure something else.
+for spec in "${M_P_TAG}:2" "${M_P_SEARCH}:1" "${M_P_TAXOR}:2" "${M_P_METAOR}:2" "${M_OWNED}:4"; do
+    marker="${spec%%:*}"; want="${spec##*:}"
+    n=$(rows "${PR_BASE}" "${marker}")
+    [ "${n}" = "${want}" ] || err "presets: ${marker} rendered ${n} rows with no filter, expected ${want} — reseed (v9), and check schema.php is loaded on HTTP requests"
+done
+ok 'presets: every loop renders its preset base count'
+
+# Term ids are site-specific, so read them off the tag checkboxes the page renders.
+tag_id(){
+    printf '%s' "${PR_BASE}" | grep -o -E "value=\"[0-9]+\"[^>]*/><span>${1}</span>" | head -1 \
+        | sed -E 's/^value="([0-9]+)".*/\1/' || true
+}
+TAG_ONE=$(tag_id 'GBQF Tag One')
+TAG_TWO=$(tag_id 'GBQF Tag Two')
+{ [ -n "${TAG_ONE}" ] && [ -n "${TAG_TWO}" ]; } \
+    || err "presets: could not read the fixture tag ids off the page (one='${TAG_ONE}', two='${TAG_TWO}')"
+
+# scoped <target-id> <key-path> <value>  — one encoded scoped param.
+scoped(){ printf 'gbqf%%5B%s%%5D%s=%s' "${1}" "${2}" "${3}"; }
+
+# narrow <body> <marker> <holds> <widens> <label>
+narrow(){
+    local got; got=$(rows "${1}" "${2}")
+    if [ "${got}" = "${3}" ]; then
+        ok "${5} (${got} row(s))"
+    elif [ "${got}" = "${4}" ]; then
+        bad "${5} — got ${got} row(s): the URL filter WIDENED the preset (security invariant 1)"
+    else
+        bad "${5} — expected ${3} row(s), got ${got}"
+    fi
+}
+
+PR=$(fetch "$(scoped gbqf-loop-preset-tag '%5Btag%5D%5B%5D' "${TAG_ONE}")" "${PRESET_PAGE}")
+expect "${PR}" "${M_P_TAG}" 2 'presets: a tag inside the tag__in preset keeps its 2 rows (control)'
+
+PR=$(fetch "$(scoped gbqf-loop-preset-tag '%5Btag%5D%5B%5D' "${TAG_TWO}")" "${PRESET_PAGE}")
+narrow "${PR}" "${M_P_TAG}" 0 4 'presets: a tag outside the tag__in preset narrows to nothing'
+
+PR=$(fetch "$(scoped gbqf-loop-preset-search '%5Bsearch%5D' 'GBQF')" "${PRESET_PAGE}")
+narrow "${PR}" "${M_P_SEARCH}" 1 4 'presets: a search keeps the preset search term'
+
+# Through [tax][post_tag], not [tag]: only the `tax` route builds tax_query
+# clauses, and [tag] goes to tag__in, which never meets this preset.
+PR=$(fetch "$(scoped gbqf-loop-preset-taxor '%5Btax%5D%5Bpost_tag%5D%5B%5D' "${TAG_TWO}")" "${PRESET_PAGE}")
+narrow "${PR}" "${M_P_TAXOR}" 0 4 'presets: a taxonomy term is ANDed beside an OR tax_query preset'
+
+PR=$(fetch "$(scoped gbqf-loop-preset-metaor '%5Bmeta%5D%5Bgbqf_size%5D' 'small')" "${PRESET_PAGE}")
+narrow "${PR}" "${M_P_METAOR}" 1 3 'presets: an owned field is ANDed beside an OR meta_query preset'
+
+# Ownership. The control is the tag-one row above: the same id through the same
+# route filters a block that owns post_tag, so 4 here is the rule, not a dead param.
+PR=$(fetch "$(scoped gbqf-loop-owned-cat '%5Btag%5D%5B%5D' "${TAG_ONE}")" "${PRESET_PAGE}")
+expect "${PR}" "${M_OWNED}" 4 'ownership: a block owning only category ignores [tag]'
+
+PR=$(fetch "$(scoped gbqf-loop-owned-cat '%5Btax%5D%5Bpost_tag%5D%5B%5D' "${TAG_ONE}")" "${PRESET_PAGE}")
+expect "${PR}" "${M_OWNED}" 4 'ownership: a block owning only category ignores [tax][post_tag]'
+
+# And the loop is claimed: an unowned-taxonomy 4 must not be "not ours at all".
+PR=$(fetch "$(scoped gbqf-loop-owned-cat '%5Bsearch%5D' 'Bravo')" "${PRESET_PAGE}")
+expect "${PR}" "${M_OWNED}" 1 'ownership: the same block still filters its loop (search control)'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

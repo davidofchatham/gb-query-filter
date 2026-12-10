@@ -82,7 +82,7 @@ class Settings {
 			'gbqf_preserve_search',
 			array(
 				'sanitize_callback' => array( __CLASS__, 'sanitize_bool' ),
-				'default'           => '0',
+				'default'           => '1',
 			)
 		);
 		add_settings_field(
@@ -179,13 +179,13 @@ class Settings {
 	 * Render the preserve-search field.
 	 */
 	public static function render_field_preserve_search() {
-		$checked = (bool) get_option( 'gbqf_preserve_search', false );
+		$checked = (bool) get_option( 'gbqf_preserve_search', '1' );
 		printf(
 			'<label><input type="checkbox" id="gbqf_preserve_search" name="gbqf_preserve_search" value="1" %s /> %s</label>
 			<p class="description">%s</p>',
 			checked( $checked, true, false ),
 			esc_html__( 'Enable', 'gb-query-filter' ),
-			esc_html__( 'Combine GBQF search with search terms applied by other plugins, instead of replacing them.', 'gb-query-filter' )
+			esc_html__( 'Search within the search terms the Query Loop or another plugin already applies. When off, a visitor\'s search replaces them and can show posts the Query Loop was set up to leave out. Default: on.', 'gb-query-filter' )
 		);
 	}
 
@@ -345,12 +345,12 @@ class Settings {
 
 	/**
 	 * Check if search term preservation is enabled.
-	 * Default: false (replaces existing search terms).
+	 * Default: true (a preset search term stays in force; security invariant 1).
 	 *
 	 * @return bool
 	 */
 	public static function should_preserve_search() {
-		$preserve = (bool) get_option( 'gbqf_preserve_search', false );
+		$preserve = (bool) get_option( 'gbqf_preserve_search', '1' );
 		return (bool) apply_filters( 'gbqf_preserve_search', $preserve );
 	}
 }

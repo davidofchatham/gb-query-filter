@@ -16,6 +16,12 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 - Taxonomy filters for Categories and Tags are labeled from the taxonomy's registered label (core's "Categories" and "Tags", including translations and relabeling) instead of fixed strings. The markup is otherwise unchanged.
 - Adding a custom field in the editor drops any fields still stored behind a switched-off Meta Box or ACF filter, which the new sidebar cannot show and the front end was not rendering. Panels open on load only when they hold something or are set away from their defaults.
 - ACF layout-only fields (`tab`, `message`, `accordion`) are no longer offered in the editor's field list.
+- **A visitor's search is now combined with the Query Loop's own search term** instead of replacing it, so a loop preset to search "recipe" shows only recipes matching the visitor's term. This is the new default of the **Merge Search Terms** setting (`gbqf_preserve_search`). A site whose settings page was saved with it off keeps replacing; switch it on to get the new behavior.
+- Selected categories and tags are applied as `tax_query` clauses instead of `category__in` and `tag__in`. Results are unchanged unless something else set those arguments (see Security).
+
+### Removed
+- `Filters::apply_filters_to_gb_query_v2()`. The GenerateBlocks 2.0+ hook now calls `apply_filters_to_gb_query()` directly. To unhook GBQF from that filter, pass `apply_filters_to_gb_query`.
+- `Params::has_any_values()`, the `Plugin::$settings` property and the `Targeting` constructor's `$scope_override` argument, none of which anything used.
 
 ### Fixed
 - **The editor's AJAX toggle disagreed with the front end.** The editor defaulted `enableAjax` to off while the PHP registration defaulted it to on, so a block with AJAX switched off omitted the attribute and rendered with AJAX on. The editor default now matches, so blocks show what visitors get; no front-end behavior changes.
@@ -27,9 +33,9 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 - The **Debug Logging** setting turned on browser console output but not the PHP error log; only the `gbqf_enable_debug_logging` filter did. The setting now controls both, and the filter still overrides it.
 - A Meta Box or ACF field whose ID contains capital letters (such as `Color`) never filtered, because the URL key was lowercased before it was matched against the block's fields.
 
-### Removed
-- `Filters::apply_filters_to_gb_query_v2()`. The GenerateBlocks 2.0+ hook now calls `apply_filters_to_gb_query()` directly. To unhook GBQF from that filter, pass `apply_filters_to_gb_query`.
-- `Params::has_any_values()`, the `Plugin::$settings` property and the `Targeting` constructor's `$scope_override` argument, none of which anything used.
+### Security
+- **A URL filter could widen a Query Loop instead of narrowing it.** Categories and tags were merged into an existing `category__in` or `tag__in`, which WordPress reads as "either", so a loop limited to one category also showed posts from the category in the URL. Taxonomy and custom-field clauses were added inside an existing `tax_query` or `meta_query`, which widened an OR group set by another plugin. GBQF's clauses are now ANDed beside whatever the loop already has, so a filter can only narrow it.
+- **A filter block's URL parameters could filter on any taxonomy,** including one it shows no control for or a non-public one, which let a visitor learn which posts carry a hidden term. A block now filters only on the taxonomies it renders, as it already did for custom fields. A link that filtered by a taxonomy the block does not show stops filtering.
 
 ## [0.5.0] — 2026-10-23
 
