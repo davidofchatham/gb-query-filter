@@ -6,8 +6,8 @@
 # blind to it, and not by a little:
 #
 #   * `Targeting::register()` is called from the filter block's
-#     render_callback. No render, no registered targets, so the gate
-#     `should_apply_to_attributes()` sees an empty registry and declines every
+#     render_callback. No render, no registered targets, so
+#     `Targeting::match()` sees an empty registry and declines every
 #     loop. Under wp-cli that is indistinguishable from a working targeted mode
 #     correctly declining an unclaimed loop.
 #   * The decision itself runs inside `generateblocks_query_wp_query_args`,
@@ -35,12 +35,9 @@
 # search). Sections 7 and 8 assert the owned field filters; section 9 asserts
 # the unowned one does not, on a request that targeting cannot decline.
 #
-# CHARACTERIZATION, NOT SPECIFICATION. Sections 2 and 4 assert what the code
-# currently does, and say so in their labels — they exist because
-# `should_apply_to_attributes()` and `get_matched_target()` walk the same match
-# chain separately and do not obviously agree. Section 4 is the one to read
-# first: it is the case where the two disagreeing rules could combine to filter
-# a loop that no filter block claims, which is security invariant 2 in
+# Section 2 is CHARACTERIZATION: it pins what the flat params do today and
+# accepts either outcome. Section 4 is the one to read first: a loop that no
+# filter block claims must never be filtered, which is security invariant 2 in
 # CONTEXT.md and the subject of ADR-0001.
 #
 # Usage:
@@ -253,15 +250,12 @@ expect "${FORGED}" "${M_CLASSMATCH}" 4 'classmatch loop ignores forged params'
 # ---------------------------------------------------------------------------
 # 4. Legacy gbqf-target-* class on an UNCLAIMED loop — the one that matters.
 #
-# `should_apply_to_attributes()` returns true for any loop whose class contains
-# 'gbqf-target-', with no check that a filter block registered that name.
-# `get_matched_target()` has no such rule, so it falls through to the unscoped
-# '' entry — which the unscoped filter block on this page has registered — and
-# hands back scoped=false. Params then reads the FLAT namespace.
-#
-# If those two combine, a loop that no filter block claims is filtered by flat
-# URL params. That is exactly what security invariant 2 forbids, so this
-# section is the reason the whole blueprint exists.
+# `Targeting::match()` claims a loop only by a registered HTML id or a
+# registered target name appearing as one of its classes. The legacy
+# 'gbqf-target-' prefix claims nothing, and the unscoped block's '' entry must
+# not stand in for a loop nobody named. If either did, flat URL params would
+# filter a loop that no filter block claims. That is exactly what security
+# invariant 2 forbids, so this section is the reason the whole blueprint exists.
 #
 # The legacy loop here carries `gbqf-target-orphan`. Nothing registers 'orphan'.
 # ---------------------------------------------------------------------------

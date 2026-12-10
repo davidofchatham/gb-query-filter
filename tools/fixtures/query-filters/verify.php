@@ -101,7 +101,7 @@ if ( ! $pages ) {
 		? $ok( "legacy loop carries class {$legacy['class']}" )
 		: $bad( "legacy loop class {$legacy['class']} missing — section 4 of the harness would be vacuous" );
 
-	// Exactly three filter blocks: unscoped, scoped-by-id, scoped-by-class.
+	// The page carries exactly the manifest's filter blocks, no more.
 	$expected_filters = count( $manifest['filter_blocks'] );
 	$filter_count     = substr_count( $content, 'wp:gbqf/query-filter' );
 	$expected_filters === $filter_count

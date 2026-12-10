@@ -13,14 +13,14 @@
  * and nothing else:
  *
  *   control    no filter block anywhere claims it        -> must never filter
- *   unscoped   a filter block with targetId ''           -> ?
+ *   unscoped   a filter block with targetId ''           -> not filtered (targeted scope)
  *   scoped     a filter block with targetId = its id     -> must filter
- *   legacy     class gbqf-target-*, no filter block      -> ?
+ *   legacy     class gbqf-target-*, no filter block      -> must never filter
  *
- * The two marked `?` are the point. `Filters::should_apply_to_attributes()` and
- * `Filters::get_matched_target()` walk the same match chain independently and
- * do not agree on either case; this blueprint exists to establish what actually
- * happens rather than reasoning about it from the source.
+ * `Targeting::match()` is the only place the decision is made: a loop is
+ * claimed by a registered HTML id, or by a registered target name appearing as
+ * one of its classes. The unscoped and legacy loops pin the edges of that rule
+ * by measurement rather than by reading the source.
  *
  * Manifest owns DATA. Assertions live in render-surface.sh, because every
  * question here is about a RENDERED result set: the targeting decision happens
@@ -252,7 +252,7 @@ return array(
 			'id'     => 'gbqf-loop-unscoped',
 			'marker' => 'GBQFX-UNSCOPED',
 			'class'  => '',
-			'expect' => 'open question — an unscoped filter block registers target key \'\', which no non-empty block id can match',
+			'expect' => 'not filtered under targeted scope — an unscoped filter block registers target key \'\', which no non-empty block id can match',
 		),
 		'scoped'     => array(
 			'id'     => 'gbqf-loop-scoped',
@@ -264,7 +264,7 @@ return array(
 			'id'     => 'gbqf-loop-legacy',
 			'marker' => 'GBQFX-LEGACY',
 			'class'  => 'gbqf-target-orphan',
-			'expect' => 'open question — passes should_apply_to_attributes() on the legacy class prefix, but get_matched_target() has no entry for it',
+			'expect' => 'never filtered — the gbqf-target- prefix claims nothing; only a registered id or target name does',
 		),
 
 		/*
@@ -287,7 +287,7 @@ return array(
 			'marker' => 'GBQFX-CLASSMATCH',
 			'class'  => 'gbqf-alias',
 			'target' => 'gbqf-alias',
-			'expect' => 'open question — scoped match by class; does Params read the target key or the loop id?',
+			'expect' => 'filtered by its target\'s scoped params — Params reads the matched target key, not the loop id',
 		),
 	),
 

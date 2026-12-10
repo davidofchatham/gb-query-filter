@@ -1,0 +1,29 @@
+#!/bin/sh
+#
+# Repo-side pre-commit: run phpcs on the staged PHP files, so a lint failure stops
+# the commit instead of waiting for CI.
+#
+# Install: cp tools/hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# A global core.hooksPath replaces .git/hooks; this one still runs only if that
+# global hook chains to the repo's own. Check with: git rev-parse --git-path hooks
+#
+# phpcs.xml decides which files and rules apply; a staged file it excludes is
+# skipped by phpcs itself.
+
+cd "$(git rev-parse --show-toplevel)" || exit 2
+
+files=$(git diff --cached --name-only --diff-filter=ACM -- '*.php')
+[ -n "$files" ] || exit 0
+
+if [ ! -f vendor/bin/phpcs ]; then
+	echo "pre-commit: vendor/bin/phpcs missing. Run composer install, or commit with --no-verify." >&2
+	exit 1
+fi
+
+# shortcut: lints the worktree copy, not the staged blob; a file partly staged
+# with `git add -p` is judged on its unstaged lines too. Upgrade if that bites.
+# shellcheck disable=SC2086 # one path per word; repo paths carry no spaces.
+php vendor/bin/phpcs -q $files || {
+	echo "pre-commit: phpcs failed. Fix it (composer lint), or commit with --no-verify." >&2
+	exit 1
+}

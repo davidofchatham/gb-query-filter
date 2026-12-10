@@ -16,6 +16,7 @@ So the split is deliberate:
 | `schema.php` | registers the Meta Box and ACF fields (loaded on every request via a mu-plugin stub, because GBQF reads both registries at *render* time) |
 | `verify.php` | the fixtures are real (posts, meta values, page, five loops, three filter blocks, both fields registered, ownership disjoint, the v5 taxonomy page) |
 | `render-surface.sh` | the targeting and ownership rules, against real HTTP responses |
+| `run.sh` | nothing itself: runs the stages above in one call and prints only failures and totals |
 
 ## The fixture
 
@@ -24,10 +25,10 @@ One page, `/gbqf-targeting/`, with five Query Loops over the same four posts. Th
 | loop | claimed by | expected |
 |---|---|---|
 | `control` | nothing | never filtered |
-| `unscoped` | a filter block with `targetId ''` | open question |
+| `unscoped` | a filter block with `targetId ''` | not filtered under the `targeted` scope (§2) |
 | `scoped` | a filter block naming its id | filtered by its own scoped params |
-| `legacy` | nothing, but carries `gbqf-target-orphan` | open question |
-| `classmatch` (v2) | a filter block naming one of its **classes** | open question |
+| `legacy` | nothing, but carries `gbqf-target-orphan` | never filtered (§4) |
+| `classmatch` (v2) | a filter block naming one of its **classes** | filtered by its target's scoped params (§5) |
 
 `classmatch` exists because every other loop is claimed by HTML ID, where the matched **target key** and the **loop's own id** happen to be equal — so v1 could not tell which of the two the code actually uses. Here they differ on purpose: target `gbqf-alias`, loop id `gbqf-loop-classmatch`.
 
@@ -92,6 +93,8 @@ Every defect below was committed here as a **failing** test before being fixed, 
 Sections 1 and 3 pass — scoped targeting works by id, and forged params for an unregistered target are ignored — which is what kept §4 and §5 attributable to the targeting rule rather than to the plugin being broken generally.
 
 ## Running it
+
+`run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. Its header gives the form to call it with from Windows Git Bash. The stages by hand, for a full log:
 
 ```bash
 # from the wp-litespeed env root, in WSL

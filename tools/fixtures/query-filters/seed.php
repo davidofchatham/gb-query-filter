@@ -17,9 +17,9 @@
  * on what a sibling blueprint last seeded. No version pin: it relies on the
  * taxonomy having terms, which is checked below, not on a manifest number.
  *
- * No schema.php and no mu-plugin stub: the only registrations involved are
- * WordPress core's `post` type and `category` taxonomy, which survive a
- * snapshot restore on their own.
+ * schema.php registers the Meta Box and ACF fields and the v9 OR presets. GBQF reads both registries
+ * at render time, so this seed also writes a mu-plugin stub that loads
+ * schema.php on every request.
  *
  * @package GBQF
  */
