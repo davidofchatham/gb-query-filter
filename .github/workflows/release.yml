@@ -56,6 +56,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify no @since Unreleased remains
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if grep -rn '@since Unreleased' --include=*.php includes "${PLUGIN_SLUG}.php"; then
+            echo "::error::Replace each @since Unreleased with $VERSION before tagging (CODING_STANDARDS.md)."
+            exit 1
+          fi
+
       - name: Stage clean plugin directory
         run: |
           mkdir -p build/"$PLUGIN_SLUG"

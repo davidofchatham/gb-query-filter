@@ -11,6 +11,7 @@
 *.code-workspace
 CONTEXT.md
 CLAUDE.md
+CODING_STANDARDS.md
 docs/adr
 docs/agents
 docs/design-history
