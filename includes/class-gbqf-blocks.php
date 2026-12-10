@@ -1034,7 +1034,7 @@ class Blocks {
 	 * those map onto the same list (categories, tags, then extras), so old content renders
 	 * unchanged. Unknown taxonomies, duplicates and unknown control types are dropped.
 	 *
-	 * @since Unreleased
+	 * @since 0.6.0
 	 *
 	 * @param array $attributes Block attributes.
 	 * @return string[] Taxonomy slug => 'checkboxes' | 'select' | 'buttons'.

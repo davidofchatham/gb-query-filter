@@ -81,7 +81,7 @@ class Targeting {
 	 * Called from the filter block's render callback. Static because the caller
 	 * holds no instance — see the class docblock on ordering.
 	 *
-	 * @since Unreleased Accepts `taxonomies`.
+	 * @since 0.6.0 Accepts `taxonomies`.
 	 *
 	 * @param string $target_id HTML ID or class name of the target Query Loop.
 	 *                          Empty string for an unscoped block.

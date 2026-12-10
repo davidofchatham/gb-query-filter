@@ -4,6 +4,8 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
 ### Added
 - **Hide search label** block setting (`hideSearchLabel`, off by default), in the editor's Search panel. When on, the search label is announced by screen readers only and "Search" returns as placeholder text. Its contrast (4.5:1) is then up to your theme.
 

@@ -326,7 +326,7 @@ class Filters {
 	 * a filter can only narrow what the loop already shows (security invariant
 	 * 1). Appended into an OR group, the same clauses would widen it.
 	 *
-	 * @since Unreleased
+	 * @since 0.6.0
 	 *
 	 * @param array  $query_args WP_Query args, changed in place.
 	 * @param string $key        'tax_query' or 'meta_query'.

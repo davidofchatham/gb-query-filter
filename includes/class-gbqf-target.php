@@ -71,7 +71,7 @@ final class Target {
 	/**
 	 * Build a Target. Called by Targeting only.
 	 *
-	 * @since Unreleased Added `$taxonomies`.
+	 * @since 0.6.0 Added `$taxonomies`.
 	 *
 	 * @param string   $scope_id   Registered target key, or '' for flat mode.
 	 * @param string[] $mb_fields  Meta Box field IDs owned by the filter block.
@@ -122,7 +122,7 @@ final class Target {
 	 * Taxonomy slugs the matching filter block owns: the taxonomies it renders a
 	 * control for. Empty means none; see {@see mb_fields()}.
 	 *
-	 * @since Unreleased
+	 * @since 0.6.0
 	 *
 	 * @return string[]
 	 */
