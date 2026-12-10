@@ -58,6 +58,18 @@ if [ -f CHANGELOG.md ]; then
 	# Section names alone are not notes.
 	grep -qvE '^[[:space:]]*(###.*)?$' "$notes" \
 		|| fail "CHANGELOG.md has no '## [$version] - YYYY-MM-DD' section with text under it."
+	# Each Keep a Changelog type once, in its order; other headings are left alone.
+	while IFS= read -r problem; do
+		[ -z "$problem" ] || fail "CHANGELOG.md [$version]: $problem."
+	done <<< "$(awk '
+		BEGIN { n = split("Added Changed Deprecated Removed Fixed Security", t, " "); for (i = 1; i <= n; i++) rank[t[i]] = i }
+		/^### / {
+			h = substr($0, 5); sub(/[[:space:]]+$/, "", h)
+			if (seen[h]++) { print "### " h " appears twice"; next }
+			if (!(h in rank)) next
+			if (rank[h] < last) print "### " h " comes after ### " prev
+			else { last = rank[h]; prev = h }
+		}' "$notes")"
 else
 	fail "No CHANGELOG.md."
 fi
