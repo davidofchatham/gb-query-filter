@@ -101,7 +101,7 @@ Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePres
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 
-Blocked by: —  •  Interacts with: FW-1, FW-8
+Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9
 
 ### Code health
 
@@ -114,6 +114,16 @@ Detail home: `.scratch/render-split/spec.md`
 Progress: Not started. Found in a whole-repo audit on 2026-12-10.
 
 Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers)
+
+#### FW-9 — Browser smoke run for AJAX, front-end JS and the editor
+
+The fixtures assert PHP-side behavior over HTTP only. A real-browser run covers what they cannot see: the AJAX swap, `gbqf-frontend.js`, and the editor sidebar.
+
+Detail home: `.scratch/browser-smoke/spec.md`
+
+Progress: Not started. Raised after the 0.6.0 release, which changed all three areas with no automated coverage.
+
+Blocked by: —  •  Interacts with: FW-3
 
 ## Closed / retired
 
