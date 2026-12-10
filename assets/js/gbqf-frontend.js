@@ -16,17 +16,23 @@
             var ajaxSubmit = null;
             var resetLink = null;
 
+            /**
+             * Finds the target Query Loop in a document. A 'gb-query-' target is a
+             * GenerateBlocks unique class, so the class is tried first; any other
+             * target is a custom anchor, so the ID is tried first.
+             * CSS.escape: a valid ID such as '2024-projects' is not a valid bare
+             * selector, and querySelector would throw.
+             */
+            function findTarget( root ) {
+                var id  = '#' + CSS.escape( targetId );
+                var cls = '.' + CSS.escape( targetId );
+                return targetId.indexOf( 'gb-query-' ) === 0
+                    ? ( root.querySelector( cls ) || root.querySelector( id ) )
+                    : ( root.querySelector( id ) || root.querySelector( cls ) );
+            }
+
             if (targetId) {
-                // If targetId starts with 'gb-query-', it is a GenerateBlocks unique class —
-                // try class selector first, then fall back to ID.
-                // Otherwise, try ID first (custom anchor), then class as fallback.
-                if (targetId.indexOf('gb-query-') === 0) {
-                    targetQueryEl = document.querySelector('.' + targetId)
-                                 || document.querySelector('#' + targetId);
-                } else {
-                    targetQueryEl = document.querySelector('#' + targetId)
-                                 || document.querySelector('.' + targetId);
-                }
+                targetQueryEl = findTarget( document );
 
                 if (targetQueryEl) {
                     if (window.GBQF_DEBUG) {
@@ -209,14 +215,17 @@
                         headers: { 'X-Requested-With': 'XMLHttpRequest' }
                     })
                         .then(function (resp) {
+                            // fetch resolves on 404/500 too; an error page has no loop to
+                            // swap in, so fall back to a full submit via the catch below.
+                            if (!resp.ok) {
+                                throw new Error('GBQF: HTTP ' + resp.status);
+                            }
                             return resp.text();
                         })
                         .then(function (html) {
                             var parser = new DOMParser();
                             var doc = parser.parseFromString(html, 'text/html');
-                            var fresh = targetId.indexOf('gb-query-') === 0
-                                ? (doc.querySelector('.' + targetId) || doc.querySelector('#' + targetId))
-                                : (doc.querySelector('#' + targetId) || doc.querySelector('.' + targetId));
+                            var fresh = findTarget( doc );
 
                             if (fresh && targetQueryEl) {
                                 targetQueryEl.innerHTML = fresh.innerHTML;

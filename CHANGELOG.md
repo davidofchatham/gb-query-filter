@@ -20,6 +20,16 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 ### Fixed
 - **The editor's AJAX toggle disagreed with the front end.** The editor defaulted `enableAjax` to off while the PHP registration defaulted it to on, so a block with AJAX switched off omitted the attribute and rendered with AJAX on. The editor default now matches, so blocks show what visitors get; no front-end behavior changes.
 - The control-type dropdowns for Categories, Tags and Additional taxonomies were bare `<select>` elements whose `<label>` had no `for`, so none had an accessible name. They are now labeled `SelectControl`s (WCAG 1.3.1, 4.1.2).
+- **A target ID starting with a digit stopped every filter block on the page from working.** An ID such as `2024-projects` is valid HTML but not a valid bare CSS selector, so the front-end script threw before attaching its listeners, and auto-apply did nothing for that block or any after it. The ID is now escaped.
+- When the AJAX request returned an error page (404 or 500), the old results stayed while the URL changed to the new filter. The form now falls back to a full page submit.
+- On a site installed in a subdirectory, the Reset link rendered without JavaScript doubled the subdirectory (`/blog/blog/news/`) and led to a 404.
+- A `gbqf_filter_priority` callback in a theme's `functions.php` was ignored, because the priority was read before the theme loaded. The query hooks are now added on `after_setup_theme`, so code that unhooks them must run then or later.
+- The **Debug Logging** setting turned on browser console output but not the PHP error log; only the `gbqf_enable_debug_logging` filter did. The setting now controls both, and the filter still overrides it.
+- A Meta Box or ACF field whose ID contains capital letters (such as `Color`) never filtered, because the URL key was lowercased before it was matched against the block's fields.
+
+### Removed
+- `Filters::apply_filters_to_gb_query_v2()`. The GenerateBlocks 2.0+ hook now calls `apply_filters_to_gb_query()` directly. To unhook GBQF from that filter, pass `apply_filters_to_gb_query`.
+- `Params::has_any_values()`, the `Plugin::$settings` property and the `Targeting` constructor's `$scope_override` argument, none of which anything used.
 
 ## [0.5.0] — 2026-10-23
 

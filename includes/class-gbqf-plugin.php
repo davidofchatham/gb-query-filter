@@ -38,13 +38,6 @@ final class Plugin {
 	public $filters = null;
 
 	/**
-	 * Settings handler.
-	 *
-	 * @var Settings|null
-	 */
-	public $settings = null;
-
-	/**
 	 * Get singleton instance.
 	 *
 	 * @return Plugin
@@ -90,8 +83,7 @@ final class Plugin {
 		// Initialize filters.
 		$this->filters = new Filters();
 
-		// Initialize settings instance and register admin hooks.
-		$this->settings = new Settings();
+		// Register admin hooks.
 		Settings::init();
 
 		/**

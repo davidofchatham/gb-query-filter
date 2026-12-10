@@ -44,8 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * by it.
  *
  * The registry is static because {@see Blocks::render_query_filter_block()}
- * registers without holding an instance; the decision is an instance method so
- * its scope can be supplied rather than fetched.
+ * registers without holding an instance.
  */
 class Targeting {
 
@@ -60,23 +59,6 @@ class Targeting {
 	private static $registered = array();
 
 	/**
-	 * Forced scope, or null to resolve from Settings per loop.
-	 *
-	 * @var string|null
-	 */
-	private $scope_override;
-
-	/**
-	 * Create the targeting registry.
-	 *
-	 * @param string|null $scope_override Force a scope, bypassing Settings.
-	 *                                    Leave null in production.
-	 */
-	public function __construct( $scope_override = null ) {
-		$this->scope_override = $scope_override;
-	}
-
-	/**
 	 * The scope in force, resolved per loop.
 	 *
 	 * DELIBERATELY NOT CACHED, and not read in the constructor.
@@ -84,15 +66,12 @@ class Targeting {
 	 * filter, and this class is constructed on `plugins_loaded` — earlier than
 	 * a theme's functions.php (`after_setup_theme`) and earlier than `init`,
 	 * which is where the documented example in docs/developer-filters.md would
-	 * normally live. Reading it once at construction silently ignored every
-	 * such callback. Resolve late; the option is already cached by WordPress.
+	 * normally live. Reading it once at construction would ignore every such
+	 * callback. Resolve late; the option is already cached by WordPress.
 	 *
 	 * @return string
 	 */
 	private function scope() {
-		if ( null !== $this->scope_override ) {
-			return $this->scope_override;
-		}
 		return Settings::get_filter_scope();
 	}
 
@@ -250,9 +229,9 @@ class Targeting {
 	 * The scope id is the key itself when the registration asked for scoped
 	 * params, and '' (flat) otherwise. A key of '' is the unscoped filter
 	 * block and is always flat. An absent key — no filter block registered
-	 * anything — yields an empty flat Target, whose empty field lists the meta
-	 * filter builders read as "process every key": the legacy blanket
-	 * behaviour 'all' scope has always had.
+	 * anything — yields an empty flat Target. Its empty field lists own
+	 * nothing, so no custom field is filterable through it (security
+	 * invariant 3 in CONTEXT.md).
 	 *
 	 * @param string $key Registered target key, or '' for the unscoped entry.
 	 * @return Target

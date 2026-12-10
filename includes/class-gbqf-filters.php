@@ -44,16 +44,16 @@ class Filters {
 	 * @param array  $data    Optional data to include.
 	 */
 	protected function debug_log( $message, $data = array() ) {
-		if ( ! apply_filters( 'gbqf_enable_debug_logging', false ) ) {
+		if ( ! Settings::is_debug_enabled() ) {
 			return;
 		}
 
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging, gated by the gbqf_enable_debug_logging filter.
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging, gated by Settings::is_debug_enabled().
 		error_log(
 			sprintf(
 				'[GB Query Filter] %s: %s',
 				$message,
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Debug logging, gated by the gbqf_enable_debug_logging filter.
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- Debug logging, gated by Settings::is_debug_enabled().
 				print_r( $data, true )
 			)
 		);
@@ -71,14 +71,22 @@ class Filters {
 		// before init — silently ignoring the documented way to set it.
 		$this->targeting = new Targeting();
 
-		// Get filter priority - default 20 (runs after most query-modifying plugins).
-		$priority = Settings::get_filter_priority();
+		// Hooked on after_setup_theme, not here: this runs on plugins_loaded,
+		// before a theme's functions.php, so reading the priority now would
+		// ignore a theme's documented `gbqf_filter_priority` callback.
+		add_action(
+			'after_setup_theme',
+			function () {
+				// Default 20 (runs after most query-modifying plugins).
+				$priority = Settings::get_filter_priority();
 
-		// GenerateBlocks 1.x / original Query Loop filter.
-		add_filter( 'generateblocks_query_loop_args', array( $this, 'apply_filters_to_gb_query' ), $priority, 2 );
+				// GenerateBlocks 1.x / original Query Loop filter.
+				add_filter( 'generateblocks_query_loop_args', array( $this, 'apply_filters_to_gb_query' ), $priority, 2 );
 
-		// GenerateBlocks 2.0+ filter (WP_Query args).
-		add_filter( 'generateblocks_query_wp_query_args', array( $this, 'apply_filters_to_gb_query_v2' ), $priority, 4 );
+				// GenerateBlocks 2.0+ filter (WP_Query args). Its first two arguments match the 1.x hook.
+				add_filter( 'generateblocks_query_wp_query_args', array( $this, 'apply_filters_to_gb_query' ), $priority, 2 );
+			}
+		);
 	}
 
 	/**
@@ -124,9 +132,9 @@ class Filters {
 		$filters = array();
 
 		foreach ( $raw_meta as $key => $value ) {
-			$key = sanitize_key( $key );
-
-			// Skip keys not belonging to this block's Meta Box fields.
+			// The owned list is the allow-list. Match the raw key: sanitize_key()
+			// lowercases, so a field id like `Color` would match nothing.
+			$key = (string) $key;
 			if ( ! in_array( $key, $allowed_field_names, true ) ) {
 				continue;
 			}
@@ -134,7 +142,7 @@ class Filters {
 			$value = is_array( $value ) ? reset( $value ) : $value;
 			$value = sanitize_text_field( $value );
 
-			if ( '' === $key || '' === $value ) {
+			if ( '' === $value ) {
 				continue;
 			}
 
@@ -182,9 +190,8 @@ class Filters {
 		$filters = array();
 
 		foreach ( $raw_meta as $field_name => $value ) {
-			$field_name = sanitize_key( $field_name );
-
-			// Skip keys not belonging to this block's ACF fields.
+			// Raw key against the allow-list, as in get_meta_filters().
+			$field_name = (string) $field_name;
 			if ( ! in_array( $field_name, $allowed_field_names, true ) ) {
 				continue;
 			}
@@ -385,18 +392,5 @@ class Filters {
 		$this->debug_log( 'Query args after GBQF (GB 1.x)', $query_args );
 
 		return $query_args;
-	}
-
-	/**
-	 * Apply filters to GenerateBlocks 2.0+ Query WP_Query args.
-	 *
-	 * @param array      $query_args Existing WP_Query args.
-	 * @param array      $attributes Block attributes.
-	 * @param array|null $block      Block data (not needed here).
-	 * @param int|string $query_id   GB query id (not needed here).
-	 * @return array
-	 */
-	public function apply_filters_to_gb_query_v2( $query_args, $attributes, $block, $query_id ) {
-		return $this->apply_filters_to_gb_query( $query_args, $attributes );
 	}
 }

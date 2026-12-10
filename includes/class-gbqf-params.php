@@ -167,19 +167,6 @@ class Params {
 	}
 
 	/**
-	 * Returns true if any filter value is present for this scope.
-	 *
-	 * @return bool
-	 */
-	public function has_any_values() {
-		return '' !== $this->get_search()
-			|| ! empty( $this->get_cat_ids() )
-			|| ! empty( $this->get_tag_ids() )
-			|| ! empty( $this->get_tax_terms() )
-			|| ! empty( $this->get_meta() );
-	}
-
-	/**
 	 * Returns all form input name strings for this scope.
 	 *
 	 * Keys: search, cat, tag, tax_fmt, meta_fmt, meta_arr_fmt
@@ -222,7 +209,12 @@ class Params {
 		if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
 			return '';
 		}
-		$current_url = home_url( wp_unslash( $_SERVER['REQUEST_URI'] ) );
+		// Origin from home_url(), never HTTP_HOST (ADR-0002). Path from
+		// REQUEST_URI alone: it already holds any subdirectory, which
+		// home_url( $path ) would add a second time.
+		$home        = wp_parse_url( home_url() );
+		$origin      = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
+		$current_url = $origin . '/' . ltrim( wp_unslash( $_SERVER['REQUEST_URI'] ), '/' );
 		$current_url = html_entity_decode( $current_url, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		$parsed = wp_parse_url( $current_url );
