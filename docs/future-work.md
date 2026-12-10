@@ -15,6 +15,7 @@
 - [Trackers](#trackers)
   - [Filtering and targeting](#filtering-and-targeting)
   - [Accessibility](#accessibility)
+  - [Code health](#code-health)
 - [Closed / retired](#closed--retired)
 - [Maintenance](#maintenance)
 
@@ -100,7 +101,19 @@ Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePres
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 
-Blocked by: —  •  Interacts with: FW-1
+Blocked by: —  •  Interacts with: FW-1, FW-8
+
+### Code health
+
+#### FW-8 — Split the filter block render function
+
+`Blocks::render_query_filter_block()` resolves fields, registers the Target, loads field definitions and renders every control in one function, with three near-copy radio-group renderers and two near-copy field-list parsers. Split it by job and reuse `button_group()`, with no markup change.
+
+Detail home: `.scratch/render-split/spec.md`
+
+Progress: Not started. Found in a whole-repo audit on 2026-12-10.
+
+Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers)
 
 ## Closed / retired
 
