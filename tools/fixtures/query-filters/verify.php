@@ -354,6 +354,37 @@ if ( ! $sl_pages ) {
 		: $bad( "page {$sl['page']['slug']} must have exactly one block with hideSearchLabel — the opt-out or the default is unmeasured" );
 }
 
+// --- v9: presets page ----------------------------------------------------------
+//
+// A loop missing from the source counts 0 rows in the harness, which reads as
+// "narrowed to nothing", the passing answer for two of its rows.
+$pr       = $manifest['presets'];
+$pr_pages = get_posts(
+	array(
+		'post_type'      => 'page',
+		'name'           => $pr['page']['slug'],
+		'post_status'    => 'publish',
+		'posts_per_page' => 1,
+	)
+);
+if ( ! $pr_pages ) {
+	$bad( "page {$pr['page']['slug']} missing or unpublished" );
+} else {
+	$pr_content = $pr_pages[0]->post_content;
+	foreach ( $pr['loops'] as $name => $loop ) {
+		false !== strpos( $pr_content, $loop['marker'] . '::' ) && false !== strpos( $pr_content, '"targetId":"' . $loop['id'] . '"' )
+			? $ok( "presets loop '{$name}' and its filter block are in the page source" )
+			: $bad( "presets loop '{$name}' or its filter block is missing from the page source" );
+	}
+	false !== strpos( $pr_content, '"tag__in":[' )
+		? $ok( 'presets tag loop carries a tag__in preset' )
+		: $bad( 'presets tag loop has no tag__in preset — its merge row would measure nothing' );
+}
+
+has_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets' )
+	? $ok( 'OR-preset hook is registered (schema.php)' )
+	: $bad( 'OR-preset hook is not registered — the taxor and metaor loops render unpreset' );
+
 // --- environment ------------------------------------------------------------
 class_exists( '\GBQF\Filters' )
 	? $ok( 'gb-query-filter loaded' )

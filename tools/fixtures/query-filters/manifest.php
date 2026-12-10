@@ -73,8 +73,11 @@ return array(
 	 * v7 adds the `taxonomies` attribute, on its own page (`taxlist`, below).
 	 *
 	 * v8 adds the search label, on its own page (`searchlabel`, below).
+	 *
+	 * v9 adds PRESET MERGING and TAXONOMY OWNERSHIP, on their own page
+	 * (`presets`, below).
 	 */
-	'version'       => 8,
+	'version'       => 9,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -481,6 +484,116 @@ return array(
 				'enableSearch'    => true,
 				'enableAjax'      => false,
 				'hideSearchLabel' => true,
+			),
+		),
+	),
+
+	/*
+	 * v9. The presets page: five loops, each with its own scoped filter block.
+	 *
+	 * Security invariant 1 says a URL filter must not override a loop's preset
+	 * filters, so a filter can only ever NARROW a loop. The first four loops each
+	 * carry a preset that narrows them, set the way it reaches GBQF in practice:
+	 *
+	 *   tag     `tag__in` in the loop's own query (a stand-in for any plugin
+	 *           that sets it; WordPress ORs a merged list)
+	 *   search  `s` in the loop's own query (GenerateBlocks' Search parameter)
+	 *   taxor   a `tax_query` with relation OR, added by schema.php on
+	 *           `generateblocks_query_wp_query_args` just below GBQF's
+	 *           priority, the way another plugin would
+	 *   metaor  the same for `meta_query`
+	 *
+	 * Each request asks for something OUTSIDE the preset. Merged into the
+	 * preset's own list or OR group it widens the loop; ANDed beside it, it
+	 * narrows. The counts differ, so the harness tells the two apart:
+	 *
+	 *   loop    base  request            AND (holds)  merged (widens)
+	 *   tag     2     tag = tag-two      0            4
+	 *   search  1     search = GBQF      1            4
+	 *   taxor   2     tax[post_tag] =    0            4
+	 *                 tag-two
+	 *   metaor  2     gbqf_size = small  1            3
+	 *
+	 * `owned` has no preset. Its block owns only `category`, so a tag in its
+	 * namespace, by either URL route, must be ignored: 4 rows, where a working
+	 * tag filter shows 2 (security invariant 3, extended to taxonomies).
+	 *
+	 * The tags are the v5 ones: tag-one on alpha and bravo, tag-two on charlie
+	 * and delta. `search` relies on `gbqf_preserve_search` being on, its default.
+	 */
+	'presets'       => array(
+		'page'  => array(
+			'slug'  => 'gbqf-presets',
+			'title' => 'GBQF preset merging',
+		),
+		'loops' => array(
+			'tag'    => array(
+				'id'     => 'gbqf-loop-preset-tag',
+				'uid'    => 'gbqfprt0',
+				'marker' => 'GBQFX-PRESET-TAG',
+				// `tag__in` by id, which seed.php resolves from these slugs.
+				// Not `tag_slug__in`: WordPress turns that into its own tax
+				// clause, so GBQF never sees a `tag__in` to merge into.
+				'tag_in' => array( 'gbqf-tag-one' ),
+				'query'  => array(),
+				'block'  => array(
+					'taxonomies' => array(
+						array(
+							'slug'        => 'post_tag',
+							'controlType' => 'checkboxes',
+						),
+					),
+				),
+			),
+			'search' => array(
+				'id'     => 'gbqf-loop-preset-search',
+				'uid'    => 'gbqfprs0',
+				'marker' => 'GBQFX-PRESET-SEARCH',
+				'query'  => array( 's' => 'Alpha' ),
+				'block'  => array( 'enableSearch' => true ),
+			),
+			'taxor'  => array(
+				'id'     => 'gbqf-loop-preset-taxor',
+				'uid'    => 'gbqfpro0',
+				'marker' => 'GBQFX-PRESET-TAXOR',
+				'query'  => array(),
+				'block'  => array(
+					'taxonomies' => array(
+						array(
+							'slug'        => 'post_tag',
+							'controlType' => 'checkboxes',
+						),
+					),
+				),
+			),
+			'metaor' => array(
+				'id'     => 'gbqf-loop-preset-metaor',
+				'uid'    => 'gbqfprm0',
+				'marker' => 'GBQFX-PRESET-METAOR',
+				'query'  => array(),
+				'block'  => array(
+					'enableAcfFilter' => true,
+					'acfFields'       => array(
+						array(
+							'id'          => 'gbqf_size',
+							'controlType' => 'auto',
+						),
+					),
+				),
+			),
+			'owned'  => array(
+				'id'     => 'gbqf-loop-owned-cat',
+				'uid'    => 'gbqfpow0',
+				'marker' => 'GBQFX-OWNED-CAT',
+				'query'  => array(),
+				'block'  => array(
+					'taxonomies' => array(
+						array(
+							'slug'        => 'category',
+							'controlType' => 'checkboxes',
+						),
+					),
+				),
 			),
 		),
 	),
