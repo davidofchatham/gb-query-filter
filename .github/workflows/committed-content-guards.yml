@@ -8,12 +8,19 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Ref to check; empty means the triggering one'
+        type: string
 
 jobs:
   guards:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Scan tracked files for PII
         run: bash tools/guards/check-tracked-pii.sh

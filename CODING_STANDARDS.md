@@ -29,12 +29,14 @@ Check each against the diff. The owner decides what the rule says.
 | Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. | `docs/agents/issue-tracker.md` |
 | A committed file never cites a `.scratch/` or `.claude/` path. | `docs/agents/issue-tracker.md`; `tools/guards/check-private-citations.sh` |
 | Committed text passes the PII guard. | `CLAUDE.md` §Spec lifecycle; `tools/guards/check-tracked-pii.sh` |
+| `[Unreleased]` in `CHANGELOG.md` is the difference from the last release, not a work log. | `CLAUDE.md` §Working style |
+| A new or re-signatured symbol in unreleased work says `@since Unreleased`. | This file, §New code says `@since Unreleased` |
 
 ## Rules with no other home
 
 ### New code says `@since Unreleased`
 
-A symbol that is new, or whose signature changes, while its release sits under `## [Unreleased]` in `CHANGELOG.md` carries `@since Unreleased`, not a guessed version. The release commit replaces each with the version that section is renamed to. Existing tags are never rewritten. `.github/workflows/release.yml` fails a tag build that still has one.
+A symbol that is new, or whose signature changes, while its release sits under `## [Unreleased]` in `CHANGELOG.md` carries `@since Unreleased`, not a guessed version. The release commit replaces each with the version that section is renamed to. Existing tags are never rewritten. `scripts/check-release.sh`, which `.github/workflows/release.yml` runs, fails a tag build that still has one.
 
 ## Code comments
 
@@ -58,7 +60,7 @@ Each sentence the diff adds about what the code does at runtime (in the CHANGELO
 
 ### A `require` or `include` of a `.distignore` path is `file_exists`-guarded
 
-A path `.distignore` excludes is present in the dev checkout and absent from the released ZIP, so an unguarded `require` of it works locally and fatals on every install. The guard carries a comment saying the build strips the path. To sweep: `grep -rnE "'[^']*(tools|docs|vendor)/" --include=*.php includes gb-query-filter.php` lists every single-quoted path under those roots in shipped PHP, so it finds a path assigned to a variable and required on a later line. Each hit that reaches a `require` or `include`, directly or through a variable, needs its guard; a hit in a comment does not. A double-quoted path, or any other excluded root, needs its own pattern.
+A path `.distignore` excludes is present in the dev checkout and absent from the released ZIP, so an unguarded `require` of it works locally and fatals on every install. The guard carries a comment saying the build strips the path. To sweep: `grep -rnE "'[^']*(scripts|tools|docs|vendor)/" --include=*.php includes gb-query-filter.php` lists every single-quoted path under those roots in shipped PHP, so it finds a path assigned to a variable and required on a later line. Each hit that reaches a `require` or `include`, directly or through a variable, needs its guard; a hit in a comment does not. A double-quoted path, or any other excluded root, needs its own pattern.
 
 ### A hand-vendored library lives in `libs/`
 
