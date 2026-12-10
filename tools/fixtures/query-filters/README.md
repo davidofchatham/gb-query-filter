@@ -73,7 +73,7 @@ The OR presets sit at priority 19, not 10: on `testbed` another plugin's priorit
 
 ## Current result
 
-**98 passed** on `testbed` (GenerateBlocks 2.4.0, Meta Box Lite 2.8.0, ACF Pro 6.8.7, scope `targeted`), blueprint v8, against the `fix/search-label-contrast` branch (the visible search label). Through v7, 92 passed against the `feat/sidebar-redesign` branch (the `taxonomies` attribute). Through v6, 84 passed against the `feat/button-filters` branch (the `buttons` control). Through v5, 72 passed on 0.4.0 plus the pagination-key fix and the taxonomy labeling fix (14 of the 72 fail against the pre-fix markup).
+**107 passed** on `testbed`, blueprint v9, against the `fix/query-merge-and-taxonomy-ownership` branch (preset merging and taxonomy ownership). Through v8, 98 passed on `testbed` (GenerateBlocks 2.4.0, Meta Box Lite 2.8.0, ACF Pro 6.8.7, scope `targeted`) against the `fix/search-label-contrast` branch (the visible search label). Through v7, 92 passed against the `feat/sidebar-redesign` branch (the `taxonomies` attribute). Through v6, 84 passed against the `feat/button-filters` branch (the `buttons` control). Through v5, 72 passed on 0.4.0 plus the pagination-key fix and the taxonomy labeling fix (14 of the 72 fail against the pre-fix markup).
 
 ## What it caught
 
