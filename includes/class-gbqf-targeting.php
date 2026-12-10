@@ -52,7 +52,7 @@ class Targeting {
 	 * Filter blocks that have rendered this request, keyed by sanitized target
 	 * ID (empty string for unscoped blocks).
 	 *
-	 * Each value: [ 'scoped' => bool, 'mb_fields' => string[], 'acf_fields' => string[] ]
+	 * Each value: [ 'scoped' => bool, 'mb_fields' => string[], 'acf_fields' => string[], 'taxonomies' => string[] ]
 	 *
 	 * @var array
 	 */
@@ -81,6 +81,8 @@ class Targeting {
 	 * Called from the filter block's render callback. Static because the caller
 	 * holds no instance — see the class docblock on ordering.
 	 *
+	 * @since Unreleased Accepts `taxonomies`.
+	 *
 	 * @param string $target_id HTML ID or class name of the target Query Loop.
 	 *                          Empty string for an unscoped block.
 	 * @param array  $args {
@@ -88,6 +90,7 @@ class Targeting {
 	 *     @type bool     $scoped     Whether this block uses scoped URL params.
 	 *     @type string[] $mb_fields  Meta Box field IDs owned by this block.
 	 *     @type string[] $acf_fields ACF field names owned by this block.
+	 *     @type string[] $taxonomies Taxonomy slugs owned by this block.
 	 * }
 	 */
 	public static function register( $target_id, $args = array() ) {
@@ -97,6 +100,7 @@ class Targeting {
 			'scoped'     => ! empty( $args['scoped'] ),
 			'mb_fields'  => isset( $args['mb_fields'] ) ? (array) $args['mb_fields'] : array(),
 			'acf_fields' => isset( $args['acf_fields'] ) ? (array) $args['acf_fields'] : array(),
+			'taxonomies' => isset( $args['taxonomies'] ) ? (array) $args['taxonomies'] : array(),
 		);
 	}
 
@@ -229,8 +233,8 @@ class Targeting {
 	 * The scope id is the key itself when the registration asked for scoped
 	 * params, and '' (flat) otherwise. A key of '' is the unscoped filter
 	 * block and is always flat. An absent key — no filter block registered
-	 * anything — yields an empty flat Target. Its empty field lists own
-	 * nothing, so no custom field is filterable through it (security
+	 * anything — yields an empty flat Target. Its empty lists own nothing, so
+	 * no custom field or taxonomy is filterable through it (security
 	 * invariant 3 in CONTEXT.md).
 	 *
 	 * @param string $key Registered target key, or '' for the unscoped entry.
@@ -243,11 +247,12 @@ class Targeting {
 				'scoped'     => false,
 				'mb_fields'  => array(),
 				'acf_fields' => array(),
+				'taxonomies' => array(),
 			);
 
 		$scope_id = ( '' !== $key && ! empty( $data['scoped'] ) ) ? $key : '';
 
-		return new Target( $scope_id, $data['mb_fields'], $data['acf_fields'] );
+		return new Target( $scope_id, $data['mb_fields'], $data['acf_fields'], $data['taxonomies'] );
 	}
 
 	/**

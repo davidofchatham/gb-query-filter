@@ -15,13 +15,15 @@ Conflating them leads to treating "run last" as if it were a guarantee. It isn't
 
 ## Decision
 
-**The contract is the merge semantics, not the priority.** Whenever GBQF's callback runs, it merges *onto* the args it receives rather than replacing them:
+**The contract is the merge semantics, not the priority.** Whenever GBQF's callback runs, it merges *onto* the args it receives rather than replacing them, and the merge can only narrow the result (security invariant 1):
 
-- `category__in` / `tag__in` — `array_merge` with existing values.
-- `tax_query` / `meta_query` — append clauses, preserve existing `relation`.
-- Search `s` — replaced, unless `gbqf_preserve_search` is enabled.
+- `tax_query` / `meta_query` — the existing query becomes one nested group with its own `relation`, and GBQF's clauses are ANDed beside it. Appending them inside the existing group would widen an OR group.
+- Categories and tags — `tax_query` clauses, never a merge into `category__in` / `tag__in`, which WordPress ORs.
+- Search `s` — combined with an existing term (WordPress ANDs search terms), unless `gbqf_preserve_search` is turned off.
 
-This holds at **any** priority. It is the property that must never regress.
+This holds at **any** priority. It is the property that must never regress. The `query-filters` fixture pins it (render-surface §11).
+
+Until the change that added §11, categories and tags were merged with `array_merge`, clauses were appended inside the existing group, and search replaced by default. Each widened a loop that a preset or another plugin had narrowed, so that version of this decision contradicted invariant 1.
 
 **Priority is a best-effort default, configurable.** GBQF registers at priority 20 by default (`Settings::get_filter_priority()`, overridable via the `gbqf_filter_priority` filter or the admin option). 20 is chosen so GBQF runs after the priority-10 crowd and its merge is the last word in the common case. This is a heuristic, not a guarantee.
 

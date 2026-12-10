@@ -523,6 +523,9 @@ class Blocks {
 			}
 		}
 
+		// Taxonomies this block renders a control for, and so the only ones it owns.
+		$effective_taxonomies = $this->effective_taxonomies( $attributes );
+
 		// -----------------------
 		// REGISTER TARGET & FORM FIELD NAME SETUP
 		// -----------------------
@@ -537,6 +540,7 @@ class Blocks {
 				'scoped'     => ! empty( $target_id ),
 				'mb_fields'  => $mb_field_ids,
 				'acf_fields' => $acf_field_names,
+				'taxonomies' => array_keys( $effective_taxonomies ),
 			)
 		);
 
@@ -588,7 +592,7 @@ class Blocks {
 		// -----------------------
 		// Preload each configured taxonomy's terms; one with none is not rendered.
 		$taxonomies_data = array();
-		foreach ( $this->effective_taxonomies( $attributes ) as $slug => $control_type ) {
+		foreach ( $effective_taxonomies as $slug => $control_type ) {
 			$terms = get_terms(
 				array(
 					'taxonomy'   => $slug,
