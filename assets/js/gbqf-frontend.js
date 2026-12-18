@@ -87,6 +87,15 @@
             }
 
             /**
+             * Drops the archive page (`/page/N/`) from a URL's path, in place: an
+             * archive pages through its path, and a changed filter set may not have
+             * that page. Mirrors Params::PAGE_PATH_PATTERN in class-gbqf-params.php.
+             */
+            function removePagePath( url ) {
+                url.pathname = url.pathname.replace( /\/page\/\d+\/?$/, '/' );
+            }
+
+            /**
              * Removes the target Query's pagination param (query-{uniqueId}-page) so a
              * filter change or Reset lands on page 1 instead of a page that may no
              * longer exist. The uniqueId comes from the target's own gb-query-{id}
@@ -95,6 +104,8 @@
              * Mutates params in place.
              */
             function removePageParams( params ) {
+                // An inheriting Query pages through core's `paged`, whoever the target is.
+                params.delete( 'paged' );
                 // GB uniqueIds are 8 characters; a longer or shorter gb-query-* class is a
                 // user class, and more than one match is ambiguous. Either way, strip all.
                 var ids = [];
@@ -161,6 +172,7 @@
                 var params = new URLSearchParams(currentUrl.search);
                 removeOwnGbqfParams( params );
                 removePageParams( params );
+                removePagePath( currentUrl );
                 currentUrl.search = params.toString();
                 resetLink.setAttribute('href', currentUrl.toString());
             };
@@ -195,6 +207,7 @@
                     // A new filter set starts at page 1; a stale page key can point past the
                     // end of the new results and render an empty loop.
                     removePageParams( params );
+                    removePagePath( requestUrl );
 
                     // Append fresh form values. Use append (not set) so multiple checkbox
                     // values with the same name are all included. Skip empty strings so

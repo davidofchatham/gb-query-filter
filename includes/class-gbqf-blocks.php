@@ -750,7 +750,8 @@ class Blocks {
 		++$block_seq;
 		$cid = 'gbqf' . $block_seq . '_';
 
-		$html .= '<form class="gbqf-filter-form" method="get">';
+		$form_action = $params->get_form_action();
+		$html       .= '<form class="gbqf-filter-form" method="get"' . ( '' !== $form_action ? ' action="' . esc_url( $form_action ) . '"' : '' ) . '>';
 
 		// Search field.
 		if ( $enable_search ) {

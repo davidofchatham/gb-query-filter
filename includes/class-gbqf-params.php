@@ -23,6 +23,9 @@ class Params {
 	/** GenerateBlocks Query pagination key: `query-{uniqueId}-page` (or `query-page` without an id). */
 	const PAGE_KEY_PATTERN = '/^query(?:-.+)?-page$/';
 
+	/** Archive paging in a URL: a trailing `/page/N/` path segment, before any query string. */
+	const PAGE_PATH_PATTERN = '#/page/\d+/?(?=[?\\#]|$)#';
+
 	/**
 	 * Sanitized target ID; empty string for flat/unscoped mode.
 	 *
@@ -197,6 +200,27 @@ class Params {
 	}
 
 	/**
+	 * The path a filter form should submit to, when that is not the current one.
+	 *
+	 * A form with no `action` submits to the current path, `/page/2/` of an
+	 * archive included, and the filtered set may not have a page 2. This returns
+	 * the same path without the page, or '' when the path has none (the form then
+	 * keeps no `action`, as before). A path only, so there is no host to forge
+	 * (ADR-0002).
+	 *
+	 * @return string Escaped path, or ''.
+	 */
+	public function get_form_action() {
+		if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
+			return '';
+		}
+		$path    = (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH );
+		$unpaged = preg_replace( self::PAGE_PATH_PATTERN, '/', $path );
+
+		return $unpaged === $path ? '' : esc_url_raw( $unpaged );
+	}
+
+	/**
 	 * Builds the reset URL for this filter scope.
 	 * Scoped: removes only this block's gbqf[target_id] namespace.
 	 * Flat:   removes all gbqf_* params.
@@ -216,13 +240,19 @@ class Params {
 		$origin      = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
 		$current_url = $origin . '/' . ltrim( wp_unslash( $_SERVER['REQUEST_URI'] ), '/' );
 		$current_url = html_entity_decode( $current_url, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		// An archive pages through its path; Reset lands on page 1.
+		$current_url = preg_replace( self::PAGE_PATH_PATTERN, '/', $current_url );
 
 		$parsed = wp_parse_url( $current_url );
 		parse_str( isset( $parsed['query'] ) ? $parsed['query'] : '', $reset_params );
 
 		// PHP cannot map the target to a Query's uniqueId, so Reset clears every
 		// Query pagination key. The frontend narrows this to the target's own key.
-		$page_keys = preg_grep( self::PAGE_KEY_PATTERN, array_keys( $reset_params ) );
+		// `paged` is core's own key, which an inheriting Query pages through.
+		$page_keys = array_merge(
+			preg_grep( self::PAGE_KEY_PATTERN, array_keys( $reset_params ) ),
+			isset( $reset_params['paged'] ) ? array( 'paged' ) : array()
+		);
 
 		if ( $this->is_scoped ) {
 			foreach ( $page_keys as $page_key ) {
