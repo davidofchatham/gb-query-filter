@@ -209,6 +209,42 @@ function gbqf_fixture_query_filters_print_probe() {
 }
 
 /**
+ * Records what the conditional tags say while each inheriting Query block renders.
+ *
+ * Priority 21, one past GBQF's 20, so it runs after the query swap. `swapped` is
+ * whether the global `$wp_query` is no longer the main query: without it, a pass
+ * could mean the swap never happened.
+ *
+ * @param array  $query_data Query data.
+ * @param string $query_type The Query block's query type.
+ * @param array  $attributes Query block attributes.
+ * @return array
+ */
+function gbqf_fixture_query_filters_probe_page( $query_data, $query_type, $attributes ) {
+	$id = isset( $attributes['htmlAttributes']['id'] ) ? $attributes['htmlAttributes']['id'] : '';
+	if ( 0 === strpos( $id, 'gbqf-loop-inherit' ) ) {
+		$GLOBALS['gbqf_fixture_probe_page'][ $id ] = sprintf(
+			'swapped=%d search=%d category=%d qo=%d',
+			$GLOBALS['wp_query'] !== $GLOBALS['wp_the_query'],
+			is_search(),
+			is_category(),
+			get_queried_object_id()
+		);
+	}
+
+	return $query_data;
+}
+
+/**
+ * Prints each recorded page state as an HTML comment, for render-surface.sh.
+ */
+function gbqf_fixture_query_filters_print_probe_page() {
+	foreach ( isset( $GLOBALS['gbqf_fixture_probe_page'] ) ? $GLOBALS['gbqf_fixture_probe_page'] : array() as $id => $state ) {
+		echo '<!-- GBQFX-PROBE-P::' . esc_html( $id ) . '::' . esc_html( $state ) . "::END -->\n";
+	}
+}
+
+/**
  * Whether this request is the v11 archive: the fixture category's, on the front end.
  *
  * @return bool
@@ -288,6 +324,8 @@ function gbqf_fixture_query_filters_register() {
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets', 19, 2 );
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_probe_search', 21, 2 );
 	add_action( 'wp_footer', 'gbqf_fixture_query_filters_print_probe' );
+	add_filter( 'generateblocks_query_data', 'gbqf_fixture_query_filters_probe_page', 21, 3 );
+	add_action( 'wp_footer', 'gbqf_fixture_query_filters_print_probe_page', 20 );
 	add_action( 'pre_get_posts', 'gbqf_fixture_query_filters_archive_per_page' );
 	add_action( 'wp_footer', 'gbqf_fixture_query_filters_archive_render', 5 );
 }

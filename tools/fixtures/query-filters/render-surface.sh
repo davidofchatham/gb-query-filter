@@ -1088,6 +1088,24 @@ m=$(rows "${AR_BASE}" "${M_INHERIT_CTL}")
     || err "archive: claimed ${n} / control ${m} rows with no filter, expected 3 / 3 — reseed (v11), and check schema.php is loaded on HTTP requests and the theme calls wp_footer()"
 AR_PN=$(count_re "${AR_BASE}" 'page-numbers')
 
+# page_state <body> <loop id> <swapped 0|1> <label>
+# The conditional tags inside the block must describe the archive, not the
+# filtered query: schema.php prints them per loop, with whether the global query
+# was swapped. The category's id is read from the unfiltered archive.
+AR_QO=$(printf '%s' "${AR_BASE}" | grep -o "GBQFX-PROBE-P::${AR_CONTROL}::[^:]*::END" | sed -E 's/.* qo=([0-9]+)::END$/\1/' | head -1 || true)
+case "${AR_QO}" in
+    ''|*[!0-9]*|0) err "archive: no page-state probe for the control loop (got '${AR_QO}') — is schema.php loaded, and does the theme call wp_footer()?" ;;
+esac
+page_state(){
+    local got; got=$(printf '%s' "${1}" | grep -o "GBQFX-PROBE-P::${2}::[^:]*::END" | sed -E "s/^GBQFX-PROBE-P::${2}:://; s/::END\$//" | head -1 || true)
+    if [ "${got}" = "swapped=${3} search=0 category=1 qo=${AR_QO}" ]; then
+        ok "${4} (${got})"
+    else
+        bad "${4} — expected 'swapped=${3} search=0 category=1 qo=${AR_QO}', got '${got}'"
+    fi
+}
+page_state "${AR_BASE}" "${AR_TARGET}" 0 'inherit: an unfiltered claimed loop sees the main query'
+
 
 AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bsearch%5D' 'Bravo')" "${AR_URL}")
 expect "${AR}" "${M_INHERIT}" 1 'inherit: a search narrows the claimed loop to its match'
@@ -1096,9 +1114,12 @@ n=$(count_re "${AR}" 'page-numbers')
 [ "${n}" -lt "${AR_PN}" ] \
     && ok "inherit: the page numbers follow the filtered set (${AR_PN} -> ${n} page-numbers)" \
     || bad "inherit: page numbers unchanged after the search (${AR_PN} -> ${n}) — they still describe the unfiltered archive"
+page_state "${AR}" "${AR_TARGET}" 1 'inherit: with a search the swapped query still reports a category archive, not a search'
+page_state "${AR}" "${AR_CONTROL}" 0 'inherit: the control loop after it sees the main query again'
 
 AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${AR_URL}")
 expect "${AR}" "${M_INHERIT}" 2 'inherit: an owned custom field narrows the claimed loop'
+page_state "${AR}" "${AR_TARGET}" 1 'inherit: with a color filter the swapped query still reports a category archive, not a search'
 
 # Invariant 2: nothing claims the control, by its own namespace or the flat one.
 AR=$(fetch "$(scoped "${AR_CONTROL}" '%5Bsearch%5D' 'Bravo')&gbqf_search=Bravo" "${AR_URL}")
