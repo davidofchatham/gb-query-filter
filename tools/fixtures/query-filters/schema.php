@@ -181,6 +181,34 @@ function gbqf_fixture_query_filters_or_presets( $args, $attributes ) {
 }
 
 /**
+ * Records the search term the preset-search loop's query ends up with.
+ *
+ * Priority 21, one past GBQF's 20, so it sees what GBQF left. A search merged
+ * twice reads "Alpha GBQF GBQF", which no row count can tell from "Alpha GBQF"
+ * (issue #14). Scoped to the one loop, so nothing else is read.
+ *
+ * @param array $args       WP_Query args.
+ * @param array $attributes Query block attributes.
+ * @return array
+ */
+function gbqf_fixture_query_filters_probe_search( $args, $attributes ) {
+	if ( isset( $attributes['htmlAttributes']['id'] ) && 'gbqf-loop-preset-search' === $attributes['htmlAttributes']['id'] ) {
+		$GLOBALS['gbqf_fixture_probe_search'][] = isset( $args['s'] ) ? $args['s'] : '';
+	}
+
+	return $args;
+}
+
+/**
+ * Prints each recorded search term as an HTML comment, for render-surface.sh.
+ */
+function gbqf_fixture_query_filters_print_probe() {
+	foreach ( isset( $GLOBALS['gbqf_fixture_probe_search'] ) ? $GLOBALS['gbqf_fixture_probe_search'] : array() as $search ) {
+		echo '<!-- GBQFX-PROBE-S::' . esc_html( str_replace( '--', '', $search ) ) . "::END -->\n";
+	}
+}
+
+/**
  * Register both.
  *
  * Meta Box hooks `rwmb_meta_boxes` (a filter, so it must be added before Meta
@@ -215,6 +243,8 @@ function gbqf_fixture_query_filters_register() {
 	}
 
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets', 19, 2 );
+	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_probe_search', 21, 2 );
+	add_action( 'wp_footer', 'gbqf_fixture_query_filters_print_probe' );
 }
 
 gbqf_fixture_query_filters_register();

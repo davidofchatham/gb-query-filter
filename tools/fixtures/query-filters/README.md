@@ -76,6 +76,10 @@ The OR presets sit at priority 19, not 10: on `testbed` another plugin's priorit
 
 A seventh page, `/gbqf-acfmulti/`, carries one loop and one scoped filter block that owns the ACF checkbox field `gbqf_finish` and the select `gbqf_size`. §12 ticks values and counts rows: two values on one field show posts with either (3, where ANDing them gives 0), a post carrying both ticked values shows once, a single value is the control (2), and ORed values are still ANDed with `gbqf_size` (2, where ORing the two fields gives 3). It also checks that the set renders as a named `role="group"` of three checkboxes. The OR and AND counts for each request are tabled in `manifest.php` beside the post meta. Written first against the AND code, §12 failed 3 of its 8 assertions (issue #12).
 
+### Application count (§13)
+
+No new page: §13 reuses the presets page's search loop, whose preset term is `Alpha`. GenerateBlocks 2.x fires `generateblocks_query_loop_args` and then `generateblocks_query_wp_query_args` for one Query block, so a filter hooked on both runs twice per render. A search merged twice repeats the visitor's term, which no row count can show, so `schema.php` hooks `generateblocks_query_wp_query_args` at priority 21, one past GBQF's, and prints that loop's final `s` as an HTML comment in the footer. §13 expects `Alpha GBQF` and fails on `Alpha GBQF GBQF`. Written first against the unfixed code, it failed 1 of its 2 assertions (issue #14). It covers the 2.x Query block only: the legacy `query-loop` block fires `generateblocks_query_loop_args` alone, and no fixture renders one.
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.

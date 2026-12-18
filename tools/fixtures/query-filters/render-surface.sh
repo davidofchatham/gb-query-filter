@@ -1031,6 +1031,31 @@ n=$(count_re "${AM_BASE}" '<input type="checkbox" name="[^"]*" value="(matte|glo
 
 check_refs "${AM_BASE}" 'acf checkboxes page'
 
+# ---------------------------------------------------------------------------
+# 13. One application per render (issue #14).
+#
+# GenerateBlocks 2.x fires `generateblocks_query_loop_args` and then
+# `generateblocks_query_wp_query_args` for one Query block, and GBQF hooks both.
+# A search merged twice adds its term twice, and no row count shows it, so
+# schema.php prints the final `s` of the preset-search loop (preset 'Alpha') as an
+# HTML comment. Once is "Alpha GBQF"; twice is "Alpha GBQF GBQF".
+# ---------------------------------------------------------------------------
+echo ""
+echo "13. one application per render (page: /${PRESET_PAGE}/, issue #14)"
+
+PB=$(fetch "$(scoped gbqf-loop-preset-search '%5Bsearch%5D' 'GBQF')" "${PRESET_PAGE}")
+
+# Precondition: the probe printed, or every check below passes on nothing.
+n=$(count_re "${PB}" 'GBQFX-PROBE-S::')
+[ "${n}" = "1" ] \
+    && ok 'probe: the preset-search loop reported its final query once' \
+    || bad "probe: expected 1 GBQFX-PROBE-S comment, got ${n} — is schema.php loaded on HTTP requests, and does the theme call wp_footer()?"
+
+got=$(printf '%s' "${PB}" | grep -o 'GBQFX-PROBE-S::[^:]*::END' | sed -E 's/^GBQFX-PROBE-S:://; s/::END$//' | head -1 || true)
+[ "${got}" = 'Alpha GBQF' ] \
+    && ok 'search: the visitor term is merged into the preset once ("Alpha GBQF")' \
+    || bad "search: expected \"Alpha GBQF\", got \"${got}\" — the filters ran more than once for one render (issue #14)"
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"
