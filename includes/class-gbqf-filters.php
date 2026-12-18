@@ -161,6 +161,8 @@ class Filters {
 	 * Both Meta Box and ACF fields share the gbqf_meta namespace (scoped or flat).
 	 * This method only processes keys that belong to configured ACF fields.
 	 * ACF checkbox fields (multi-value) use LIKE comparison against serialized values.
+	 * The values ticked in one field are ORed (a post with any of them shows); different
+	 * fields are ANDed.
 	 *
 	 * Format (flat, single):   gbqf_meta[field_name]=value
 	 * Format (flat, multi):    gbqf_meta[field_name][]=value1&gbqf_meta[field_name][]=value2
@@ -170,7 +172,8 @@ class Filters {
 	 * @param string[] $allowed_field_names ACF field names owned by this block.
 	 *                                      EMPTY MEANS OWNS NOTHING — see get_meta_filters().
 	 * @param array    $raw_meta            Pre-fetched raw meta array (from Params::get_meta()).
-	 * @return array[] Array of [ 'key' => string, 'value' => string|array, 'compare' => string ].
+	 * @return array[] One clause per field: [ 'key' => string, 'value' => string ], or for a
+	 *                 multi-value field an OR group of [ 'key', 'value', 'compare' => 'LIKE' ] clauses.
 	 */
 	protected function get_acf_filters( $allowed_field_names = array(), $raw_meta = array() ) {
 		if ( ! $this->acf_enabled ) {
@@ -205,15 +208,20 @@ class Filters {
 					continue;
 				}
 
-				// For each checkbox value, add a LIKE query for serialized array matching.
+				// One LIKE clause per ticked value, matched against the serialized
+				// array, in an OR group of their own: a post with any ticked value
+				// shows, as with taxonomy checkboxes. and_into() ANDs the group
+				// beside the other fields' clauses.
+				$group = array( 'relation' => 'OR' );
 				foreach ( $value as $single_value ) {
-					$filters[] = array(
+					$group[] = array(
 						'key'     => $field_name,
 						// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Matches how WordPress stores array meta values.
 						'value'   => serialize( strval( $single_value ) ),
 						'compare' => 'LIKE',
 					);
 				}
+				$filters[] = $group;
 			} else {
 				// Single value (select, radio, text).
 				$value = sanitize_text_field( $value );

@@ -4,6 +4,9 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+- **ACF checkbox values ticked in one field are now ORed, as taxonomy checkboxes are.** Ticking Red and Blue on an ACF checkbox field used to show only posts carrying both, which is usually none. It now shows posts with either. Different fields still combine with AND. A site that relied on the old behavior will see more results.
+
 ### Fixed
 - The Target ID help text told authors to paste the auto-generated ID into the Query Loop's "HTML Anchor", but GenerateBlocks labels that field "HTML ID" (under Advanced). The text now names it correctly.
 
