@@ -208,10 +208,7 @@ class Filters {
 					continue;
 				}
 
-				// One LIKE clause per ticked value, matched against the serialized
-				// array, in an OR group of their own: a post with any ticked value
-				// shows, as with taxonomy checkboxes. and_into() ANDs the group
-				// beside the other fields' clauses.
+				// Each ticked value is a LIKE on the serialized array; the field's values share one OR group.
 				$group = array( 'relation' => 'OR' );
 				foreach ( $value as $single_value ) {
 					$group[] = array(
