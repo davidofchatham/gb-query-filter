@@ -1105,6 +1105,37 @@ AR=$(fetch "$(scoped "${AR_CONTROL}" '%5Bsearch%5D' 'Bravo')&gbqf_search=Bravo" 
 expect "${AR}" "${M_INHERIT_CTL}" 3 'inherit: a loop no filter block claims is never filtered'
 expect "${AR}" "${M_INHERIT}" 3 'inherit: params for another namespace leave the claimed loop whole'
 
+# ---------------------------------------------------------------------------
+# 15. A filter change on a paged archive lands on page 1 (blueprint v11).
+#
+# An archive pages through its path (/category/x/page/2/) or `paged`, not through
+# a `query-{id}-page` key. A filter form that submits to the current path, or a
+# Reset link that keeps it, sends the visitor to page 2 of a set that may not have
+# one. HTTP can see the two server-rendered halves: the form's `action` and the
+# Reset href. The AJAX request is built in JS and is a manual browser check.
+# ---------------------------------------------------------------------------
+echo ""
+echo "15. paged archive (page: /${AR_URL}/page/2/, v11)"
+
+AR_P2=$(fetch '' "${AR_URL}/page/2")
+expect "${AR_P2}" "${M_INHERIT}" 1 'paged: page 2 of the archive renders its 1 remaining row (claimed loop)'
+expect "${AR_P2}" "${M_INHERIT_CTL}" 1 'paged: page 2 of the archive renders its 1 remaining row (control loop)'
+
+n=$(count_re "${AR_P2}" 'class="gbqf-filter-form" method="get" action="[^"]*/category/gbqf-fixture/"')
+[ "${n}" = "1" ] \
+    && ok 'paged: the form on page 2 submits to the unpaged archive' \
+    || bad "paged: expected the form's action to be the unpaged archive path, found ${n} — a filter change on page 2 stays on page 2"
+
+AR_P2F=$(fetch "$(scoped "${AR_TARGET}" '%5Bsearch%5D' 'Bravo')" "${AR_URL}/page/2")
+AR_RESET=$(reset_href "${AR_P2F}")
+if [ -z "${AR_RESET}" ]; then
+    bad 'paged: no Reset href on the archive'
+elif printf '%s' "${AR_RESET}" | grep -q '/page/[0-9]'; then
+    bad "paged: Reset keeps the page in the path: ${AR_RESET}"
+else
+    ok 'paged: Reset drops the page from the path'
+fi
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

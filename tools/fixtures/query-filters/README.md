@@ -91,7 +91,9 @@ No page of its own to visit: the Query blocks live in a seeded page, `gbqf-archi
 | `gbqf_color=red` | 2 | 3 | |
 | params for the control, and flat `gbqf_search` | 3 | 3 | |
 
-The page numbers are compared between requests rather than counted, because the theme's own pagination is in every response. GenerateBlocks builds them from the global `$wp_query`, so a filtered loop that left the main query alone would still show two pages. The control row also catches a swapped-in query that is not restored for the next block. Written first against the code that ignored inherited queries, §14 failed 3 of its 8 assertions. It covers the 2.x Query block only: no fixture renders a legacy `query-loop` block with inheritance on.
+The page numbers are compared between requests rather than counted, because the theme's own pagination is in every response. GenerateBlocks builds them from the global `$wp_query`, so a filtered loop that left the main query alone would still show two pages. The control row also catches a swapped-in query that is not restored for the next block. Written first against the code that ignored inherited queries, §14 failed 3 of its 6 assertions. It covers the 2.x Query block only: no fixture renders a legacy `query-loop` block with inheritance on.
+
+§15 reads the same archive at `/category/gbqf-fixture/page/2/`, for what a filter change must not carry to page 1: the form's `action` (the unpaged archive path) and the Reset href (no `/page/N/` in the path). `?paged=2` is not tested: WordPress redirects it to the pretty path before the page renders. Only the server-rendered halves are reachable here; the AJAX request is built in JS, so filtering from page 2 with AJAX on is a manual browser check. No fixture filter yields a set longer than one archive page, so a filtered set that itself spans two pages is untested.
 
 ## Adding a page or field
 
