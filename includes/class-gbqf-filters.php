@@ -290,8 +290,9 @@ class Filters {
 	 * they change, the loop gets a new query built from them, which is also made
 	 * the global `$wp_query` until the block has rendered: GenerateBlocks builds
 	 * the block's page numbers from that global, and a filtered loop beside the
-	 * unfiltered archive's page count would be wrong. When nothing changes, the
-	 * main query passes through untouched.
+	 * unfiltered archive's page count would be wrong. The new query reports the
+	 * main query's page identity (see adopt_page_identity()). When nothing
+	 * changes, the main query passes through untouched.
 	 *
 	 * @since Unreleased
 	 *
@@ -328,6 +329,7 @@ class Filters {
 		}
 
 		$query = new \WP_Query( $filtered );
+		$this->adopt_page_identity( $query, $wp_query );
 
 		$this->main_queries[ spl_object_id( $block ) ] = $wp_query;
 		$wp_query                                      = $query; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored in restore_main_query().
@@ -337,6 +339,32 @@ class Filters {
 		$query_data['args']       = $filtered;
 
 		return $query_data;
+	}
+
+	/**
+	 * Make a replacement query answer the conditional tags as the main query does.
+	 *
+	 * Replayed into `new WP_Query()`, the main query's vars would otherwise turn
+	 * `is_search()` on (the empty `s` key is enough) and let a taxonomy filter
+	 * claim `is_category()`, `is_tag()` or `is_tax()` and the queried object, so
+	 * anything inside the block would describe a search or the filter's term, not
+	 * the archive. The page is still the archive: copy every `is_*` flag and the
+	 * queried object. The posts, `found_posts` and `max_num_pages` stay the new
+	 * query's own, which is what the block's page numbers read.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param \WP_Query $query The replacement query, already run.
+	 * @param \WP_Query $main  The main query it replaces.
+	 */
+	private function adopt_page_identity( $query, $main ) {
+		$main->get_queried_object(); // Fills `queried_object` and its id, which are looked up lazily.
+
+		foreach ( get_object_vars( $main ) as $name => $value ) {
+			if ( 0 === strpos( $name, 'is_' ) || 'queried_object' === $name || 'queried_object_id' === $name ) {
+				$query->$name = $value;
+			}
+		}
 	}
 
 	/**
