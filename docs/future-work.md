@@ -113,6 +113,18 @@ Open: Whether the button is a new attribute set or reuses the Apply button's cla
 
 Blocked by: —  •  Interacts with: FW-3 (an icon-only button needs an accessible name and a visible focus state), FW-6 (closed) (its Apply and Reset button classes), FW-7 (a class picker would serve this button too)
 
+#### FW-12 — Untested corners of the inherited-query path
+
+A Query block that inherits the template's query is filtered through `generateblocks_query_data` and tested on one fixture archive. Four corners are untested: the legacy Query Loop block with inheritance on (no fixture renders one), a filtered set that itself spans two archive pages, a nested inheriting Query block (the visitor's search would merge twice), and filtering with AJAX on from page 2 of an archive.
+
+Detail home: the inherited-query gotcha in `CONTEXT.md`, and the fixture README's section on the inherited-query archive
+
+Progress: The main path shipped with a fixture archive and sections 14 and 15 of the render harness; the four corners are not started.
+
+Open: How to author legacy Query Loop markup (it is a container structure the block editor generates), and whether a nested inheriting block is worth supporting.
+
+Blocked by: —  •  Interacts with: FW-9 (the AJAX corner is a browser check)
+
 ### Accessibility
 
 #### FW-3 — WCAG 2.2 AA baseline and its follow-ups
@@ -147,7 +159,7 @@ Detail home: `.scratch/browser-smoke/spec.md`
 
 Progress: Not started. Raised after the 0.6.0 release, which changed all three areas with no automated coverage.
 
-Blocked by: —  •  Interacts with: FW-3
+Blocked by: —  •  Interacts with: FW-3, FW-12 (its AJAX-on-an-archive corner is a browser check)
 
 ## Closed / retired
 
