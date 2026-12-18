@@ -81,4 +81,4 @@ Each is one line here. The owner holds the rule.
 
 A reviewer has flagged each of these wrongly. A new entry needs the same history, one line, and its owner.
 
-- None yet.
+- Per-page repetition in the `tools/fixtures/query-filters/` scripts (page lookups, block builders, one section per page) and short names such as `$am`. Each page copies the nearest one on purpose, so a reader can diff two pages, and the smell baseline (Duplicated Code, Mysterious Name) is not applied there. Flagged on the #12 review. Owner: this file.

@@ -76,9 +76,18 @@ The OR presets sit at priority 19, not 10: on `testbed` another plugin's priorit
 
 A seventh page, `/gbqf-acfmulti/`, carries one loop and one scoped filter block that owns the ACF checkbox field `gbqf_finish` and the select `gbqf_size`. §12 ticks values and counts rows: two values on one field show posts with either (3, where ANDing them gives 0), a post carrying both ticked values shows once, a single value is the control (2), and ORed values are still ANDed with `gbqf_size` (2, where ORing the two fields gives 3). It also checks that the set renders as a named `role="group"` of three checkboxes. The OR and AND counts for each request are tabled in `manifest.php` beside the post meta. Written first against the AND code, §12 failed 3 of its 8 assertions (issue #12).
 
-## Current result
+## Adding a page or field
 
-**115 passed** in `render-surface.sh` (and 66 in `verify.php`) on `testbed`, blueprint v10, against the fix for issue #12 (ACF checkbox values ORed). Through v9, 107 passed on `testbed`, against the `fix/query-merge-and-taxonomy-ownership` branch (preset merging and taxonomy ownership). Through v8, 98 passed on `testbed` (GenerateBlocks 2.4.0, Meta Box Lite 2.8.0, ACF Pro 6.8.7, scope `targeted`) against the `fix/search-label-contrast` branch (the visible search label). Through v7, 92 passed against the `feat/sidebar-redesign` branch (the `taxonomies` attribute). Through v6, 84 passed against the `feat/button-filters` branch (the `buttons` control). Through v5, 72 passed on 0.4.0 plus the pagination-key fix and the taxonomy labeling fix (14 of the 72 fail against the pre-fix markup).
+A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.
+
+1. `manifest.php`: bump `version`, add the data (a field under `fields`, values in each post's `meta`, a page entry), and comment a table of the count each request should return and the count each wrong implementation would.
+2. `schema.php`: register a new field. It loads on every request through the mu-plugin stub, which is why the registration lives here and not in `seed.php`.
+3. `seed.php`: build the page through `$upsert_page( ... wp_slash( ... JSON_HEX_TAG ... ) )`, with loops from `$loop_markup`.
+4. `verify.php`: assert the fixture is real (field registered with the right type, page carries its loop marker and block), so a missing piece cannot read as a zero-row pass.
+5. `render-surface.sh`: add a numbered section after the last, reusing `fetch`, `rows`, `expect`, `scoped`, `count_re` and `check_refs`. Choose values so the right count differs from every wrong one.
+6. This README: a paragraph under the page sections above, and strike the control from Known gaps if it was listed there.
+
+Commit the fixture alone as a `test:` commit and watch it fail on the unfixed code first (`run.sh --seed`, see Running it). The totals are printed by `run.sh`; this file does not record them.
 
 ## What it caught
 
