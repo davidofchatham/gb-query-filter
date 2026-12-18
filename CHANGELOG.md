@@ -4,6 +4,9 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ## [Unreleased]
 
+### Fixed
+- The Target ID help text told authors to paste the auto-generated ID into the Query Loop's "HTML Anchor", but GenerateBlocks labels that field "HTML ID" (under Advanced). The text now names it correctly.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added

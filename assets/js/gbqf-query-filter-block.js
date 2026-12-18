@@ -763,7 +763,7 @@
                                 'p',
                                 { className: 'gbqf-control-helper' },
                                 __(
-                                    'Copy this auto-generated ID and paste it into the GenerateBlocks Query Loop HTML Anchor.',
+                                    'Copy this auto-generated ID and paste it into the GenerateBlocks Query Loop block\'s HTML ID field (under Advanced).',
                                     'gb-query-filter'
                                 )
                             ),
