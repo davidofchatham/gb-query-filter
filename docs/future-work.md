@@ -63,7 +63,7 @@ Detail home: `.scratch/filtered-query-wrapper/spec.md` and its tickets under `.s
 
 Progress: Specified in a grilling session on 2026-10-14; the tickets are framed and none is started.
 
-Blocked by: —  •  Interacts with: FW-2 (that gap is why v1 allows one filter block per container), FW-3 (the AJAX live region must sit outside the region the wrapper swaps), FW-5 (closed) (starter templates rely on the page-key fix)
+Blocked by: —  •  Interacts with: FW-2 (that gap is why v1 allows one filter block per container), FW-3 (the AJAX live region must sit outside the region the wrapper swaps), FW-5 (closed) (starter templates rely on the page-key fix), FW-10 (a wrapper that re-renders the form on swap eases count refresh)
 
 #### FW-2 — Two filter blocks on one loop interfere
 
@@ -75,7 +75,7 @@ Progress: Not started. Found 2026-10-14.
 
 Open: Whether two blocks on one loop is a supported configuration at all. If not, the fix is an editor and debug-log warning plus a doc line; if so, per-target field merging and per-block key sets.
 
-Blocked by: decision:whether two filter blocks on one loop are supported  •  Interacts with: FW-1
+Blocked by: decision:whether two filter blocks on one loop are supported  •  Interacts with: FW-1, FW-10
 
 #### FW-7 — GenerateBlocks style picker for button classes
 
@@ -89,6 +89,18 @@ Open: Whether GenerateBlocks exposes its global-style class list to the editor i
 
 Blocked by: —  •  Interacts with: FW-6
 
+#### FW-10 — Facet counts and disabled zero-result options
+
+Filter options can show how many posts they would return, and an option that would return nothing under the other active filters is disabled, at least visually. Counts are conditional on the target query and the other fields, unlike today's site-wide `hide_empty` term list.
+
+Detail home: `.scratch/facet-counts/idea.md`
+
+Progress: Idea sketch only, written 2026-12-18; not specified.
+
+Open: Disable versus hide, visual-only versus `aria-disabled`, opt-in attributes, OR-group count semantics, and whether v1 covers taxonomies only (custom fields have no term-count table).
+
+Blocked by: decision:disable versus hide, and taxonomies-only scope for v1  •  Interacts with: FW-1 (a wrapper that re-renders the form on swap makes count refresh easier), FW-2 (counts need one unambiguous target per block), FW-3 (zero-count state and count announcements fall under the accessibility gate), FW-8 (both touch the control renderers)
+
 ### Accessibility
 
 #### FW-3 — WCAG 2.2 AA baseline and its follow-ups
@@ -101,7 +113,7 @@ Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePres
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 
-Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9
+Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9, FW-10
 
 ### Code health
 
@@ -113,7 +125,7 @@ Detail home: `.scratch/render-split/spec.md`
 
 Progress: Not started. Found in a whole-repo audit on 2026-12-10.
 
-Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers)
+Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers), FW-10 (counts and disabled state touch the same renderers)
 
 #### FW-9 — Browser smoke run for AJAX, front-end JS and the editor
 
