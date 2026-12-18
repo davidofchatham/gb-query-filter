@@ -125,6 +125,18 @@ Open: How to author legacy Query Loop markup (it is a container structure the bl
 
 Blocked by: —  •  Interacts with: FW-9 (the AJAX corner is a browser check)
 
+#### FW-13 — The merged search term inside an inherited Query block on a search page
+
+On a real search page, a search filter on an inheriting Query block merges the visitor's filter term into the page's own search, so `get_search_query()` inside the block reads "foo bar" where the page's search was "foo". The block's conditional tags already describe the page; this is the one value that still comes from the replacement query.
+
+Detail home: the inherited-query gotcha in `CONTEXT.md`
+
+Progress: Not started. Found while measuring the page-identity fix, 2026-12-18; not reproduced in a fixture.
+
+Open: Whether to leave it (the loop does use the merged term, so a title that reads it is describing the loop), or to override `s` for readers outside the loop, which would conflict with the loop's own use of it.
+
+Blocked by: —  •  Interacts with: FW-12 (the same inherited-query path)
+
 ### Accessibility
 
 #### FW-3 — WCAG 2.2 AA baseline and its follow-ups
