@@ -4,7 +4,7 @@
 
 ## Context
 
-GBQF modifies `WP_Query` args via `generateblocks_query_loop_args` (GB 1.x) and `generateblocks_query_wp_query_args` (GB 2.0+). Other plugins (membership/portal, etc.) also modify the same query, typically at the WordPress default priority 10.
+GBQF modifies `WP_Query` args via `generateblocks_query_loop_args` (the legacy Query Loop block) and `generateblocks_query_wp_query_args` (the Query block, GB 2.0+). Other plugins (membership/portal, etc.) also modify the same query, typically at the WordPress default priority 10.
 
 Two problems hide here, and they are not the same problem:
 

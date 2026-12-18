@@ -80,10 +80,14 @@ class Filters {
 				// Default 20 (runs after most query-modifying plugins).
 				$priority = Settings::get_filter_priority();
 
-				// GenerateBlocks 1.x / original Query Loop filter.
-				add_filter( 'generateblocks_query_loop_args', array( $this, 'apply_filters_to_gb_query' ), $priority, 2 );
+				// The legacy Query Loop block's filter, which GenerateBlocks 1.x
+				// fires alone. 2.x still fires it for that block, and also for a
+				// Query block, ahead of the hook below. See apply_legacy_loop_args().
+				add_filter( 'generateblocks_query_loop_args', array( $this, 'apply_legacy_loop_args' ), $priority, 3 );
 
-				// GenerateBlocks 2.0+ filter (WP_Query args). Its first two arguments match the 1.x hook.
+				// GenerateBlocks 2.0+ filter, fired once per Query block render
+				// with the final WP_Query args. Its first two arguments match the
+				// legacy hook.
 				add_filter( 'generateblocks_query_wp_query_args', array( $this, 'apply_filters_to_gb_query' ), $priority, 2 );
 			}
 		);
@@ -238,7 +242,33 @@ class Filters {
 	}
 
 	/**
-	 * Apply search + taxonomy + meta filters to GenerateBlocks Query Loop args (GB 1.x style).
+	 * Apply the filters on `generateblocks_query_loop_args`, except to a Query block.
+	 *
+	 * GenerateBlocks 2.x applies this hook and then `generateblocks_query_wp_query_args`
+	 * to a Query block's args, and the second one is ours too, so the filters would run
+	 * twice: duplicate clauses and a merged search that repeats the visitor's terms. A
+	 * Query block reaches here as a `generateblocks/query` WP_Block, or as a bare object
+	 * from the editor preview, which has no block; both are left to the second hook.
+	 * Anything else is the legacy Query Loop block, which only this hook reaches.
+	 * Failing open is deliberate: an unrecognized block is filtered, never skipped.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array                 $query_args Existing query args.
+	 * @param array                 $attributes Block attributes.
+	 * @param \WP_Block|object|null $block      The block being rendered.
+	 * @return array
+	 */
+	public function apply_legacy_loop_args( $query_args, $attributes, $block = null ) {
+		if ( $block instanceof \stdClass || ( $block instanceof \WP_Block && 'generateblocks/query' === $block->name ) ) {
+			return $query_args;
+		}
+
+		return $this->apply_filters_to_gb_query( $query_args, $attributes );
+	}
+
+	/**
+	 * Apply search + taxonomy + meta filters to a GenerateBlocks loop's query args.
 	 *
 	 * @param array $query_args Existing query args.
 	 * @param array $attributes Block attributes.
@@ -258,7 +288,7 @@ class Filters {
 			return $query_args;
 		}
 
-		$this->debug_log( 'Query args before GBQF (GB 1.x)', $query_args );
+		$this->debug_log( 'Query args before GBQF', $query_args );
 
 		// scope_id() is the key the matching filter block REGISTERED — never
 		// this loop's own HTML id. They differ whenever the match was by class,
@@ -319,7 +349,7 @@ class Filters {
 			)
 		);
 
-		$this->debug_log( 'Query args after GBQF (GB 1.x)', $query_args );
+		$this->debug_log( 'Query args after GBQF', $query_args );
 
 		return $query_args;
 	}
