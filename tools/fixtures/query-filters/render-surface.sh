@@ -1105,6 +1105,7 @@ page_state(){
     fi
 }
 page_state "${AR_BASE}" "${AR_TARGET}" 0 'inherit: an unfiltered claimed loop sees the main query'
+page_state "${AR_BASE}" "${AR_CONTROL}" 0 'inherit: an unfiltered control loop sees the main query'
 
 
 AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bsearch%5D' 'Bravo')" "${AR_URL}")
@@ -1120,6 +1121,7 @@ page_state "${AR}" "${AR_CONTROL}" 0 'inherit: the control loop after it sees th
 AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${AR_URL}")
 expect "${AR}" "${M_INHERIT}" 2 'inherit: an owned custom field narrows the claimed loop'
 page_state "${AR}" "${AR_TARGET}" 1 'inherit: with a color filter the swapped query still reports a category archive, not a search'
+page_state "${AR}" "${AR_CONTROL}" 0 'inherit: the control loop after a color filter sees the main query again'
 
 # Invariant 2: nothing claims the control, by its own namespace or the flat one.
 AR=$(fetch "$(scoped "${AR_CONTROL}" '%5Bsearch%5D' 'Bravo')&gbqf_search=Bravo" "${AR_URL}")
