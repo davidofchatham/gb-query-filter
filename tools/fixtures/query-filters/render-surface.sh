@@ -962,6 +962,75 @@ expect "${PR}" "${M_OWNED}" 4 'ownership: a block owning only category ignores [
 PR=$(fetch "$(scoped gbqf-loop-owned-cat '%5Bsearch%5D' 'Bravo')" "${PRESET_PAGE}")
 expect "${PR}" "${M_OWNED}" 1 'ownership: the same block still filters its loop (search control)'
 
+# ---------------------------------------------------------------------------
+# 12. ACF checkbox values within one field are ORed (blueprint v10, issue #12).
+#
+# A taxonomy checkbox set shows posts in ANY ticked term. An ACF checkbox field
+# used to emit one LIKE clause per ticked value and AND them all, so ticking two
+# values asked for posts carrying BOTH, which is usually none. Values within a
+# field are now ORed; different fields stay ANDed.
+#
+# The table in manifest.php (posts) gives each request's OR and AND counts, and
+# every failure message says which one came back. The last request also pins the
+# other half: ORing the field's values must not OR the field with gbqf_size.
+# ---------------------------------------------------------------------------
+AM_PAGE='gbqf-acfmulti'
+AM_TARGET='gbqf-loop-acfmulti'
+M_ACFMULTI='GBQFX-ACFMULTI'
+
+echo ""
+echo "12. ACF checkbox values are ORed within a field (page: /${AM_PAGE}/, v10)"
+
+AM_BASE=$(fetch '' "${AM_PAGE}")
+n=$(rows "${AM_BASE}" "${M_ACFMULTI}")
+[ "${n}" = "4" ] || err "acfmulti: loop rendered ${n} rows with no filter, expected 4 — reseed (v10), and check schema.php is loaded on HTTP requests"
+
+# finish_q <value>...  — the query string ticking those values on gbqf_finish.
+finish_q(){
+    local q='' v
+    for v in "${@}"; do
+        q="${q:+${q}&}$(scoped "${AM_TARGET}" '%5Bmeta%5D%5Bgbqf_finish%5D%5B%5D' "${v}")"
+    done
+    printf '%s' "${q}"
+}
+
+# or_rows <body> <or-count> <and-count> <label>
+or_rows(){
+    local got; got=$(rows "${1}" "${M_ACFMULTI}")
+    if [ "${got}" = "${2}" ]; then
+        ok "${4} (${got} row(s))"
+    elif [ "${got}" = "${3}" ]; then
+        bad "${4} — got ${got} row(s): the ticked values were ANDed, not ORed (issue #12)"
+    else
+        bad "${4} — expected ${2} row(s), got ${got}"
+    fi
+}
+
+AM=$(fetch "$(finish_q matte)" "${AM_PAGE}")
+or_rows "${AM}" 2 2 'acf checkboxes: one ticked value filters to its posts (control)'
+
+AM=$(fetch "$(finish_q matte gloss)" "${AM_PAGE}")
+or_rows "${AM}" 3 0 'acf checkboxes: two ticked values show posts with either'
+
+AM=$(fetch "$(finish_q matte satin)" "${AM_PAGE}")
+or_rows "${AM}" 3 1 'acf checkboxes: a post carrying both ticked values shows once'
+
+AM=$(fetch "$(finish_q matte gloss)&$(scoped "${AM_TARGET}" '%5Bmeta%5D%5Bgbqf_size%5D' 'large')" "${AM_PAGE}")
+or_rows "${AM}" 2 0 'acf checkboxes: ORed values are still ANDed with another field'
+
+# The control: a named group of three checkboxes, one per choice.
+n=$(count_re "${AM_BASE}" 'role="group" aria-labelledby="gbqf[0-9]+_acf_gbqf_finish_label"')
+[ "${n}" = "1" ] \
+    && ok 'acf checkboxes: the set is a named group (role=group + aria-labelledby)' \
+    || bad "acf checkboxes: expected exactly 1 named group for gbqf_finish, got ${n} — is the control rendered (blueprint v10 seeded)?"
+
+n=$(count_re "${AM_BASE}" '<input type="checkbox" name="[^"]*" value="(matte|gloss|satin)"')
+[ "${n}" = "3" ] \
+    && ok 'acf checkboxes: one checkbox per choice (3)' \
+    || bad "acf checkboxes: expected 3 checkboxes, got ${n}"
+
+check_refs "${AM_BASE}" 'acf checkboxes page'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

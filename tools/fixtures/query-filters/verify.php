@@ -170,9 +170,10 @@ foreach ( $manifest['posts'] as $spec ) {
 
 	foreach ( $spec['meta'] as $meta_key => $expected ) {
 		$actual = get_post_meta( (int) $ids[0], $meta_key, true );
+		// json, because an ACF checkbox value is an array.
 		$actual === $expected
-			? $ok( "post {$spec['slug']} has {$meta_key}={$expected}" )
-			: $bad( "post {$spec['slug']} {$meta_key} is '{$actual}', expected '{$expected}'" );
+			? $ok( "post {$spec['slug']} has {$meta_key}=" . wp_json_encode( $expected ) )
+			: $bad( "post {$spec['slug']} {$meta_key} is " . wp_json_encode( $actual ) . ', expected ' . wp_json_encode( $expected ) );
 	}
 }
 
@@ -379,6 +380,39 @@ if ( ! $pr_pages ) {
 	false !== strpos( $pr_content, '"tag__in":[' )
 		? $ok( 'presets tag loop carries a tag__in preset' )
 		: $bad( 'presets tag loop has no tag__in preset — its merge row would measure nothing' );
+}
+
+// --- v10: ACF checkboxes page --------------------------------------------------
+//
+// The field must be registered as a real `checkbox`, or its control renders as
+// something else and the checkbox-set rows measure nothing.
+$am = $manifest['acfmulti'];
+
+if ( function_exists( 'acf_get_field' ) ) {
+	$am_field = acf_get_field( $manifest['fields']['acf_multi']['name'] );
+	! empty( $am_field ) && 'checkbox' === $am_field['type']
+		? $ok( "ACF field {$manifest['fields']['acf_multi']['name']} is registered as a checkbox" )
+		: $bad( "ACF field {$manifest['fields']['acf_multi']['name']} is not a registered checkbox — section 12 would measure a different control" );
+}
+
+$am_pages = get_posts(
+	array(
+		'post_type'      => 'page',
+		'name'           => $am['page']['slug'],
+		'post_status'    => 'publish',
+		'posts_per_page' => 1,
+	)
+);
+if ( ! $am_pages ) {
+	$bad( "page {$am['page']['slug']} missing or unpublished" );
+} else {
+	$am_content = $am_pages[0]->post_content;
+	false !== strpos( $am_content, $am['loop']['marker'] . '::' ) && false !== strpos( $am_content, '"targetId":"' . $am['loop']['id'] . '"' )
+		? $ok( "page {$am['page']['slug']} carries its loop and filter block" )
+		: $bad( "page {$am['page']['slug']} is missing its loop or filter block — section 12 would read 0 rows as a pass" );
+	false !== strpos( $am_content, '"id":"gbqf_finish","controlType":"checkboxes"' )
+		? $ok( 'the filter block owns gbqf_finish as a checkbox set' )
+		: $bad( 'the filter block does not own gbqf_finish as a checkbox set' );
 }
 
 has_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets' )

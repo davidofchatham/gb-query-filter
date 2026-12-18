@@ -98,21 +98,26 @@ function gbqf_fixture_query_filters_acf_group() {
 		return;
 	}
 
-	$acf = gbqf_fixture_query_filters_fields()['acf'];
+	$defs = array_values(
+		array_intersect_key( gbqf_fixture_query_filters_fields(), array_flip( array( 'acf', 'acf_multi' ) ) )
+	);
+
+	$fields = array();
+	foreach ( $defs as $acf ) {
+		$fields[] = array(
+			'key'     => $acf['key'],
+			'name'    => $acf['name'],
+			'label'   => $acf['label'],
+			'type'    => $acf['type'],
+			'choices' => $acf['choices'],
+		);
+	}
 
 	acf_add_local_field_group(
 		array(
 			'key'      => 'group_gbqf_fixture',
 			'title'    => 'GBQF Fixture Fields',
-			'fields'   => array(
-				array(
-					'key'     => $acf['key'],
-					'name'    => $acf['name'],
-					'label'   => $acf['label'],
-					'type'    => $acf['type'],
-					'choices' => $acf['choices'],
-				),
-			),
+			'fields'   => $fields,
 			'location' => array(
 				array(
 					array(

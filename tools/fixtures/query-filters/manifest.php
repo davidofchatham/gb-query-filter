@@ -76,8 +76,11 @@ return array(
 	 *
 	 * v9 adds PRESET MERGING and TAXONOMY OWNERSHIP, on their own page
 	 * (`presets`, below).
+	 *
+	 * v10 adds the ACF `checkbox` field `gbqf_finish` and its own page (`acfmulti`,
+	 * below), for issue #12: values ticked on one ACF checkbox field are ORed.
 	 */
-	'version'       => 9,
+	'version'       => 10,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -139,8 +142,9 @@ return array(
 			'slug'  => 'gbqf-alpha',
 			'title' => 'GBQF Alpha',
 			'meta'  => array(
-				'gbqf_color' => 'red',
-				'gbqf_size'  => 'small',
+				'gbqf_color'  => 'red',
+				'gbqf_size'   => 'small',
+				'gbqf_finish' => array( 'matte' ),
 			),
 		),
 
@@ -163,6 +167,7 @@ return array(
 			'meta'  => array(
 				'gbqf_color'       => 'blue',
 				'gbqf_size'        => 'large',
+				'gbqf_finish'      => array( 'gloss' ),
 				'_gbqf_undeclared' => 'zulu',
 			),
 		),
@@ -170,19 +175,39 @@ return array(
 			'slug'  => 'gbqf-charlie',
 			'title' => 'GBQF Charlie',
 			'meta'  => array(
-				'gbqf_color' => 'red',
-				'gbqf_size'  => 'large',
+				'gbqf_color'  => 'red',
+				'gbqf_size'   => 'large',
+				'gbqf_finish' => array( 'matte', 'satin' ),
 			),
 		),
 		array(
 			'slug'  => 'gbqf-delta',
 			'title' => 'GBQF Delta',
 			'meta'  => array(
-				'gbqf_color' => 'blue',
-				'gbqf_size'  => 'small',
+				'gbqf_color'  => 'blue',
+				'gbqf_size'   => 'small',
+				'gbqf_finish' => array( 'satin' ),
 			),
 		),
 	),
+
+	/*
+	 * v10. `gbqf_finish` is an ACF `checkbox` field, so each post stores an ARRAY
+	 * (WordPress serializes it, which is what the `LIKE` clauses match). The
+	 * values are chosen so OR and AND read as different counts, and so do the two
+	 * ways of getting OR wrong:
+	 *
+	 *   alpha [matte]   bravo [gloss]   charlie [matte, satin]   delta [satin]
+	 *
+	 *   request                       OR (holds)   AND (issue #12)
+	 *   matte                         2            2
+	 *   matte + gloss                 3            0
+	 *   matte + satin                 3            1   (charlie carries both: one row)
+	 *   matte + gloss, size=large     2            0   (large is bravo, charlie)
+	 *
+	 * The last row also pins the other half of the rule: ORing the field's values
+	 * must not OR the field with `gbqf_size`. Doing that returns 3.
+	 */
 
 	/*
 	 * Field definitions. schema.php registers these — Meta Box via
@@ -201,7 +226,7 @@ return array(
 	 * code path unmeasured.
 	 */
 	'fields'        => array(
-		'mb'  => array(
+		'mb'        => array(
 			'id'      => 'gbqf_color',
 			'name'    => 'GBQF Color',
 			'type'    => 'select',
@@ -210,7 +235,7 @@ return array(
 				'blue' => 'Blue',
 			),
 		),
-		'acf' => array(
+		'acf'       => array(
 			// ACF needs a stable field KEY, not just a name. Hardcoded rather
 			// than generated: acf_add_local_field_group() upserts on the key,
 			// so a changing key would orphan a group on every seed.
@@ -221,6 +246,18 @@ return array(
 			'choices' => array(
 				'small' => 'Small',
 				'large' => 'Large',
+			),
+		),
+		// v10. An ACF checkbox: multi-value, stored as a serialized array.
+		'acf_multi' => array(
+			'key'     => 'field_gbqf_finish',
+			'name'    => 'gbqf_finish',
+			'label'   => 'GBQF Finish',
+			'type'    => 'checkbox',
+			'choices' => array(
+				'matte' => 'Matte',
+				'gloss' => 'Gloss',
+				'satin' => 'Satin',
 			),
 		),
 	),
@@ -593,6 +630,39 @@ return array(
 							'controlType' => 'checkboxes',
 						),
 					),
+				),
+			),
+		),
+	),
+
+	/*
+	 * v10. The ACF checkboxes page: one loop and one scoped filter block that owns
+	 * `gbqf_finish` (a checkbox set) and `gbqf_size` (a select). Its own page, so
+	 * the counts above are not tangled with the targeting page's.
+	 */
+	'acfmulti'      => array(
+		'page'  => array(
+			'slug'  => 'gbqf-acfmulti',
+			'title' => 'GBQF ACF checkboxes',
+		),
+		'loop'  => array(
+			'id'     => 'gbqf-loop-acfmulti',
+			'uid'    => 'gbqfacm0',
+			'marker' => 'GBQFX-ACFMULTI',
+		),
+		'block' => array(
+			'targetId'        => 'gbqf-loop-acfmulti',
+			'enableSearch'    => false,
+			'enableAjax'      => false,
+			'enableAcfFilter' => true,
+			'acfFields'       => array(
+				array(
+					'id'          => 'gbqf_finish',
+					'controlType' => 'checkboxes',
+				),
+				array(
+					'id'          => 'gbqf_size',
+					'controlType' => 'auto',
 				),
 			),
 		),

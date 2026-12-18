@@ -215,7 +215,8 @@ foreach ( $manifest['posts'] as $spec ) {
 	// v3. Field values, written as plain post meta under the field's own name.
 	//
 	// update_post_meta, not update_field(): both Meta Box and ACF store a
-	// single-value select exactly this way, and it is what the generated
+	// single-value select exactly this way (an ACF checkbox is an array, which
+	// WordPress serializes the way ACF does), and it is what the generated
 	// meta_query compares against. Going through ACF's writer would additionally
 	// store the `_gbqf_size` key-reference row, which nothing under test reads —
 	// GBQF queries the field NAME. Writing the row the query actually reads keeps
@@ -575,6 +576,18 @@ foreach ( $manifest['presets']['loops'] as $name => $spec ) {
 	$preset_parts[] = $loop_markup( $spec['id'], '', $spec['marker'], $post_slugs, $spec['uid'], $preset );
 }
 $upsert_page( $manifest['presets']['page'], wp_slash( implode( "\n\n", $preset_parts ) ) );
+
+// ---------------------------------------------------------------------------
+// v10. The ACF checkboxes page: one loop, one scoped filter block above it.
+// ---------------------------------------------------------------------------
+$am = $manifest['acfmulti'];
+$upsert_page(
+	$am['page'],
+	wp_slash(
+		'<!-- wp:gbqf/query-filter ' . wp_json_encode( $am['block'], JSON_HEX_TAG ) . ' /-->' . "\n\n"
+		. $loop_markup( $am['loop']['id'], '', $am['loop']['marker'], $post_slugs, $am['loop']['uid'] )
+	)
+);
 
 // The presets page's search row measures the default merge. A site that saved
 // the setting off reads as a widening bug there, so say why up front.
