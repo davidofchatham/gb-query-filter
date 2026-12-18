@@ -209,6 +209,7 @@
 
                     if (targetQueryEl) {
                         targetQueryEl.classList.add('gbqf-loading');
+                        targetQueryEl.setAttribute('aria-busy', 'true');
                     }
 
                     fetch(requestUrl.toString(), {
@@ -249,6 +250,7 @@
                         .finally(function () {
                             if (targetQueryEl) {
                                 targetQueryEl.classList.remove('gbqf-loading');
+                                targetQueryEl.removeAttribute('aria-busy');
                             }
                         });
                 };

@@ -14,7 +14,6 @@
 }
 
 .gbqf-control-helper {
-    font-size: 12px;
     opacity: 0.8;
     margin: 6px 0;
 }
@@ -22,8 +21,7 @@
 .gbqf-note {
     margin: 12px 0 0;
     padding: 8px 10px;
-    font-size: 12px;
-    background: #f6f7f7;
+    background: var(--wp-components-color-gray-100, #f6f7f7);
     border-left: 3px solid var(--wp-admin-theme-color, #3858e9);
 }
 
@@ -37,7 +35,7 @@
 .gbqf-row {
     margin: 0 0 6px;
     padding: 8px 10px;
-    border: 1px solid #e0e0e0;
+    border: 1px solid var(--wp-components-color-gray-300, #e0e0e0);
     border-radius: 2px;
 }
 
@@ -53,7 +51,7 @@
     display: block;
     margin-top: 2px;
     font-size: 11px;
-    color: #757575;
+    color: var(--wp-components-color-gray-700, #757575);
 }
 
 .gbqf-row__sub.is-warn {
@@ -63,7 +61,7 @@
 .gbqf-row__remove.components-button {
     flex: none;
     margin: -4px -4px 0 0;
-    color: #757575;
+    color: var(--wp-components-color-gray-700, #757575);
 }
 
 .gbqf-row__remove.components-button:hover:not(:disabled) {
@@ -116,8 +114,8 @@
     padding: 4px 0;
     overflow: auto;
     list-style: none;
-    background: #fff;
-    border: 1px solid #949494;
+    background: var(--wp-components-color-background, #fff);
+    border: 1px solid var(--wp-components-color-gray-600, #949494);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
@@ -129,19 +127,19 @@
 
 .gbqf-picker__list li[aria-selected="true"],
 .gbqf-picker__list li[role="option"]:hover {
-    color: #fff;
+    color: var(--wp-components-color-foreground-inverted, #fff);
     background: var(--wp-admin-theme-color, #3858e9);
 }
 
 .gbqf-picker__list small {
     display: block;
     font-size: 11px;
-    color: #757575;
+    color: var(--wp-components-color-gray-700, #757575);
 }
 
 .gbqf-picker__list li[aria-selected="true"] small,
 .gbqf-picker__list li[role="option"]:hover small {
-    color: #fff;
+    color: var(--wp-components-color-foreground-inverted, #fff);
 }
 
 /* Pinned to the bottom of the scroll area so the "Showing N of M" hint is always visible. */
@@ -150,8 +148,8 @@
     bottom: -4px;
     font-size: 12px;
     font-style: italic;
-    color: #757575;
-    background: #fff;
+    color: var(--wp-components-color-gray-700, #757575);
+    background: var(--wp-components-color-background, #fff);
     cursor: default;
 }
 

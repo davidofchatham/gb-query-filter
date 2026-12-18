@@ -1,19 +1,22 @@
-.gbqf-query-filter-block {
+/*
+ * Layout defaults are zero-specificity (:where()), so any theme or author rule
+ * overrides them. Columns appear when the block is wide enough; narrow, the
+ * fields stack.
+ */
+:where(.gbqf-query-filter-block .gbqf-filter-form) {
     display: grid;
-    gap: 12px;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.9375rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
 }
 
-.gbqf-query-filter-block .gbqf-filter-field {
+:where(.gbqf-query-filter-block .gbqf-filter-field) {
     display: grid;
-    gap: 6px;
-    margin-bottom: 15px;
+    align-content: start;
+    gap: 0.375rem;
 }
 
-.gbqf-query-filter-block .gbqf-filter-label {
+:where(.gbqf-query-filter-block .gbqf-filter-label) {
     font-weight: 600;
-    font-size: 13px;
-    color: #1d1d1f;
 }
 
 /*
@@ -51,27 +54,27 @@
     white-space: nowrap;
 }
 
-.gbqf-query-filter-block .gbqf-filter-options {
+:where(.gbqf-query-filter-block .gbqf-filter-options) {
     display: grid;
-    gap: 6px;
+    gap: 0.375rem;
 }
 
-.gbqf-query-filter-block .gbqf-filter-option:not(.gbqf-filter-button) {
+:where(.gbqf-query-filter-block .gbqf-filter-option:not(.gbqf-filter-button)) {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 14px;
+    gap: 0.375rem;
 }
 
 /*
  * `buttons` control. Everything is wrapped in :where() so it has zero
  * specificity: any GenerateBlocks class an author sets on the options wins.
- * Colors come from --gbqf-* custom properties with neutral fallbacks.
+ * Border, background, text color and radius come from --gbqf-* custom
+ * properties; the fallbacks defer to the theme.
  */
 :where(.gbqf-filter-buttons) {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 0.5rem;
 }
 
 :where(.gbqf-filter-button) {
@@ -80,22 +83,22 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 16px;
-    border: 1px solid var(--gbqf-button-border, #5c5f62);
-    border-radius: var(--gbqf-button-radius, 4px);
-    background: var(--gbqf-button-bg, #fff);
-    color: var(--gbqf-button-color, #1d1d1f);
-    font-size: 14px;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--gbqf-button-border, currentColor);
+    border-radius: var(--gbqf-button-radius, 0);
+    background: var(--gbqf-button-bg, transparent);
+    color: var(--gbqf-button-color, inherit);
     cursor: pointer;
 }
 
-/* Checked default look. Zero specificity, so an author class replaces it. */
+/*
+ * Checked default look: a border doubled to 2px, no fill. Zero specificity, so
+ * an author class replaces it.
+ */
 :where(.gbqf-filter-button:has(input:checked)) {
-    background: var(--gbqf-button-active-bg, #1d1d1f);
-    color: var(--gbqf-button-active-color, #fff);
-    border-color: var(--gbqf-button-active-bg, #1d1d1f);
+    box-shadow: inset 0 0 0 1px var(--gbqf-button-border, currentColor);
 }
 
 /*
@@ -132,43 +135,27 @@
     border: 0;
 }
 
-.gbqf-filter-actions {
+:where(.gbqf-filter-actions) {
     display: flex;
-    gap: 10px;
+    gap: 0.625rem;
     align-items: center;
     grid-column: 1 / -1;
 }
 
-/* :where() so a single applyClass / resetClass author class wins. */
-:where(.gbqf-filter-actions .gbqf-filter-reset) {
-    font-size: 14px;
-}
-
+/* Functional state, deliberately not in :where(): a theme must not undo it. */
 .gbqf-filter-actions .gbqf-filter-reset.is-hidden {
     display: none;
 }
 
+/* Loading is dimming only: no color or text of ours. aria-busy carries it for assistive tech. */
 .gbqf-loading {
-    position: relative;
     opacity: 0.65;
+    cursor: progress;
     transition: opacity 0.2s ease;
 }
 
-.gbqf-loading::after {
-    content: 'Loading…';
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.5);
-    color: #333;
-    font-size: 14px;
-    pointer-events: none;
-}
-
-@media (max-width: 640px) {
-    .gbqf-filter-actions {
+@media (max-width: 40rem) {
+    :where(.gbqf-filter-actions) {
         flex-direction: column;
         align-items: stretch;
     }
