@@ -346,10 +346,10 @@ class Filters {
 	 *
 	 * Replayed into `new WP_Query()`, the main query's vars would otherwise turn
 	 * `is_search()` on (the empty `s` key is enough) and let a taxonomy filter
-	 * claim `is_category()`, `is_tag()` or `is_tax()` and the queried object, so
+	 * claim `is_category()`, `is_tag()`, or `is_tax()`, and the queried object, so
 	 * anything inside the block would describe a search or the filter's term, not
 	 * the archive. The page is still the archive: copy every `is_*` flag and the
-	 * queried object. The posts, `found_posts` and `max_num_pages` stay the new
+	 * queried object. The posts, `found_posts`, and `max_num_pages` stay the new
 	 * query's own, which is what the block's page numbers read.
 	 *
 	 * @since Unreleased
