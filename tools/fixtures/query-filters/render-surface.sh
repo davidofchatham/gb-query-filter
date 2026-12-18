@@ -1056,6 +1056,55 @@ got=$(printf '%s' "${PB}" | grep -o 'GBQFX-PROBE-S::[^:]*::END' | sed -E 's/^GBQ
     && ok 'search: the visitor term is merged into the preset once ("Alpha GBQF")' \
     || bad "search: expected \"Alpha GBQF\", got \"${got}\" — the filters ran more than once for one render (issue #14)"
 
+# ---------------------------------------------------------------------------
+# 14. A Query block that inherits the template's query (blueprint v11).
+#
+# With "inherit query from template" on, GenerateBlocks 2.x loops over the main
+# $wp_query and never builds args, so `generateblocks_query_wp_query_args` does
+# not fire and the filters had nothing to act on. The claimed loop must filter,
+# and its page numbers (which GenerateBlocks reads from the global $wp_query)
+# must follow the filtered set. A loop no filter block claims must stay whole
+# (security invariant 2), and the query swapped in for the claimed loop must not
+# leak into the loop after it.
+#
+# The archive shows 3 of the 4 posts a page (schema.php), so no filter is 3 rows
+# on 2 pages; search=Bravo is 1 row on 1 page; gbqf_color=red is 2 rows on 1 page.
+# The theme's own pagination is in every response, so page numbers are compared
+# between requests, not counted against a number.
+# ---------------------------------------------------------------------------
+AR_URL='category/gbqf-fixture'
+AR_TARGET='gbqf-loop-inherit'
+AR_CONTROL='gbqf-loop-inherit-control'
+M_INHERIT='GBQFX-INHERIT'
+M_INHERIT_CTL='GBQFX-INHERIT-CTL'
+
+echo ""
+echo "14. an inherited-query Query block (page: /${AR_URL}/, v11)"
+
+AR_BASE=$(fetch '' "${AR_URL}")
+n=$(rows "${AR_BASE}" "${M_INHERIT}")
+m=$(rows "${AR_BASE}" "${M_INHERIT_CTL}")
+{ [ "${n}" = "3" ] && [ "${m}" = "3" ]; } \
+    || err "archive: claimed ${n} / control ${m} rows with no filter, expected 3 / 3 — reseed (v11), and check schema.php is loaded on HTTP requests and the theme calls wp_footer()"
+AR_PN=$(count_re "${AR_BASE}" 'page-numbers')
+
+
+AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bsearch%5D' 'Bravo')" "${AR_URL}")
+expect "${AR}" "${M_INHERIT}" 1 'inherit: a search narrows the claimed loop to its match'
+expect "${AR}" "${M_INHERIT_CTL}" 3 'inherit: the control after it is not filtered (the swapped query is restored)'
+n=$(count_re "${AR}" 'page-numbers')
+[ "${n}" -lt "${AR_PN}" ] \
+    && ok "inherit: the page numbers follow the filtered set (${AR_PN} -> ${n} page-numbers)" \
+    || bad "inherit: page numbers unchanged after the search (${AR_PN} -> ${n}) — they still describe the unfiltered archive"
+
+AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${AR_URL}")
+expect "${AR}" "${M_INHERIT}" 2 'inherit: an owned custom field narrows the claimed loop'
+
+# Invariant 2: nothing claims the control, by its own namespace or the flat one.
+AR=$(fetch "$(scoped "${AR_CONTROL}" '%5Bsearch%5D' 'Bravo')&gbqf_search=Bravo" "${AR_URL}")
+expect "${AR}" "${M_INHERIT_CTL}" 3 'inherit: a loop no filter block claims is never filtered'
+expect "${AR}" "${M_INHERIT}" 3 'inherit: params for another namespace leave the claimed loop whole'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

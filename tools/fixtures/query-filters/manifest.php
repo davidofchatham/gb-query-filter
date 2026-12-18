@@ -79,8 +79,12 @@ return array(
 	 *
 	 * v10 adds the ACF `checkbox` field `gbqf_finish` and its own page (`acfmulti`,
 	 * below), for issue #12: values ticked on one ACF checkbox field are ORed.
+	 *
+	 * v11 adds the inherited-query archive (`archive`, below): a Query block with
+	 * "inherit query from template" on, which GenerateBlocks never builds with
+	 * `generateblocks_query_wp_query_args`.
 	 */
-	'version'       => 10,
+	'version'       => 11,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -665,6 +669,59 @@ return array(
 					'controlType' => 'auto',
 				),
 			),
+		),
+	),
+
+	/*
+	 * v11. The inherited-query archive: Query blocks that inherit the template's
+	 * query, on the fixture category's archive (`url`).
+	 *
+	 * `page` holds the markup and is never visited: schema.php prints its content
+	 * in the footer of the archive, because the test theme's archive template has
+	 * no Query block to carry one. It also sets the archive to `per_page` posts, so
+	 * the four posts span two pages and a filtered set that fits on one shows no
+	 * page numbers.
+	 *
+	 *   loop     claimed by                      page numbers
+	 *   claimed  a block naming it (search+color) yes
+	 *   control  nothing                          no
+	 *
+	 *   request on the archive        claimed   page numbers
+	 *   no filter                     3         yes (2 pages)
+	 *   search = Bravo                1         no (1 page)
+	 *   gbqf_color = red              2         no (1 page)
+	 *
+	 * 3 is the first archive page, so it differs from 1 and 2; and an unfiltered
+	 * main query that is merely reused (no filter applied) reads 3 for every
+	 * request. The control sits beside the claimed loop, so a filter that leaked
+	 * past its target, or a swapped query never restored, shows as 1 or 2 there.
+	 */
+	'archive'       => array(
+		'page'     => array(
+			'slug'  => 'gbqf-archive-inherit',
+			'title' => 'GBQF inherited query markup',
+		),
+		'url'      => 'category/gbqf-fixture',
+		'per_page' => 3,
+		'claimed'  => array(
+			'id'     => 'gbqf-loop-inherit',
+			'uid'    => 'gbqfinh0',
+			'marker' => 'GBQFX-INHERIT',
+			'block'  => array(
+				'enableSearch'        => true,
+				'enableMetaBoxFilter' => true,
+				'metaBoxFields'       => array(
+					array(
+						'id'          => 'gbqf_color',
+						'controlType' => 'auto',
+					),
+				),
+			),
+		),
+		'control'  => array(
+			'id'     => 'gbqf-loop-inherit-control',
+			'uid'    => 'gbqfinc0',
+			'marker' => 'GBQFX-INHERIT-CTL',
 		),
 	),
 

@@ -415,6 +415,34 @@ if ( ! $am_pages ) {
 		: $bad( 'the filter block does not own gbqf_finish as a checkbox set' );
 }
 
+// --- v11: inherited-query archive ----------------------------------------------
+$ar       = $manifest['archive'];
+$ar_pages = get_posts(
+	array(
+		'post_type'      => 'page',
+		'name'           => $ar['page']['slug'],
+		'post_status'    => 'publish',
+		'posts_per_page' => 1,
+	)
+);
+if ( ! $ar_pages ) {
+	$bad( "page {$ar['page']['slug']} missing or unpublished" );
+} else {
+	$ar_content = $ar_pages[0]->post_content;
+	false !== strpos( $ar_content, $ar['claimed']['marker'] . '::' )
+		&& false !== strpos( $ar_content, $ar['control']['marker'] . '::' )
+		&& false !== strpos( $ar_content, '"targetId":"' . $ar['claimed']['id'] . '"' )
+		&& 2 === substr_count( $ar_content, '"inheritQuery":true' )
+		&& false !== strpos( $ar_content, 'wp:generateblocks/query-page-numbers' )
+		? $ok( "page {$ar['page']['slug']} carries both inheriting loops, the page numbers and the filter block" )
+		: $bad( "page {$ar['page']['slug']} is missing a loop, inheritQuery, the page numbers or the filter block — section 14 would read 0 rows as a pass" );
+}
+
+has_filter( 'wp_footer', 'gbqf_fixture_query_filters_archive_render' )
+&& has_action( 'pre_get_posts', 'gbqf_fixture_query_filters_archive_per_page' )
+	? $ok( 'archive hooks are registered (schema.php)' )
+	: $bad( 'archive hooks are not registered — the inheriting loops never render on the category archive' );
+
 has_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets' )
 	? $ok( 'OR-preset hook is registered (schema.php)' )
 	: $bad( 'OR-preset hook is not registered — the taxor and metaor loops render unpreset' );

@@ -80,6 +80,19 @@ A seventh page, `/gbqf-acfmulti/`, carries one loop and one scoped filter block 
 
 No new page: §13 reuses the presets page's search loop, whose preset term is `Alpha`. GenerateBlocks 2.x fires `generateblocks_query_loop_args` and then `generateblocks_query_wp_query_args` for one Query block, so a filter hooked on both runs twice per render. A search merged twice repeats the visitor's term, which no row count can show, so `schema.php` hooks `generateblocks_query_wp_query_args` at priority 21, one past GBQF's, and prints that loop's final `s` as an HTML comment in the footer. §13 expects `Alpha GBQF` and fails on `Alpha GBQF GBQF`. Written first against the unfixed code, it failed 1 of its 2 assertions (issue #14). It covers the 2.x Query block only: the legacy `query-loop` block fires `generateblocks_query_loop_args` alone, and no fixture renders one.
 
+### Inherited-query archive (v11, §14)
+
+No page of its own to visit: the Query blocks live in a seeded page, `gbqf-archive-inherit`, and `schema.php` prints that page's content in the footer of the fixture category's archive, `/category/gbqf-fixture/`, because the test theme's archive template has no Query block. Both loops have "inherit query from template" on, so GenerateBlocks loops over the main `$wp_query` and never builds query args. `schema.php` also pages that archive at 3, so the four posts span two pages. The `claimed` loop has a scoped filter block (search and the Meta Box color field) and a page-numbers block; the `control` loop follows it with nothing claiming it.
+
+| request on the archive | claimed rows | control rows | page numbers |
+|---|---|---|---|
+| no filter | 3 | 3 | present |
+| `search=Bravo` | 1 | 3 | fewer than unfiltered |
+| `gbqf_color=red` | 2 | 3 | |
+| params for the control, and flat `gbqf_search` | 3 | 3 | |
+
+The page numbers are compared between requests rather than counted, because the theme's own pagination is in every response. GenerateBlocks builds them from the global `$wp_query`, so a filtered loop that left the main query alone would still show two pages. The control row also catches a swapped-in query that is not restored for the next block. Written first against the code that ignored inherited queries, §14 failed 3 of its 8 assertions. It covers the 2.x Query block only: no fixture renders a legacy `query-loop` block with inheritance on.
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.

@@ -209,6 +209,49 @@ function gbqf_fixture_query_filters_print_probe() {
 }
 
 /**
+ * Whether this request is the v11 archive: the fixture category's, on the front end.
+ *
+ * @return bool
+ */
+function gbqf_fixture_query_filters_is_archive() {
+	return ! is_admin() && is_category( 'gbqf-fixture' );
+}
+
+/**
+ * Pages the v11 archive at the manifest's `per_page`, so four posts span two pages.
+ *
+ * Only the main query of that one archive.
+ *
+ * @param WP_Query $query The query being built.
+ */
+function gbqf_fixture_query_filters_archive_per_page( $query ) {
+	if ( ! $query->is_main_query() || is_admin() || ! $query->is_category( 'gbqf-fixture' ) ) {
+		return;
+	}
+
+	$manifest = require __DIR__ . '/manifest.php';
+	$query->set( 'posts_per_page', $manifest['archive']['per_page'] );
+}
+
+/**
+ * Prints the v11 inherited-query markup in the archive's footer.
+ *
+ * The theme's archive template has no Query block, so the blocks live in a page
+ * (`archive.page`, seeded) and are rendered here, before the probe at priority 10.
+ */
+function gbqf_fixture_query_filters_archive_render() {
+	if ( ! gbqf_fixture_query_filters_is_archive() ) {
+		return;
+	}
+
+	$manifest = require __DIR__ . '/manifest.php';
+	$page     = get_page_by_path( $manifest['archive']['page']['slug'] );
+	if ( $page ) {
+		echo do_blocks( $page->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixture markup seeded by this blueprint.
+	}
+}
+
+/**
  * Register both.
  *
  * Meta Box hooks `rwmb_meta_boxes` (a filter, so it must be added before Meta
@@ -245,6 +288,8 @@ function gbqf_fixture_query_filters_register() {
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets', 19, 2 );
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_probe_search', 21, 2 );
 	add_action( 'wp_footer', 'gbqf_fixture_query_filters_print_probe' );
+	add_action( 'pre_get_posts', 'gbqf_fixture_query_filters_archive_per_page' );
+	add_action( 'wp_footer', 'gbqf_fixture_query_filters_archive_render', 5 );
 }
 
 gbqf_fixture_query_filters_register();

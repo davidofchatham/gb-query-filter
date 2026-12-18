@@ -278,9 +278,11 @@ $post_slugs = wp_list_pluck( $manifest['posts'], 'slug' );
  * @param string[] $slugs  Fixture post slugs.
  * @param string   $uid    Block uniqueId (stable, so re-seeding does not churn).
  * @param array    $preset Extra query args, the loop's own preset (v9).
+ * @param array    $opts   `inherit` (bool) takes the template's query; `pagination`
+ *                         (bool) adds a page-numbers block (v11).
  * @return string Block markup.
  */
-$loop_markup = function ( $id, $css_class, $marker, $slugs, $uid, $preset = array() ) {
+$loop_markup = function ( $id, $css_class, $marker, $slugs, $uid, $preset = array(), $opts = array() ) {
 	$query = array_merge(
 		array(
 			'post_type'      => 'post',
@@ -302,8 +304,14 @@ $loop_markup = function ( $id, $css_class, $marker, $slugs, $uid, $preset = arra
 	if ( '' !== $css_class ) {
 		$query_attrs['className'] = $css_class;
 	}
+	if ( ! empty( $opts['inherit'] ) ) {
+		$query_attrs['inheritQuery'] = true;
+	}
 
 	$wrapper_class = '' !== $css_class ? ' class="' . esc_attr( $css_class ) . '"' : '';
+	$page_numbers  = ! empty( $opts['pagination'] )
+		? "\n" . '<!-- wp:generateblocks/query-page-numbers {"uniqueId":"' . $uid . 'pn"} /-->'
+		: '';
 
 	return sprintf(
 		'<!-- wp:generateblocks/query %1$s -->' . "\n"
@@ -313,13 +321,14 @@ $loop_markup = function ( $id, $css_class, $marker, $slugs, $uid, $preset = arra
 		. '<p class="gb-text">%5$s::{{post_title}}</p>' . "\n"
 		. '<!-- /wp:generateblocks/text --></li>' . "\n"
 		. '<!-- /wp:generateblocks/loop-item --></ul>' . "\n"
-		. '<!-- /wp:generateblocks/looper --></div>' . "\n"
+		. '<!-- /wp:generateblocks/looper -->%6$s</div>' . "\n"
 		. '<!-- /wp:generateblocks/query -->',
 		wp_json_encode( $query_attrs ),
 		esc_attr( $id ),
 		$wrapper_class,
 		$uid,
-		$marker
+		$marker,
+		$page_numbers
 	);
 };
 
@@ -586,6 +595,29 @@ $upsert_page(
 	wp_slash(
 		'<!-- wp:gbqf/query-filter ' . wp_json_encode( $am['block'], JSON_HEX_TAG ) . ' /-->' . "\n\n"
 		. $loop_markup( $am['loop']['id'], '', $am['loop']['marker'], $post_slugs, $am['loop']['uid'] )
+	)
+);
+
+// ---------------------------------------------------------------------------
+// v11. The inherited-query archive's markup: a claimed loop (filter block above
+// it, page numbers inside) and a control no block claims. The page is never
+// visited; schema.php prints its content in the footer of the category archive.
+// ---------------------------------------------------------------------------
+$ar         = $manifest['archive'];
+$ar_inherit = array( 'inherit' => true );
+$ar_block   = array_merge(
+	array(
+		'targetId'   => $ar['claimed']['id'],
+		'enableAjax' => false,
+	),
+	$ar['claimed']['block']
+);
+$upsert_page(
+	$ar['page'],
+	wp_slash(
+		'<!-- wp:gbqf/query-filter ' . wp_json_encode( $ar_block, JSON_HEX_TAG ) . ' /-->' . "\n\n"
+		. $loop_markup( $ar['claimed']['id'], '', $ar['claimed']['marker'], $post_slugs, $ar['claimed']['uid'], array(), $ar_inherit + array( 'pagination' => true ) ) . "\n\n"
+		. $loop_markup( $ar['control']['id'], '', $ar['control']['marker'], $post_slugs, $ar['control']['uid'], array(), $ar_inherit )
 	)
 );
 
