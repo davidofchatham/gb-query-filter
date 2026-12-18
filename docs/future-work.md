@@ -87,7 +87,7 @@ Progress: Not started. The `row:FW-6` blocker cleared when PR #9 merged.
 
 Open: Whether GenerateBlocks exposes its global-style class list to the editor in a form a third-party block can read.
 
-Blocked by: —  •  Interacts with: FW-6
+Blocked by: —  •  Interacts with: FW-6, FW-11 (a picker would serve the Search button's classes too)
 
 #### FW-10 — Facet counts and disabled zero-result options
 
@@ -101,6 +101,18 @@ Open: Disable versus hide, visual-only versus `aria-disabled`, opt-in attributes
 
 Blocked by: decision:disable versus hide, and taxonomies-only scope for v1  •  Interacts with: FW-1 (a wrapper that re-renders the form on swap makes count refresh easier), FW-2 (counts need one unambiguous target per block), FW-3 (zero-count state and count announcements fall under the accessibility gate), FW-8 (both touch the control renderers)
 
+#### FW-11 — Optional Search button for the search filter
+
+The search field gets an optional submit button of its own, with a text label, an icon, or both. Today the field submits only on Enter or through the block's Apply button, which is easy to miss, especially on touch screens.
+
+Detail home: `.scratch/search-button/idea.md`
+
+Progress: Idea sketch only, written 2026-12-18; not specified.
+
+Open: Whether the button is a new attribute set or reuses the Apply button's classes, where the icon comes from (inline SVG, a GenerateBlocks icon, or a user-supplied one), how an icon-only button gets an accessible name, and how it behaves with auto-apply on.
+
+Blocked by: —  •  Interacts with: FW-3 (an icon-only button needs an accessible name and a visible focus state), FW-6 (closed) (its Apply and Reset button classes), FW-7 (a class picker would serve this button too)
+
 ### Accessibility
 
 #### FW-3 — WCAG 2.2 AA baseline and its follow-ups
@@ -113,7 +125,7 @@ Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePres
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 
-Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9, FW-10
+Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9, FW-10, FW-11
 
 ### Code health
 
