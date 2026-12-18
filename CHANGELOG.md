@@ -4,6 +4,9 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- **Filters now work on a Query block that inherits the template's query**, such as one on an archive. Before, search and filters did nothing there, because GenerateBlocks loops over the page's main query and never offers the plugin a query to change. A filter block that targets such a block narrows what the archive already shows, and the block's page numbers follow the filtered set. The legacy Query Loop block is not affected.
+
 ### Changed
 - **Filter blocks defer more to your theme, and lay out in columns when wide.** The plugin no longer sets font sizes or the label color. Fields now sit in columns at least 15rem wide, 2rem apart, when the block has the width, and stack when it does not. The `buttons` control's default look no longer fills the checked button: it is bold with a doubled border, and an idle button takes your theme's text color, a transparent background and square corners. `--gbqf-button-active-bg` and `--gbqf-button-active-color` are removed; fill a checked button with your own class on `:has(input:checked)`. `--gbqf-button-border`, `--gbqf-button-bg`, `--gbqf-button-color` and `--gbqf-button-radius` still tune the rest, and because the text color now inherits, set a background and text color together. The layout, label and option rules are now zero-specificity, so a theme or block class overrides them without extra specificity. The loading indicator is now dimming only (no "Loading…" text), and the target Query carries `aria-busy` while it updates. Expect a layout change on upgrade.
 - **ACF checkbox values ticked in one field are now ORed, as taxonomy checkboxes are.** Ticking Red and Blue on an ACF checkbox field used to show only posts carrying both, which is usually none. It now shows posts with either. Different fields still combine with AND. A site that relied on the old behavior will see more results.

@@ -38,6 +38,14 @@ class Filters {
 	protected $acf_enabled;
 
 	/**
+	 * Main queries replaced while an inheriting Query block renders, keyed by the
+	 * block's object id.
+	 *
+	 * @var \WP_Query[]
+	 */
+	private $main_queries = array();
+
+	/**
 	 * Debug logging helper.
 	 *
 	 * @param string $message Message to log.
@@ -89,6 +97,12 @@ class Filters {
 				// with the final WP_Query args. Its first two arguments match the
 				// legacy hook.
 				add_filter( 'generateblocks_query_wp_query_args', array( $this, 'apply_filters_to_gb_query' ), $priority, 2 );
+
+				// A Query block that inherits the template's query never reaches
+				// the hooks above: GenerateBlocks loops over the main query as it
+				// is. This is the one hook on that path.
+				add_filter( 'generateblocks_query_data', array( $this, 'apply_filters_to_inherited_query' ), $priority, 4 );
+				add_filter( 'render_block_generateblocks/query', array( $this, 'restore_main_query' ), 10, 3 );
 			}
 		);
 	}
@@ -265,6 +279,85 @@ class Filters {
 		}
 
 		return $this->apply_filters_to_gb_query( $query_args, $attributes );
+	}
+
+	/**
+	 * Apply the filters to a Query block that inherits the template's query.
+	 *
+	 * GenerateBlocks takes the main query's `query_vars` as that block's args and
+	 * loops over the main query itself, so no args filter fires and the filters
+	 * had nothing to act on. The same targeting and merge run on those vars. When
+	 * they change, the loop gets a new query built from them, which is also made
+	 * the global `$wp_query` until the block has rendered: GenerateBlocks builds
+	 * the block's page numbers from that global, and a filtered loop beside the
+	 * unfiltered archive's page count would be wrong. When nothing changes, the
+	 * main query passes through untouched.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array     $query_data Query data: `data`, `no_results` and `args`.
+	 * @param string    $query_type The Query block's query type.
+	 * @param array     $attributes Block attributes.
+	 * @param \WP_Block $block      The Query block being rendered.
+	 * @return array
+	 */
+	public function apply_filters_to_inherited_query( $query_data, $query_type, $attributes, $block = null ) {
+		if ( 'WP_Query' !== $query_type || empty( $attributes['inheritQuery'] ) || ! $block instanceof \WP_Block ) {
+			return $query_data;
+		}
+
+		global $wp_query;
+
+		$args = isset( $query_data['args'] ) ? $query_data['args'] : array();
+
+		// WP_Query::get_posts() writes the first tax_query clause that is not a
+		// category or tag back into query_vars as `taxonomy` and `term`. Replayed,
+		// that clause would also apply on its own, outside the OR group it came
+		// from, and empty a loop another plugin had only widened.
+		$requested = is_array( $wp_query->query ) ? $wp_query->query : array();
+		foreach ( array( 'taxonomy', 'term' ) as $derived ) {
+			if ( ! isset( $requested[ $derived ] ) ) {
+				unset( $args[ $derived ] );
+			}
+		}
+
+		$filtered = $this->apply_filters_to_gb_query( $args, $attributes );
+
+		if ( $filtered === $args ) {
+			return $query_data;
+		}
+
+		$query = new \WP_Query( $filtered );
+
+		$this->main_queries[ spl_object_id( $block ) ] = $wp_query;
+		$wp_query                                      = $query; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored in restore_main_query().
+
+		$query_data['data']       = $query;
+		$query_data['no_results'] = 0 === $query->found_posts;
+		$query_data['args']       = $filtered;
+
+		return $query_data;
+	}
+
+	/**
+	 * Put the main query back once a Query block that replaced it has rendered.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param string    $block_content The rendered block.
+	 * @param array     $parsed_block  The parsed block.
+	 * @param \WP_Block $block         The Query block instance.
+	 * @return string
+	 */
+	public function restore_main_query( $block_content, $parsed_block, $block = null ) {
+		$id = is_object( $block ) ? spl_object_id( $block ) : null;
+
+		if ( null !== $id && isset( $this->main_queries[ $id ] ) ) {
+			$GLOBALS['wp_query'] = $this->main_queries[ $id ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Puts back what apply_filters_to_inherited_query() replaced.
+			unset( $this->main_queries[ $id ] );
+		}
+
+		return $block_content;
 	}
 
 	/**
