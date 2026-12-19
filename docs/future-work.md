@@ -137,6 +137,18 @@ Open: Whether to leave it (the loop does use the merged term, so a title that re
 
 Blocked by: —  •  Interacts with: FW-12 (the same inherited-query path)
 
+#### FW-14 — A checkboxes control for Meta Box fields
+
+Meta Box fields render as a select, radio group, or text input, so no control sends several values for one field, although the query side now ORs them (#16). A `checkboxes` control type would let a `checkbox_list` field be filtered from the page, as an ACF checkbox field already is.
+
+Detail home: the Meta Box section of `docs/integrations.md`
+
+Progress: Not started. Split out of #16 on 2026-12-19; the query side shipped there.
+
+Open: Which Meta Box field types map to it (`checkbox_list`, `select` with `multiple`), and the editor control list, renderer, and docs each need the new type.
+
+Blocked by: —  •  Interacts with: FW-10 (both touch the control renderers)
+
 ### Accessibility
 
 #### FW-3 — WCAG 2.2 AA baseline and its follow-ups
