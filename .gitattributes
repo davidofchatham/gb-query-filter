@@ -1,7 +1,8 @@
-# Normalize line endings for every text file. Without this, WSL git (no
-# core.autocrlf) reports Windows git's CRLF checkouts as modified.
-# Keep this first: the narrower rules below must win.
-* text=auto
+# Normalize line endings for every text file, and check them out as LF. Without
+# this, WSL git (no core.autocrlf) reports Windows git's CRLF checkouts as
+# modified, and Windows git warns "CRLF will be replaced by LF" on every commit
+# of a CRLF working copy. Keep this first: the narrower rules below must win.
+* text=auto eol=lf
 
 # Shell scripts must check out with LF, on every platform.
 #
