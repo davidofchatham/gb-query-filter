@@ -14,6 +14,7 @@
 
             var targetQueryEl = null;
             var ajaxSubmit = null;
+            var inFlight = null;
             var resetLink = null;
 
             /**
@@ -225,8 +226,17 @@
                         targetQueryEl.setAttribute('aria-busy', 'true');
                     }
 
+                    // Abort the previous request: if it answered last it would overwrite
+                    // the newer results, and the URL would disagree with what is shown.
+                    if (inFlight && window.AbortController) {
+                        inFlight.abort();
+                    }
+                    var controller = window.AbortController ? new AbortController() : null;
+                    inFlight = controller;
+
                     fetch(requestUrl.toString(), {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: controller ? controller.signal : undefined
                     })
                         .then(function (resp) {
                             // fetch resolves on 404/500 too; an error page has no loop to
@@ -241,9 +251,14 @@
                             var doc = parser.parseFromString(html, 'text/html');
                             var fresh = findTarget( doc );
 
-                            if (fresh && targetQueryEl) {
-                                targetQueryEl.innerHTML = fresh.innerHTML;
+                            // No loop in the response (an error template, a changed page):
+                            // keeping the old results while the URL changes would lie, so
+                            // fall back to a full submit via the catch below.
+                            if (!fresh) {
+                                throw new Error('GBQF: no target in response');
                             }
+
+                            targetQueryEl.innerHTML = fresh.innerHTML;
 
                             if (window.history && window.history.replaceState) {
                                 window.history.replaceState({}, '', requestUrl.toString());
@@ -257,14 +272,21 @@
 
                             toggleResetVisibility();
                         })
-                        .catch(function () {
+                        .catch(function (err) {
+                            // An aborted request was replaced by a newer one; that one decides.
+                            if (err && err.name === 'AbortError') {
+                                return;
+                            }
                             form.submit();
                         })
                         .finally(function () {
-                            if (targetQueryEl) {
-                                targetQueryEl.classList.remove('gbqf-loading');
-                                targetQueryEl.removeAttribute('aria-busy');
+                            // Only the latest request clears the loading state.
+                            if (inFlight !== controller) {
+                                return;
                             }
+                            inFlight = null;
+                            targetQueryEl.classList.remove('gbqf-loading');
+                            targetQueryEl.removeAttribute('aria-busy');
                         });
                 };
 
