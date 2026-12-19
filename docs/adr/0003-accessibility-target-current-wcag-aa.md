@@ -25,6 +25,13 @@ Two things need separating, and the original version of this ADR conflated them:
   - A visible label renders no `placeholder`: it would repeat the label and add a contrast obligation. Only the opt-out renders one, as the visible prompt; its 4.5:1 contrast on the field's background is then the site author's responsibility, because the theme owns that color.
   - The invariants cover plugin-rendered UI, so the plugin ships a minimal, overridable default: a border of at least 3:1 on white and a focus ring that a theme's `outline: none` cannot remove. The border sits in `:where()`, so any border rule a theme sets on these controls wins, and a theme whose own border is under 3:1 stays under it; providing 3:1 boundaries then falls to the site author. The plugin does not restyle layout: its own layout rules (the form grid, field, option, and actions rules) are in `:where()` too, so a theme or author class overrides them at any specificity.
 
+- **AJAX result announcements and focus (decided 2026-12-19, issue #4).**
+  - Each completed AJAX swap is announced through a `role="status"` region, whatever the text: a swap that returns the same count as before still announces, so the user learns their change took effect. The region is emptied when a request starts and written once, 700 ms after the last swap lands, so a burst of changes is one announcement. There is no "Loading" message: `aria-busy` marks the loop, and a spoken message on every keystroke would double the noise.
+  - The sentence says how many results are shown and, where a trustworthy total exists, of how many ("Showing 12 of 57 results", "No results found"). Where it does not, it counts what is shown, and with no count at all it says "Results updated".
+  - Focus stays where the user is, because the swap does not replace the form. It moves only when the focused element is removed: to the Query Loop if the focus was inside the results, to the form if it was on the Reset link as Reset hides. It is never left on `<body>`.
+  - A response without the target loop falls back to a full submit, so the region never reports results that did not arrive.
+  - The full-reload path announces nothing and gets a fresh page, which is accepted. Auto-apply with AJAX off reloads on every change, which is a separate concern (3.2.2).
+
 **The existing codebase is unaudited.** No formal WCAG audit has been run against the current plugin. Compliance of code we have not touched is *unverified* — do not assume it conforms, and do not state in docs or release notes that the plugin "is WCAG 2.2 AA compliant." A full baseline audit is a separate, open task (track it as an issue under `.scratch/` per the issue-tracker convention).
 
 ## Consequences

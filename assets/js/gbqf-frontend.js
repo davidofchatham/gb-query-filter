@@ -16,6 +16,9 @@
             var ajaxSubmit = null;
             var inFlight = null;
             var resetLink = null;
+            var statusEl = filterEl.querySelector('.gbqf-status');
+            var announceTimer = null;
+            var ANNOUNCE_DELAY = 700;
 
             /**
              * Finds the target Query Loop in a document. A 'gb-query-' target is a
@@ -231,6 +234,13 @@
                     if (inFlight && window.AbortController) {
                         inFlight.abort();
                     }
+                    // A new request cancels a pending announcement and empties the region, so
+                    // a burst of changes is announced once, after the last one lands.
+                    clearTimeout(announceTimer);
+                    if (statusEl) {
+                        statusEl.textContent = '';
+                    }
+
                     var controller = window.AbortController ? new AbortController() : null;
                     inFlight = controller;
 
@@ -258,6 +268,11 @@
                                 throw new Error('GBQF: no target in response');
                             }
 
+                            // The swap removes whatever the user had focused inside the loop,
+                            // which drops focus to <body>; remember it to put focus back.
+                            var prevFocus = document.activeElement;
+                            var focusWasInLoop = !!prevFocus && targetQueryEl.contains(prevFocus);
+
                             targetQueryEl.innerHTML = fresh.innerHTML;
 
                             if (window.history && window.history.replaceState) {
@@ -271,6 +286,29 @@
                             }
 
                             toggleResetVisibility();
+
+                            // Focus stays where the user is. Only when the swap or the Reset
+                            // toggle removed the focused element does it move: to the loop,
+                            // or else to the form, never to <body>.
+                            // A hidden element keeps activeElement until the next frame, so test Reset directly.
+                            var focusLost = document.activeElement === document.body ||
+                                (prevFocus === resetLink && resetLink.classList.contains('is-hidden'));
+                            if (prevFocus && prevFocus !== document.body && focusLost) {
+                                var anchor = focusWasInLoop ? targetQueryEl : form;
+                                if (!anchor.hasAttribute('tabindex')) {
+                                    anchor.setAttribute('tabindex', '-1');
+                                }
+                                anchor.focus({ preventScroll: true });
+                            }
+
+                            // The live region, one announcement per burst of changes. The text
+                            // comes from the fetched loop; without it, the generic fallback.
+                            if (statusEl) {
+                                var status = fresh.getAttribute('data-gbqf-status') || statusEl.getAttribute('data-gbqf-fallback') || '';
+                                announceTimer = setTimeout(function () {
+                                    statusEl.textContent = status;
+                                }, ANNOUNCE_DELAY);
+                            }
                         })
                         .catch(function (err) {
                             // An aborted request was replaced by a newer one; that one decides.

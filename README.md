@@ -182,7 +182,6 @@ Text inputs and selects get a default border of at least 3:1 on white and a visi
 -   Range sliders for numbers, price, or dates
 -   Saved filter presets
 -   Partial/fuzzy matching for custom field text inputs (currently requires an exact value match)
--   Improved accessibility for auto-updated results (e.g. ARIA live regions to announce filter changes to screen readers)
 
 ## Contributing
 

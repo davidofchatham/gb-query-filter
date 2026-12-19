@@ -46,6 +46,14 @@ class Filters {
 	private $main_queries = array();
 
 	/**
+	 * Status sentences for claimed Query blocks, keyed by the block's object id,
+	 * waiting for add_status_attribute().
+	 *
+	 * @var string[]
+	 */
+	private $statuses = array();
+
+	/**
 	 * Debug logging helper.
 	 *
 	 * @param string $message Message to log.
@@ -103,6 +111,12 @@ class Filters {
 				// is. This is the one hook on that path.
 				add_filter( 'generateblocks_query_data', array( $this, 'apply_filters_to_inherited_query' ), $priority, 4 );
 				add_filter( 'render_block_generateblocks/query', array( $this, 'restore_main_query' ), 10, 3 );
+
+				// The status sentence for the live region. Hooked late so the query
+				// data is final: after the inherited-query replacement above and after
+				// other plugins that adjust the data at the default priority.
+				add_filter( 'generateblocks_query_data', array( $this, 'record_status' ), 100, 4 );
+				add_filter( 'render_block_generateblocks/query', array( $this, 'add_status_attribute' ), 11, 3 );
 			}
 		);
 	}
@@ -385,6 +399,120 @@ class Filters {
 		$query_data['args']       = $filtered;
 
 		return $query_data;
+	}
+
+	/**
+	 * Remember the status sentence of a Query block a filter block has claimed.
+	 *
+	 * Only a claimed loop gets one: an unclaimed loop's result count is not ours to
+	 * publish (security invariant 2). Always computed, never varied by request
+	 * header, so a cached page carries the same markup as a live one.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array     $query_data Query data: `data`, `no_results` and `args`.
+	 * @param string    $query_type The Query block's query type.
+	 * @param array     $attributes Block attributes.
+	 * @param \WP_Block $block      The Query block being rendered.
+	 * @return array Unchanged.
+	 */
+	public function record_status( $query_data, $query_type, $attributes, $block = null ) {
+		if ( ! $block instanceof \WP_Block || null === $this->targeting->match( $attributes ) ) {
+			return $query_data;
+		}
+
+		$status = $this->status_text( $query_data, $attributes );
+
+		if ( '' !== $status ) {
+			$this->statuses[ spl_object_id( $block ) ] = $status;
+		}
+
+		return $query_data;
+	}
+
+	/**
+	 * The sentence a screen reader hears after this loop's results change.
+	 *
+	 * Degrades rather than guesses: with no total to trust (an author-set offset,
+	 * or a query that skipped counting) it says how many results are shown, and
+	 * with no WP_Query to read it says nothing, leaving the filter block's generic
+	 * fallback text in force.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array $query_data Query data: `data`, `no_results` and `args`.
+	 * @param array $attributes Block attributes.
+	 * @return string Empty when there is no WP_Query to describe.
+	 */
+	private function status_text( $query_data, $attributes ) {
+		$data = isset( $query_data['data'] ) ? $query_data['data'] : null;
+
+		if ( ! $data instanceof \WP_Query ) {
+			return '';
+		}
+
+		$shown = (int) $data->post_count;
+
+		if ( 0 === $shown ) {
+			return __( 'No results found', 'gb-query-filter' );
+		}
+
+		$found      = (int) $data->found_posts;
+		$has_offset = ! empty( $attributes['query']['offset'] );
+
+		// Without a trustworthy total, count what is on the page.
+		if ( $has_offset || $data->get( 'no_found_rows' ) || $found < $shown ) {
+			$found = $shown;
+		}
+
+		if ( $found === $shown ) {
+			/* translators: %s: number of results. */
+			return sprintf( _n( 'Showing %s result', 'Showing %s results', $shown, 'gb-query-filter' ), number_format_i18n( $shown ) );
+		}
+
+		/* translators: 1: number of results on this page, 2: total number of results. */
+		return sprintf( _n( 'Showing %1$s of %2$s result', 'Showing %1$s of %2$s results', $found, 'gb-query-filter' ), number_format_i18n( $shown ), number_format_i18n( $found ) );
+	}
+
+	/**
+	 * Put a claimed Query block's status sentence on its root element.
+	 *
+	 * The AJAX script reads it from the fetched page and writes it to the filter
+	 * block's live region. The root is the first tag that is not a style element,
+	 * because GenerateBlocks can put its CSS before the markup.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param string    $block_content The rendered block.
+	 * @param array     $parsed_block  The parsed block.
+	 * @param \WP_Block $block         The Query block instance.
+	 * @return string
+	 */
+	public function add_status_attribute( $block_content, $parsed_block, $block = null ) {
+		$id = is_object( $block ) ? spl_object_id( $block ) : null;
+
+		if ( null === $id || ! isset( $this->statuses[ $id ] ) ) {
+			return $block_content;
+		}
+
+		$status = $this->statuses[ $id ];
+		unset( $this->statuses[ $id ] );
+
+		if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return $block_content;
+		}
+
+		$processor = new \WP_HTML_Tag_Processor( $block_content );
+
+		// The root is the first tag that is not a style or script.
+		while ( $processor->next_tag() ) {
+			if ( ! in_array( $processor->get_tag(), array( 'STYLE', 'SCRIPT' ), true ) ) {
+				$processor->set_attribute( 'data-gbqf-status', $status );
+				return $processor->get_updated_html();
+			}
+		}
+
+		return $block_content;
 	}
 
 	/**

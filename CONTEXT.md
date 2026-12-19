@@ -40,6 +40,15 @@ Singleton bootstrap in [includes/class-gbqf-plugin.php](includes/class-gbqf-plug
 
 **Frontend JS** ([assets/js/gbqf-frontend.js](assets/js/gbqf-frontend.js)): AJAX fetch + Query Loop content swap + URL update via `history.replaceState`; auto-apply on change/Enter; reset-button visibility; graceful fallback to plain form submit. **Editor JS** ([assets/js/gbqf-query-filter-block.js](assets/js/gbqf-query-filter-block.js)): registers the block and its attribute UI.
 
+## AJAX result announcements
+
+Decisions are recorded in [ADR-0003](docs/adr/0003-accessibility-target-current-wcag-aa.md); the pieces and their limits are:
+
+- **The sentence is built in PHP** (`Filters::record_status()` / `status_text()`) for every Query block a filter block claims, and written onto the loop's root element as `data-gbqf-status` (`add_status_attribute()`). Unclaimed loops get none: their result count is not ours to publish (security invariant 2). It never varies by request header, so cached pages carry the same markup.
+- **The live region** is an empty `role="status"` div that `Blocks` renders after the form, only when the block has AJAX on, so it is in the DOM before its text changes and sits outside the swapped loop. After a swap the script writes the fetched loop's sentence into it, or the region's `data-gbqf-fallback` ("Results updated") when the loop has none: the legacy Query Loop block, which never reaches `generateblocks_query_data`.
+- **Degrading, not guessing:** with an author-set offset or a query that skipped counting, the sentence counts what is on the page ("Showing 12 results") instead of quoting a total it cannot trust.
+- **Known limits:** GenerateBlocks' own instant pagination swaps the loop with no announcement, and that is not our swap. A filter block inside a panel that closes on Apply hides its region, so the announcement is lost. The full-reload paths (Apply with AJAX off) announce nothing and get a fresh page, which is acceptable; auto-apply with AJAX off reloads on every change and is tracked separately.
+
 ## Domain language
 
 - **Target** — a Query Loop that a filter block has claimed, plus what that block owns (its Meta Box and ACF field lists). Represented by [class-gbqf-target.php](includes/class-gbqf-target.php), immutable, built only by Targeting.
