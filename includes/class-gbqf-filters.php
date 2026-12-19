@@ -417,7 +417,15 @@ class Filters {
 	 * @return array Unchanged.
 	 */
 	public function record_status( $query_data, $query_type, $attributes, $block = null ) {
-		if ( ! $block instanceof \WP_Block || null === $this->targeting->match( $attributes ) ) {
+		if ( ! $block instanceof \WP_Block ) {
+			return $query_data;
+		}
+
+		// Object ids are reused once a block is freed: drop any sentence left by one
+		// that never reached add_status_attribute(), so it cannot land on this loop.
+		unset( $this->statuses[ spl_object_id( $block ) ] );
+
+		if ( null === $this->targeting->match( $attributes ) ) {
 			return $query_data;
 		}
 

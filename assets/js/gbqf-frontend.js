@@ -297,6 +297,10 @@
                                 var anchor = focusWasInLoop ? targetQueryEl : form;
                                 if (!anchor.hasAttribute('tabindex')) {
                                     anchor.setAttribute('tabindex', '-1');
+                                    // Programmatic focus only: leave no extra focus target behind.
+                                    anchor.addEventListener('blur', function () {
+                                        anchor.removeAttribute('tabindex');
+                                    }, { once: true });
                                 }
                                 anchor.focus({ preventScroll: true });
                             }
@@ -305,6 +309,7 @@
                             // comes from the fetched loop; without it, the generic fallback.
                             if (statusEl) {
                                 var status = fresh.getAttribute('data-gbqf-status') || statusEl.getAttribute('data-gbqf-fallback') || '';
+                                clearTimeout(announceTimer);
                                 announceTimer = setTimeout(function () {
                                     statusEl.textContent = status;
                                 }, ANNOUNCE_DELAY);
