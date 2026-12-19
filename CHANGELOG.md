@@ -13,7 +13,7 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ### Fixed
 - **On GenerateBlocks 2.x, each filter ran twice per Query block render.** With the default **Merge Search Terms** setting, a visitor's search was merged into the loop's own search twice, so a loop preset to "recipe" searched `recipe term term`. The legacy Query Loop block is still filtered, once. Code that unhooked GBQF from `generateblocks_query_loop_args` must now remove `apply_legacy_loop_args` (it was `apply_filters_to_gb_query`).
-- **A Meta Box field with several ticked values filtered on only the first.** The URL and the control showed every tick, but the loop ignored all but one, silently. Values ticked in one Meta Box field are now ORed (a post with any of them shows), as for ACF and taxonomy checkboxes. Different fields still combine with AND.
+- **A Meta Box field with several ticked values filtered on only the first.** A URL carrying several values for one field looked filtered by every one, but the loop ignored all but the first, silently. Values ticked in one Meta Box field are now ORed (a post with any of them shows), as for ACF and taxonomy checkboxes. Different fields still combine with AND.
 - **An ACF checkbox field could not be filtered on a choice whose value is `0`.** The ticked `0` was dropped as empty, so the field stopped filtering, or the other ticked values filtered without it.
 - The Target ID help text told authors to paste the auto-generated ID into the Query Loop's "HTML Anchor", but GenerateBlocks labels that field "HTML ID" (under Advanced). The text now names it correctly.
 

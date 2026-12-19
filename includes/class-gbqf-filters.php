@@ -113,7 +113,8 @@ class Filters {
 	 * Both Meta Box and ACF fields share the gbqf_meta namespace (scoped or flat).
 	 * This method only processes keys that belong to configured Meta Box fields.
 	 *
-	 * A multi-value field stores one meta row per value. The values ticked in one
+	 * A multi-value field stores one meta row per value (a field stored as one
+	 * serialized array, such as a cloneable one, is not matched). The values ticked in one
 	 * field are ORed (a post with any of them shows), as for ACF checkboxes and
 	 * taxonomy checkboxes; different fields are ANDed.
 	 *
