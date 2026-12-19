@@ -177,6 +177,26 @@ foreach ( $manifest['posts'] as $spec ) {
 	}
 }
 
+// v12. The Meta Box checkbox_list is one row per value; get_post_meta( ..., true )
+// above would read only the first.
+foreach ( $manifest['posts'] as $spec ) {
+	$ids = get_posts(
+		array(
+			'post_type'      => 'post',
+			'name'           => $spec['slug'],
+			'post_status'    => 'publish',
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+		)
+	);
+	foreach ( isset( $spec['meta_rows'] ) ? $spec['meta_rows'] : array() as $meta_key => $expected ) {
+		$actual = $ids ? get_post_meta( (int) $ids[0], $meta_key, false ) : array();
+		$actual === $expected
+			? $ok( "post {$spec['slug']} has one {$meta_key} row per value " . wp_json_encode( $expected ) )
+			: $bad( "post {$spec['slug']} {$meta_key} rows are " . wp_json_encode( $actual ) . ', expected ' . wp_json_encode( $expected ) );
+	}
+}
+
 // Row counts, computed from the manifest rather than hardcoded — the harness
 // asserts 2 rows for each field filter, and that number is only correct while
 // the values split the posts evenly. A manifest edit that broke the split would
@@ -413,6 +433,17 @@ if ( ! $am_pages ) {
 	false !== strpos( $am_content, '"id":"gbqf_finish","controlType":"checkboxes"' )
 		? $ok( 'the filter block owns gbqf_finish as a checkbox set' )
 		: $bad( 'the filter block does not own gbqf_finish as a checkbox set' );
+	// v12. Section 16 sends several values for this field; an unowned field would read as 4 rows.
+	false !== strpos( $am_content, '"id":"' . $manifest['fields']['mb_multi']['id'] . '"' )
+		? $ok( "the filter block owns the Meta Box field {$manifest['fields']['mb_multi']['id']}" )
+		: $bad( "the filter block does not own {$manifest['fields']['mb_multi']['id']} — section 16 would read an unfiltered 4 rows" );
+}
+
+if ( function_exists( 'rwmb_get_registry' ) ) {
+	$mb_multi = rwmb_get_registry( 'field' )->get( $manifest['fields']['mb_multi']['id'], 'post' );
+	! empty( $mb_multi ) && 'checkbox_list' === $mb_multi['type']
+		? $ok( "Meta Box field {$manifest['fields']['mb_multi']['id']} is registered as a checkbox_list" )
+		: $bad( "Meta Box field {$manifest['fields']['mb_multi']['id']} is not a registered checkbox_list — section 16 would measure a different field" );
 }
 
 // --- v11: inherited-query archive ----------------------------------------------

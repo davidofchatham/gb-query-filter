@@ -83,8 +83,11 @@ return array(
 	 * v11 adds the inherited-query archive (`archive`, below): a Query block with
 	 * "inherit query from template" on, which GenerateBlocks never builds with
 	 * `generateblocks_query_wp_query_args`.
+	 *
+	 * v12 adds the Meta Box multi-value field `gbqf_tone` and an ACF `checkbox`
+	 * choice whose value is `0`, both on the `acfmulti` page, for issue #16.
 	 */
-	'version'       => 11,
+	'version'       => 12,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -143,13 +146,14 @@ return array(
 	 */
 	'posts'         => array(
 		array(
-			'slug'  => 'gbqf-alpha',
-			'title' => 'GBQF Alpha',
-			'meta'  => array(
+			'slug'      => 'gbqf-alpha',
+			'title'     => 'GBQF Alpha',
+			'meta'      => array(
 				'gbqf_color'  => 'red',
 				'gbqf_size'   => 'small',
 				'gbqf_finish' => array( 'matte' ),
 			),
+			'meta_rows' => array( 'gbqf_tone' => array( 'warm' ) ),
 		),
 
 		/*
@@ -166,32 +170,35 @@ return array(
 		 * watching the row count. Both must return 4.
 		 */
 		array(
-			'slug'  => 'gbqf-bravo',
-			'title' => 'GBQF Bravo',
-			'meta'  => array(
+			'slug'      => 'gbqf-bravo',
+			'title'     => 'GBQF Bravo',
+			'meta'      => array(
 				'gbqf_color'       => 'blue',
 				'gbqf_size'        => 'large',
-				'gbqf_finish'      => array( 'gloss' ),
+				'gbqf_finish'      => array( 'gloss', '0' ),
 				'_gbqf_undeclared' => 'zulu',
 			),
+			'meta_rows' => array( 'gbqf_tone' => array( 'cool' ) ),
 		),
 		array(
-			'slug'  => 'gbqf-charlie',
-			'title' => 'GBQF Charlie',
-			'meta'  => array(
+			'slug'      => 'gbqf-charlie',
+			'title'     => 'GBQF Charlie',
+			'meta'      => array(
 				'gbqf_color'  => 'red',
 				'gbqf_size'   => 'large',
 				'gbqf_finish' => array( 'matte', 'satin' ),
 			),
+			'meta_rows' => array( 'gbqf_tone' => array( 'warm', 'neutral' ) ),
 		),
 		array(
-			'slug'  => 'gbqf-delta',
-			'title' => 'GBQF Delta',
-			'meta'  => array(
+			'slug'      => 'gbqf-delta',
+			'title'     => 'GBQF Delta',
+			'meta'      => array(
 				'gbqf_color'  => 'blue',
 				'gbqf_size'   => 'small',
 				'gbqf_finish' => array( 'satin' ),
 			),
+			'meta_rows' => array( 'gbqf_tone' => array( 'neutral' ) ),
 		),
 	),
 
@@ -211,6 +218,29 @@ return array(
 	 *
 	 * The last row also pins the other half of the rule: ORing the field's values
 	 * must not OR the field with `gbqf_size`. Doing that returns 3.
+	 *
+	 * v12 (issue #16). Two more rows on the same page, each wrong in a way the rows
+	 * above cannot see.
+	 *
+	 * `gbqf_tone` is a Meta Box `checkbox_list`, which stores one meta ROW per value
+	 * (`meta_rows` on a post, written with add_post_meta, not one serialized array):
+	 *
+	 *   alpha [warm]   bravo [cool]   charlie [warm, neutral]   delta [neutral]
+	 *
+	 *   request                          OR (holds)   first value only (issue #16)
+	 *   warm                             2            2
+	 *   warm + cool                      3            2
+	 *   cool + warm                      3            1
+	 *   warm + neutral                   3            2   (charlie carries both: one row)
+	 *   warm + cool, size=large          2            1   (large is bravo, charlie)
+	 *
+	 * `gbqf_finish` has a choice whose value is `0`, carried by bravo alone. A value
+	 * of "0" is falsy, so a filter that drops falsy values reads it as ticking
+	 * nothing:
+	 *
+	 *   request                       holds        drops "0" (issue #16)
+	 *   0                             1            4   (no filter)
+	 *   matte + 0                     3            2
 	 */
 
 	/*
@@ -262,6 +292,19 @@ return array(
 				'matte' => 'Matte',
 				'gloss' => 'Gloss',
 				'satin' => 'Satin',
+				// v12. A falsy choice value, for the array filter that drops it.
+				'0'     => 'None',
+			),
+		),
+		// v12. A Meta Box checkbox list: multi-value, one meta row per value.
+		'mb_multi'  => array(
+			'id'      => 'gbqf_tone',
+			'name'    => 'GBQF Tone',
+			'type'    => 'checkbox_list',
+			'options' => array(
+				'warm'    => 'Warm',
+				'cool'    => 'Cool',
+				'neutral' => 'Neutral',
 			),
 		),
 	),
@@ -655,11 +698,18 @@ return array(
 			'marker' => 'GBQFX-ACFMULTI',
 		),
 		'block' => array(
-			'targetId'        => 'gbqf-loop-acfmulti',
-			'enableSearch'    => false,
-			'enableAjax'      => false,
-			'enableAcfFilter' => true,
-			'acfFields'       => array(
+			'targetId'            => 'gbqf-loop-acfmulti',
+			'enableSearch'        => false,
+			'enableAjax'          => false,
+			'enableMetaBoxFilter' => true,
+			'metaBoxFields'       => array(
+				array(
+					'id'          => 'gbqf_tone',
+					'controlType' => 'auto',
+				),
+			),
+			'enableAcfFilter'     => true,
+			'acfFields'           => array(
 				array(
 					'id'          => 'gbqf_finish',
 					'controlType' => 'checkboxes',

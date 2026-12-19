@@ -225,6 +225,15 @@ foreach ( $manifest['posts'] as $spec ) {
 		update_post_meta( (int) $post_id, $meta_key, $meta_value );
 	}
 
+	// v12. One meta ROW per value, the way a Meta Box checkbox_list stores them.
+	// Deleted first so a re-run replaces the rows rather than stacking them.
+	foreach ( isset( $spec['meta_rows'] ) ? $spec['meta_rows'] : array() as $meta_key => $meta_values ) {
+		delete_post_meta( (int) $post_id, $meta_key );
+		foreach ( $meta_values as $meta_value ) {
+			add_post_meta( (int) $post_id, $meta_key, $meta_value );
+		}
+	}
+
 	$log( "post {$spec['slug']} -> #{$post_id} (" . http_build_query( $spec['meta'], '', ', ' ) . ')' );
 }
 

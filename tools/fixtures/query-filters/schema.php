@@ -61,21 +61,23 @@ function gbqf_fixture_query_filters_fields() {
  * @return array
  */
 function gbqf_fixture_query_filters_mb_boxes( $meta_boxes ) {
-	$mb = gbqf_fixture_query_filters_fields()['mb'];
+	$fields = array();
+	foreach ( array( 'mb', 'mb_multi' ) as $which ) {
+		$mb       = gbqf_fixture_query_filters_fields()[ $which ];
+		$fields[] = array(
+			'id'      => $mb['id'],
+			'name'    => $mb['name'],
+			'type'    => $mb['type'],
+			'options' => $mb['options'],
+		);
+	}
 
 	$meta_boxes[] = array(
 		'id'         => 'gbqf_fixture_box',
 		'title'      => 'GBQF Fixture Fields',
 		'post_types' => array( 'post' ),
 		'context'    => 'normal',
-		'fields'     => array(
-			array(
-				'id'      => $mb['id'],
-				'name'    => $mb['name'],
-				'type'    => $mb['type'],
-				'options' => $mb['options'],
-			),
-		),
+		'fields'     => $fields,
 	);
 
 	return $meta_boxes;

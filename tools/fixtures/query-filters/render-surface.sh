@@ -1024,10 +1024,10 @@ n=$(count_re "${AM_BASE}" 'role="group" aria-labelledby="gbqf[0-9]+_acf_gbqf_fin
     && ok 'acf checkboxes: the set is a named group (role=group + aria-labelledby)' \
     || bad "acf checkboxes: expected exactly 1 named group for gbqf_finish, got ${n} — is the control rendered (blueprint v10 seeded)?"
 
-n=$(count_re "${AM_BASE}" '<input type="checkbox" name="[^"]*" value="(matte|gloss|satin)"')
-[ "${n}" = "3" ] \
-    && ok 'acf checkboxes: one checkbox per choice (3)' \
-    || bad "acf checkboxes: expected 3 checkboxes, got ${n}"
+n=$(count_re "${AM_BASE}" '<input type="checkbox" name="[^"]*" value="(matte|gloss|satin|0)"')
+[ "${n}" = "4" ] \
+    && ok 'acf checkboxes: one checkbox per choice (4, one of them "0")' \
+    || bad "acf checkboxes: expected 4 checkboxes, got ${n}"
 
 check_refs "${AM_BASE}" 'acf checkboxes page'
 
@@ -1158,6 +1158,69 @@ elif printf '%s' "${AR_RESET}" | grep -q '/page/[0-9]'; then
 else
     ok 'paged: Reset drops the page from the path'
 fi
+
+# ---------------------------------------------------------------------------
+# 16. Several values on one custom field (blueprint v12, issue #16).
+#
+# Meta Box: Filters::get_meta_filters() read an array value with reset(), so of
+# several ticked values only the first filtered. They are now ORed, as the ACF
+# values in section 12 are. No Meta Box control emits an array, so the request is
+# built by hand.
+#
+# ACF: the array branch dropped falsy values, and "0" is falsy, so a ticked "0"
+# read as ticking nothing and the field stopped filtering.
+#
+# Counts come from the tables in manifest.php (posts, v12). A failure says which
+# wrong answer came back.
+# ---------------------------------------------------------------------------
+echo ""
+echo "16. several values on one custom field (page: /${AM_PAGE}/, v12)"
+
+# multi_q <field> <value>...  — the query string ticking those values on a field.
+multi_q(){
+    local f="${1}" q='' v
+    shift
+    for v in "${@}"; do
+        q="${q:+${q}&}$(scoped "${AM_TARGET}" "%5Bmeta%5D%5B${f}%5D%5B%5D" "${v}")"
+    done
+    printf '%s' "${q}"
+}
+
+# multi_rows <body> <expected> <wrong> <wrong-meaning> <label>
+multi_rows(){
+    local got; got=$(rows "${1}" "${M_ACFMULTI}")
+    if [ "${got}" = "${2}" ]; then
+        ok "${5} (${got} row(s))"
+    elif [ "${got}" = "${3}" ]; then
+        bad "${5} — got ${got} row(s): ${4} (issue #16)"
+    else
+        bad "${5} — expected ${2} row(s), got ${got}"
+    fi
+}
+
+TONE='the Meta Box checkbox list'
+FIRST='only the first ticked value filtered'
+AM=$(fetch "$(multi_q gbqf_tone warm)" "${AM_PAGE}")
+multi_rows "${AM}" 2 2 "${FIRST}" "${TONE}: one ticked value filters to its posts (control)"
+
+AM=$(fetch "$(multi_q gbqf_tone warm cool)" "${AM_PAGE}")
+multi_rows "${AM}" 3 2 "${FIRST}" "${TONE}: two ticked values show posts with either"
+
+AM=$(fetch "$(multi_q gbqf_tone cool warm)" "${AM_PAGE}")
+multi_rows "${AM}" 3 1 "${FIRST}" "${TONE}: the order of the ticked values does not matter"
+
+AM=$(fetch "$(multi_q gbqf_tone warm neutral)" "${AM_PAGE}")
+multi_rows "${AM}" 3 2 "${FIRST}" "${TONE}: a post carrying both ticked values shows once"
+
+AM=$(fetch "$(multi_q gbqf_tone warm cool)&$(scoped "${AM_TARGET}" '%5Bmeta%5D%5Bgbqf_size%5D' 'large')" "${AM_PAGE}")
+multi_rows "${AM}" 2 1 "${FIRST}" "${TONE}: ORed values are still ANDed with another field"
+
+ZERO='the ticked "0" was dropped, so the field stopped filtering'
+AM=$(fetch "$(multi_q gbqf_finish 0)" "${AM_PAGE}")
+multi_rows "${AM}" 1 4 "${ZERO}" 'acf checkboxes: a ticked "0" filters to its post'
+
+AM=$(fetch "$(multi_q gbqf_finish matte 0)" "${AM_PAGE}")
+multi_rows "${AM}" 3 2 "${ZERO}" 'acf checkboxes: a ticked "0" is ORed with another ticked value'
 
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
