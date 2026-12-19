@@ -157,7 +157,7 @@ Blocked by: —  •  Interacts with: FW-10 (both touch the control renderers)
 
 Detail home: `.scratch/accessibility-audit/` (the baseline findings file and the baseline ticket under `issues/`)
 
-Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePress with GenerateBlocks 2.4.1. Taxonomy checkbox group names fixed in `a3ecbb9`. The follow-ups were filed as #4, #5 and #6 on 2026-10-23. The pass is not a conformance claim.
+Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePress with GenerateBlocks 2.4.1. Taxonomy checkbox group names fixed in `a3ecbb9`. The follow-ups were filed as #4, #5 and #6 on 2026-10-23. #6 shipped in 0.6.0. #4 is built (status sentence, live region, focus handling) and waits on a manual NVDA pass, and the fetch-race half of #5 landed with it; #5's keyboard-browsing decision is open. The pass is not a conformance claim.
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 

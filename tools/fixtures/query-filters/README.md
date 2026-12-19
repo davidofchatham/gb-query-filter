@@ -99,6 +99,10 @@ The page numbers are compared between requests rather than counted, because the 
 
 §15 reads the same archive at `/category/gbqf-fixture/page/2/`, for what a filter change must not carry to page 1: the form's `action` (the unpaged archive path) and the Reset href (no `/page/N/` in the path). `?paged=2` is not tested: WordPress redirects it to the pretty path before the page renders. Only the server-rendered halves are reachable here; the AJAX request is built in JS, so filtering from page 2 with AJAX on is a manual browser check. No fixture filter yields a set longer than one archive page, so a filtered set that itself spans two pages is untested.
 
+### Status sentence and live region (issue #4)
+
+§17 reads `data-gbqf-status` on the loop root and the `role="status"` region. It reuses the targeting page (AJAX off: claimed loops carry the sentence, the `control` and orphan-class loops carry none, and no region renders) and the paging page (AJAX on: "Showing 1 of 4 results", "Showing 1 result", "No results found", and the empty region with its fallback text). Writing the region and moving focus are JS and a manual browser check.
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.
