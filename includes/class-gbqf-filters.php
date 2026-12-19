@@ -113,13 +113,20 @@ class Filters {
 	 * Both Meta Box and ACF fields share the gbqf_meta namespace (scoped or flat).
 	 * This method only processes keys that belong to configured Meta Box fields.
 	 *
-	 * Format (flat):   gbqf_meta[meta_key]=value
-	 * Format (scoped): gbqf[target][meta][meta_key]=value
+	 * A multi-value field stores one meta row per value. The values ticked in one
+	 * field are ORed (a post with any of them shows), as for ACF checkboxes and
+	 * taxonomy checkboxes; different fields are ANDed.
+	 *
+	 * Format (flat, single):   gbqf_meta[meta_key]=value
+	 * Format (flat, multi):    gbqf_meta[meta_key][]=value1&gbqf_meta[meta_key][]=value2
+	 * Format (scoped, single): gbqf[target][meta][meta_key]=value
+	 * Format (scoped, multi):  gbqf[target][meta][meta_key][]=value1&...
 	 *
 	 * @param string[] $allowed_field_names Meta Box field IDs owned by this block.
 	 *                                      EMPTY MEANS OWNS NOTHING — see below.
 	 * @param array    $raw_meta            Pre-fetched raw meta array (from Params::get_meta()).
-	 * @return array[] Array of [ 'key' => string, 'value' => string ].
+	 * @return array[] One clause per field: [ 'key' => string, 'value' => string ], or for a
+	 *                 multi-value field [ 'key' => string, 'value' => string[], 'compare' => 'IN' ].
 	 */
 	protected function get_meta_filters( $allowed_field_names = array(), $raw_meta = array() ) {
 		if ( ! $this->meta_box_enabled ) {
@@ -157,7 +164,24 @@ class Filters {
 				continue;
 			}
 
-			$value = is_array( $value ) ? reset( $value ) : $value;
+			// Several ticked values: a post with any of them shows. Meta Box stores
+			// each value of a multi-value field as its own meta row, so one exact
+			// IN clause matches them.
+			if ( is_array( $value ) ) {
+				$values = $this->ticked_values( $value );
+
+				if ( empty( $values ) ) {
+					continue;
+				}
+
+				$filters[] = array(
+					'key'     => $key,
+					'value'   => $values,
+					'compare' => 'IN',
+				);
+				continue;
+			}
+
 			$value = sanitize_text_field( $value );
 
 			if ( '' === $value ) {
@@ -171,6 +195,28 @@ class Filters {
 		}
 
 		return $filters;
+	}
+
+	/**
+	 * The ticked values of a multi-value field, sanitized, with empty ones dropped.
+	 *
+	 * Only an empty string is dropped: "0" is a real value, and a truthiness test
+	 * such as array_filter() without a callback loses it.
+	 *
+	 * @param array $values Raw ticked values.
+	 * @return string[]
+	 */
+	private function ticked_values( $values ) {
+		$values = array_map( 'sanitize_text_field', $values );
+
+		return array_values(
+			array_filter(
+				$values,
+				static function ( $value ) {
+					return '' !== $value;
+				}
+			)
+		);
 	}
 
 	/**
@@ -219,8 +265,7 @@ class Filters {
 
 			// Handle multi-value (checkboxes).
 			if ( is_array( $value ) ) {
-				$value = array_map( 'sanitize_text_field', $value );
-				$value = array_filter( $value );
+				$value = $this->ticked_values( $value );
 
 				if ( empty( $value ) ) {
 					continue;

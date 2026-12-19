@@ -9,6 +9,7 @@ Active only when the Meta Box plugin is present and the integration is enabled.
 - **Field discovery:** queries the Meta Box registries `rwmb_get_registry('meta_box')` and `rwmb_get_registry('field')`; falls back to `rwmb_get_field_settings()` when a registry lookup fails.
 - **Control type:** `auto` (detect from `options`), `select`, `radio`, or `text`. A field with `options` defined renders as select/radio; otherwise a text input.
 - **Query filtering:** applied via `meta_query` with exact value matching.
+- **Multiple values:** a field with several values sent as a URL array (`?gbqf_meta[tone][]=warm&gbqf_meta[tone][]=cool`) filters with one `IN` clause, because Meta Box stores each value of a multi-value field as its own meta row. A post with any of the values shows, and different fields are ANDed. No Meta Box control sends an array today, so this path is reached through the URL.
 
 ## ACF
 
