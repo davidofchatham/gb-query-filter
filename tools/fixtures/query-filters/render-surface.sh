@@ -1222,6 +1222,69 @@ multi_rows "${AM}" 1 4 "${ZERO}" 'acf checkboxes: a ticked "0" filters to its po
 AM=$(fetch "$(multi_q gbqf_finish matte 0)" "${AM_PAGE}")
 multi_rows "${AM}" 3 2 "${ZERO}" 'acf checkboxes: a ticked "0" is ORed with another ticked value'
 
+# ---------------------------------------------------------------------------
+# 17. The status sentence and live region for the AJAX swap (issue #4).
+#
+# The AJAX script reads `data-gbqf-status` from the loop it fetches and writes it
+# to the filter block's `role="status"` region. HTTP can see both halves: the
+# sentence on a claimed loop (and its absence on an unclaimed one, which would
+# publish a result count the visitor has no filter for, security invariant 2),
+# and the empty region in the DOM from page load. Writing the region and moving
+# focus are JS, a manual browser check.
+#
+# The paging page shows 1 of 4 rows per page, so "of N" is exercised; the search
+# narrows it to one row, where the total equals what is shown.
+# ---------------------------------------------------------------------------
+echo ""
+echo "17. status sentence and live region (pages: /${PAGE}/, /${PAGING_PAGE}/)"
+
+# status_of <body> <loop id>  — the loop root's data-gbqf-status, or nothing.
+status_of(){
+    printf '%s' "${1}" | grep -o "<[a-z]*[^>]* id=\"${2}\"[^>]*>" | head -1 \
+        | grep -o 'data-gbqf-status="[^"]*"' | sed 's/^[^"]*"//; s/"$//' || true
+}
+
+# expect_status <body> <loop id> <sentence> <label>
+expect_status(){
+    local got; got=$(status_of "${1}" "${2}")
+    if [ "${got}" = "${3}" ]; then
+        ok "${4} (\"${got}\")"
+    else
+        bad "${4} — expected \"${3}\", got \"${got}\""
+    fi
+}
+
+expect_status "${BASE}" 'gbqf-loop-scoped' 'Showing 4 results' 'a claimed loop carries the count of what it shows'
+expect_status "${SCOPED}" 'gbqf-loop-scoped' 'Showing 1 result' 'a filtered claimed loop carries the singular count'
+
+got=$(status_of "${BASE}" 'gbqf-loop-control')
+[ -z "${got}" ] \
+    && ok 'an unclaimed loop publishes no count' \
+    || bad "an unclaimed loop carries a status (\"${got}\"): its result count is public with no filter block for it (security invariant 2)"
+
+got=$(status_of "${BASE}" 'gbqf-loop-legacy')
+[ -z "${got}" ] \
+    && ok 'a loop claimed by nothing but a gbqf-target-* class publishes no count' \
+    || bad "the orphan-class loop carries a status (\"${got}\")"
+
+expect_status "${PG_BASE}" 'gbqf-loop-paging' 'Showing 1 of 4 results' 'a paged loop says how many of the total it shows'
+
+PG_FILTERED=$(fetch "${PG_SEARCH}" "${PAGING_PAGE}")
+expect_status "${PG_FILTERED}" 'gbqf-loop-paging' 'Showing 1 result' 'the total equals what is shown once the search narrows it'
+
+PG_NONE=$(fetch 'gbqf%5Bgbqf-loop-paging%5D%5Bsearch%5D=Nonexistentterm' "${PAGING_PAGE}")
+expect_status "${PG_NONE}" 'gbqf-loop-paging' 'No results found' 'an empty result set says so'
+
+n=$(count_re "${PG_BASE}" 'class="gbqf-status screen-reader-text" role="status" data-gbqf-fallback="Results updated"></div>')
+[ "${n}" = "1" ] \
+    && ok 'an AJAX filter block renders its empty status region, with the fallback text' \
+    || bad "expected one empty status region on the AJAX page, found ${n}"
+
+n=$(count_re "${BASE}" 'role="status"')
+[ "${n}" = "0" ] \
+    && ok 'a filter block with AJAX off renders no status region' \
+    || bad "expected no status region where AJAX is off, found ${n}"
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"
