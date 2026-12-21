@@ -7,7 +7,10 @@
         }
 
         filterBlocks.forEach(function (filterEl) {
+            // targetId finds the Query Loop (the id as the author wrote it); scopeId is the
+            // URL namespace PHP reads. Markup without a scope id falls back to targetId.
             var targetId = filterEl.getAttribute('data-gbqf-target-id') || '';
+            var scopeId = filterEl.getAttribute('data-gbqf-scope-id') || targetId;
             var autoApplyFlag = filterEl.getAttribute('data-gbqf-auto-apply');
             var autoApply = autoApplyFlag === '1';
             var ajaxEnabled = filterEl.getAttribute('data-gbqf-enable-ajax') !== '0';
@@ -69,8 +72,8 @@
              * Handles both scoped (gbqf[targetId][...]) and flat (gbqf_*) formats.
              */
             function isOwnGbqfKey( key ) {
-                return targetId
-                    ? key.indexOf( 'gbqf[' + targetId + ']' ) === 0
+                return scopeId
+                    ? key.indexOf( 'gbqf[' + scopeId + ']' ) === 0
                     : key.indexOf( 'gbqf_' ) === 0;
             }
 

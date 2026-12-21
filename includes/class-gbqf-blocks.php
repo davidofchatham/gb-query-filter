@@ -395,7 +395,11 @@ class Blocks {
 		);
 
 		if ( $target_id ) {
-			$wrapper['data-gbqf-target-id'] = esc_attr( $target_id );
+			// Two ids, because two jobs: the script finds the Query Loop by the id as the
+			// author wrote it (HTML ids are case-sensitive; sanitize_key() lowercases and
+			// strips), while the URL namespace stays the sanitized key PHP reads.
+			$wrapper['data-gbqf-target-id'] = esc_attr( sanitize_text_field( $attributes['targetId'] ) );
+			$wrapper['data-gbqf-scope-id']  = esc_attr( $target_id );
 		}
 
 		$wrapper['data-gbqf-auto-apply']  = $auto_apply ? '1' : '0';
