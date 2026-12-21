@@ -1,0 +1,25 @@
+# Browser smoke run
+
+A local regression net for the AJAX path in `assets/js/gbqf-frontend.js`: Playwright drives Chromium against the seeded test site and exits non-zero when a case fails. Fork-only, not shipped, not a release gate. Run it after any change to `assets/js/` or the editor block.
+
+## Setup
+
+- Windows only. It needs the `testbed.test` hosts entry and the mkcert CA, which live on the Windows side; a browser inside WSL has neither.
+- The fixtures must be seeded (`run.sh --seed` in the test env). The cases use the `gbqf-paging` page (AJAX on, 4 posts at 1 per page).
+- Editor cases log in as `admin` / `admin`, which is public on purpose per the env docs.
+- `npm install` in this directory. `playwright` is pinned to 1.63.0 and reuses the shared browser cache at `%LOCALAPPDATA%\ms-playwright`. If the cache lacks the Chromium build 1.63.0 wants, run `npx playwright install chromium` once.
+
+## Run
+
+```
+node run.js
+```
+
+It prints only failures and a total. Exit code 1 means a failure.
+
+## Cases
+
+- A: a burst of two searches is announced once, with the URL and focus left on the last one.
+- B: focus inside the swapped loop is rescued to the loop, never `<body>`.
+
+A case that cannot be made stable is dropped, not retried; the reason goes in the spec.

@@ -1,0 +1,11 @@
+{
+  "name": "gbqf-browser-smoke",
+  "private": true,
+  "description": "Local browser smoke run for GB Query Filter (fork-only, not shipped).",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
