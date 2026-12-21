@@ -375,6 +375,27 @@ if ( ! $sl_pages ) {
 		: $bad( "page {$sl['page']['slug']} must have exactly one block with hideSearchLabel — the opt-out or the default is unmeasured" );
 }
 
+// --- v13: case-target page -----------------------------------------------------
+$ct       = $manifest['casetarget'];
+$ct_pages = get_posts(
+	array(
+		'post_type'      => 'page',
+		'name'           => $ct['page']['slug'],
+		'post_status'    => 'publish',
+		'posts_per_page' => 1,
+	)
+);
+if ( ! $ct_pages ) {
+	$bad( "page {$ct['page']['slug']} missing or unpublished" );
+} elseif ( false === strpos( $ct_pages[0]->post_content, '"targetId":"' . $ct['raw'] . '"' ) ) {
+	$bad( "page {$ct['page']['slug']} does not carry the mixed-case targetId {$ct['raw']} — section 18 would measure a lowercase id" );
+} else {
+	$ok( "page {$ct['page']['slug']} carries the mixed-case targetId {$ct['raw']}" );
+}
+sanitize_key( $ct['raw'] ) === $ct['key']
+	? $ok( "casetarget key {$ct['key']} is what sanitize_key() makes of {$ct['raw']}" )
+	: $bad( "casetarget key {$ct['key']} is not sanitize_key( {$ct['raw']} ) — the manifest and the plugin disagree on the namespace" );
+
 // --- v9: presets page ----------------------------------------------------------
 //
 // A loop missing from the source counts 0 rows in the harness, which reads as

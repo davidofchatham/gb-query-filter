@@ -630,6 +630,14 @@ $upsert_page(
 	)
 );
 
+// ---------------------------------------------------------------------------
+// v13. The case-target page: one filter block with a mixed-case targetId.
+// ---------------------------------------------------------------------------
+$upsert_page(
+	$manifest['casetarget']['page'],
+	wp_slash( '<!-- wp:gbqf/query-filter ' . wp_json_encode( $manifest['casetarget']['block'], JSON_HEX_TAG ) . ' /-->' )
+);
+
 // The presets page's search row measures the default merge. A site that saved
 // the setting off reads as a widening bug there, so say why up front.
 if ( ! \GBQF\Settings::should_preserve_search() ) {

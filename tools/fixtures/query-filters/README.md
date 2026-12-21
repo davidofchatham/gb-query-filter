@@ -103,6 +103,10 @@ The page numbers are compared between requests rather than counted, because the 
 
 §17 reads `data-gbqf-status` on the loop root and the `role="status"` region. It reuses the targeting page (AJAX off: claimed loops carry the sentence, the `control` and orphan-class loops carry none, and no region renders) and the paging page (AJAX on: "Showing 1 of 4 results", "Showing 1 result", "No results found", and the empty region with its fallback text). Writing the region and moving focus are JS and a manual browser check.
 
+### Mixed-case target id (issue #13)
+
+A page, `/gbqf-casetarget/`, carries one filter block and no loop, with `targetId` `Gbqf-Case.Target`. §18 reads the rendered block for the two ids it must carry: `data-gbqf-target-id` is the id as the author wrote it (the script's DOM lookup), `data-gbqf-scope-id` is the `sanitize_key()` result `gbqf-casetarget` (the URL scope), and the search field is still named `gbqf[gbqf-casetarget][search]`. HTTP cannot see the script's lookup, so that half is a manual browser check: on the page, add a `div` with the mixed-case id and re-run `gbqf-frontend.js`; with `window.GBQF_DEBUG` on it logs "Linked filter block".
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.

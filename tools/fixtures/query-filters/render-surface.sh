@@ -1285,6 +1285,38 @@ n=$(count_re "${BASE}" 'role="status"')
     && ok 'a filter block with AJAX off renders no status region' \
     || bad "expected no status region where AJAX is off, found ${n}"
 
+# ---------------------------------------------------------------------------
+# 18. A target id with capitals and a dot (issue #13, blueprint v13).
+#
+# PHP reduces the id with sanitize_key() for its registry and URL namespace
+# ('gbqf-casetarget'), but HTML ids and classes are case-sensitive, so the
+# script must look the loop up by the id the author wrote. The block therefore
+# carries both: `data-gbqf-target-id` (the DOM lookup, the raw value) and
+# `data-gbqf-scope-id` (the URL scope, the key). Reading them is all HTTP can do;
+# the lookup itself is a browser check. The field names pin the other half: the
+# namespace must stay the key, or PHP reads nothing the form wrote.
+# ---------------------------------------------------------------------------
+CT_PAGE='gbqf-casetarget'
+CT=$(fetch '' "${CT_PAGE}")
+
+echo ""
+echo "18. mixed-case target id (page: /${CT_PAGE}/)"
+
+n=$(count_re "${CT}" 'data-gbqf-target-id="Gbqf-Case\.Target"')
+[ "${n}" = 1 ] \
+    && ok 'the DOM lookup attribute carries the target id as the author wrote it' \
+    || bad "expected data-gbqf-target-id=\"Gbqf-Case.Target\" once, got ${n}"
+
+n=$(count_re "${CT}" 'data-gbqf-scope-id="gbqf-casetarget"')
+[ "${n}" = 1 ] \
+    && ok 'the URL scope attribute carries the sanitized key' \
+    || bad "expected data-gbqf-scope-id=\"gbqf-casetarget\" once, got ${n}"
+
+n=$(count_re "${CT}" 'name="gbqf\[gbqf-casetarget\]\[search\]"')
+[ "${n}" = 1 ] \
+    && ok 'the form still writes the sanitized key as its URL namespace' \
+    || bad "expected the search field named gbqf[gbqf-casetarget][search] once, got ${n}"
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

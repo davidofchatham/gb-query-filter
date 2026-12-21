@@ -86,8 +86,10 @@ return array(
 	 *
 	 * v12 adds the Meta Box multi-value field `gbqf_tone` and an ACF `checkbox`
 	 * choice whose value is `0`, both on the `acfmulti` page, for issue #16.
+	 *
+	 * v13 adds the mixed-case target id page (`casetarget`, below), for issue #13.
 	 */
-	'version'       => 12,
+	'version'       => 13,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -569,6 +571,30 @@ return array(
 				'enableAjax'      => false,
 				'hideSearchLabel' => true,
 			),
+		),
+	),
+
+	/*
+	 * v13. The case-target page: one filter block whose `targetId` has capitals
+	 * and a dot, no loop (issue #13).
+	 *
+	 * PHP reduces the id with sanitize_key() for its registry and URL namespace
+	 * ('gbqf-casetarget'), but the browser looks the loop up by the id as the
+	 * author wrote it. So the block must render BOTH: the author's value in
+	 * `data-gbqf-target-id` (the DOM lookup) and the key in `data-gbqf-scope-id`
+	 * (the URL scope), and its fields must keep writing gbqf[<key>][...].
+	 */
+	'casetarget'    => array(
+		'page'  => array(
+			'slug'  => 'gbqf-casetarget',
+			'title' => 'GBQF case target',
+		),
+		'raw'   => 'Gbqf-Case.Target',
+		'key'   => 'gbqf-casetarget',
+		'block' => array(
+			'targetId'     => 'Gbqf-Case.Target',
+			'enableSearch' => true,
+			'enableAjax'   => false,
 		),
 	),
 
