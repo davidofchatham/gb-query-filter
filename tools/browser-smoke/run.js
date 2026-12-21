@@ -37,8 +37,10 @@ async function caseA(page) {
 	await submit(page, 'Bravo');
 	await page.waitForTimeout(2000);
 
-	check('A: status text', (await page.textContent(STATUS)) === 'Showing 1 result', await page.textContent(STATUS));
-	check('A: one write to the status region', (await page.evaluate(() => window.__writes)) === 1, await page.evaluate(() => window.__writes));
+	const text = await page.textContent(STATUS);
+	const writes = await page.evaluate(() => window.__writes);
+	check('A: status text', text === 'Showing 1 result', text);
+	check('A: one write to the status region', writes === 1, writes);
 	const url = new URL(page.url());
 	check('A: URL carries only the Bravo search',
 		[...url.searchParams.entries()].length === 1 && url.searchParams.get('gbqf[gbqf-loop-paging][search]') === 'Bravo', url.search);
@@ -58,7 +60,8 @@ async function caseB(page) {
 	await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', STATUS, { timeout: 5000 }).catch(() => {});
 	await page.waitForTimeout(1000);
 
-	check('B: status text', (await page.textContent(STATUS)) === 'No results found', await page.textContent(STATUS));
+	const text = await page.textContent(STATUS);
+	check('B: status text', text === 'No results found', text);
 	const active = await page.evaluate(() => document.activeElement.tagName + '#' + document.activeElement.id);
 	check('B: focus rescued to the loop', active === 'DIV#gbqf-loop-paging', active);
 }
@@ -79,6 +82,6 @@ async function caseB(page) {
 	await browser.close();
 
 	failures.forEach((f) => console.error('FAIL ' + f));
-	console.log(cases.length + ' cases, ' + failures.length + ' failure(s)');
+	console.log(cases.length + ' cases, ' + failures.length + ' failed check(s)');
 	process.exit(failures.length ? 1 : 0);
 })();
