@@ -6,6 +6,8 @@
 	<file>includes</file>
 	<file>tools</file>
 	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<!-- libs/ holds third-party code copied in verbatim (Plugin Update Checker); it is not ours to restyle, and the pre-commit hook lints every staged file. -->
+	<exclude-pattern>*/libs/*</exclude-pattern>
 
 	<arg name="extensions" value="php"/>
 	<arg name="colors"/>

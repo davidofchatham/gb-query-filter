@@ -63,7 +63,7 @@ jobs:
         run: |
           list=$(unzip -Z1 "$ZIP")
           failed=0
-          for p in "$PLUGIN_SLUG.php" includes assets libs/plugin-update-checker/load-v5p7.php libs/plugin-update-checker/vendor/Parsedown.php; do
+          for p in "$PLUGIN_SLUG.php" includes assets libs/plugin-update-checker/plugin-update-checker.php libs/plugin-update-checker/vendor/Parsedown.php; do
             grep -qE "^$PLUGIN_SLUG/$p(/|$)" <<< "$list" || { echo "::error::MISSING from the release zip: $p"; failed=1; }
           done
           for p in .git .github .gitattributes .gitignore .distignore .claude .scratch scripts tools vendor CLAUDE.md CODING_STANDARDS.md CONTEXT.md composer.json composer.lock phpcs.xml docs/adr docs/agents docs/design-history docs/future-work.md; do
