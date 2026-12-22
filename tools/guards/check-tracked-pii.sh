@@ -23,9 +23,10 @@
 set -uo pipefail
 
 # Paths never scanned.
-#   vendor, libs, composer.lock -- third-party; their domains are not ours
+#   vendor, libs, composer.lock, package-lock.json -- third-party; their domains
+#                               are not ours (npm lockfiles name registry.npmjs.org)
 #   this script                 -- it necessarily contains every pattern below
-EXCLUDES='^(vendor/|libs/|composer\.lock$|tools/guards/check-tracked-pii\.sh$)'
+EXCLUDES='^(vendor/|libs/|composer\.lock$|(.*/)?package-lock\.json$|tools/guards/check-tracked-pii\.sh$)'
 
 # Domains that may legitimately appear: upstream projects, specs, and the
 # reserved test domains (RFC 2606 / RFC 6761). Matched with an optional
