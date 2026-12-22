@@ -4,6 +4,8 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
 ### Added
 - **Filters now work on a Query block that inherits the template's query**, such as one on an archive. Before, search and filters did nothing there. A filter block that targets such a block now narrows what the archive shows, and the block's page numbers follow the filtered set. The conditional tags inside the block still describe the archive (on a category archive, `is_category()` stays true and `is_search()` false). Changing a filter or pressing Reset on page 2 or later returns to page 1. The legacy Query Loop block is not affected.
 - **AJAX filtering now announces the new result count to screen readers**, such as "Showing 12 of 57 results", "Showing 1 result" or "No results found", without moving focus. A burst of changes (typing, ticking several boxes) produces one announcement. A Query Loop that gives no count says "Results updated". If focus was inside the swapped results, or on a Reset link that hides, it moves to the Query Loop or the filter form instead of being lost. Blocks with AJAX off are unchanged. The wording is translatable.

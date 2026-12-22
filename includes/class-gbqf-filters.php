@@ -326,7 +326,7 @@ class Filters {
 	 * Anything else is the legacy Query Loop block, which only this hook reaches.
 	 * Failing open is deliberate: an unrecognized block is filtered, never skipped.
 	 *
-	 * @since Unreleased
+	 * @since 0.7.0
 	 *
 	 * @param array                 $query_args Existing query args.
 	 * @param array                 $attributes Block attributes.
@@ -354,7 +354,7 @@ class Filters {
 	 * main query's page identity (see adopt_page_identity()). When nothing
 	 * changes, the main query passes through untouched.
 	 *
-	 * @since Unreleased
+	 * @since 0.7.0
 	 *
 	 * @param array     $query_data Query data: `data`, `no_results` and `args`.
 	 * @param string    $query_type The Query block's query type.
@@ -408,7 +408,7 @@ class Filters {
 	 * publish (security invariant 2). Always computed, never varied by request
 	 * header, so a cached page carries the same markup as a live one.
 	 *
-	 * @since Unreleased
+	 * @since 0.7.0
 	 *
 	 * @param array     $query_data Query data: `data`, `no_results` and `args`.
 	 * @param string    $query_type The Query block's query type.
@@ -446,7 +446,7 @@ class Filters {
 	 * with no WP_Query to read it says nothing, leaving the filter block's generic
 	 * fallback text in force.
 	 *
-	 * @since Unreleased
+	 * @since 0.7.0
 	 *
 	 * @param array $query_data Query data: `data`, `no_results` and `args`.
 	 * @param array $attributes Block attributes.
@@ -489,7 +489,7 @@ class Filters {
 	 * block's live region. The root is the first tag that is not a style element,
 	 * because GenerateBlocks can put its CSS before the markup.
 	 *
-	 * @since Unreleased
+	 * @since 0.7.0
 	 *
 	 * @param string    $block_content The rendered block.
 	 * @param array     $parsed_block  The parsed block.
@@ -534,7 +534,7 @@ class Filters {
 	 * queried object. The posts, `found_posts`, and `max_num_pages` stay the new
 	 * query's own, which is what the block's page numbers read.
 	 *
-	 * @since Unreleased
+	 * @since 0.7.0
 	 *
 	 * @param \WP_Query $query The replacement query, already run.
 	 * @param \WP_Query $main  The main query it replaces.
@@ -552,7 +552,7 @@ class Filters {
 	/**
 	 * Put the main query back once a Query block that replaced it has rendered.
 	 *
-	 * @since Unreleased
+	 * @since 0.7.0
 	 *
 	 * @param string    $block_content The rendered block.
 	 * @param array     $parsed_block  The parsed block.
