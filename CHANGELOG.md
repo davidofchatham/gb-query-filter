@@ -21,6 +21,7 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 - **A Target ID with capital letters (or a dot) left AJAX and pagination reset off.** A Query Loop with the HTML ID `Projects` and a filter block with Target ID `Projects` filtered on a page load, but the script looked for the lowercased `#projects`, found nothing, and fell back to full page reloads, and Reset cleared every Query's page number instead of only that loop's. The script now looks the loop up by the ID exactly as you typed it.
 - When an AJAX response held no matching Query Loop, the old results stayed while the URL changed. The form now falls back to a full page submit, as it already did for an error page.
 - The Target ID help text told authors to paste the auto-generated ID into the Query Loop's "HTML Anchor", but GenerateBlocks labels that field "HTML ID" (under Advanced). The text now names it correctly.
+- **A dropdown with a long option label could overflow a narrow container.** In a sidebar, the widest option stretched the field past its column, because option text does not wrap. The field now stays within its container and the dropdown fits it. A container narrower than 15rem now gets one column that fits, instead of a 15rem column that sticks out.
 
 ## [0.6.0] - 2026-12-10
 
