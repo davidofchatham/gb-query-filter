@@ -4,6 +4,7 @@
  * Plugin URI:        https://github.com/davidofchatham/gb-query-filter
  * Description:       Adds filter UI and logic for GenerateBlocks Query Loop.
  * Version:           0.6.0
+ * Requires PHP:      7.4
  * Author:            Clayton Chase, David Mitchell
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
