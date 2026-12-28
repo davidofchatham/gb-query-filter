@@ -360,16 +360,7 @@ class Filters {
 
 		$args = isset( $query_data['args'] ) ? $query_data['args'] : array();
 
-		// WP_Query::get_posts() writes the first tax_query clause that is not a
-		// category or tag back into query_vars as `taxonomy` and `term`. Replayed,
-		// that clause would also apply on its own, outside the OR group it came
-		// from, and empty a loop another plugin had only widened.
-		$requested = is_array( $wp_query->query ) ? $wp_query->query : array();
-		foreach ( array( 'taxonomy', 'term' ) as $derived ) {
-			if ( ! isset( $requested[ $derived ] ) ) {
-				unset( $args[ $derived ] );
-			}
-		}
+		$args = $this->replayable_vars( $args, $wp_query );
 
 		$filtered = $this->apply_filters_to_gb_query( $args, $attributes );
 
@@ -388,6 +379,30 @@ class Filters {
 		$query_data['args']       = $filtered;
 
 		return $query_data;
+	}
+
+	/**
+	 * A query's `query_vars`, safe to run as a new query.
+	 *
+	 * WP_Query::get_posts() writes the first tax_query clause that is not a
+	 * category or tag back into query_vars as `taxonomy` and `term`. Replayed,
+	 * that clause would also apply on its own, outside the OR group it came from,
+	 * and empty a loop another plugin had only widened.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array     $vars  The query's `query_vars`.
+	 * @param \WP_Query $query The query they came from.
+	 * @return array
+	 */
+	private function replayable_vars( array $vars, $query ) {
+		$requested = is_array( $query->query ) ? $query->query : array();
+		foreach ( array( 'taxonomy', 'term' ) as $derived ) {
+			if ( ! isset( $requested[ $derived ] ) ) {
+				unset( $vars[ $derived ] );
+			}
+		}
+		return $vars;
 	}
 
 	/**
@@ -443,8 +458,8 @@ class Filters {
 	/**
 	 * Result counts for the taxonomies the matching filter block owns.
 	 *
-	 * None for an inheriting Query block, or for an author-set offset, where the
-	 * skipped posts would make the numbers wrong.
+	 * None for an author-set offset, where the skipped posts would make the
+	 * numbers wrong.
 	 *
 	 * @since Unreleased
 	 *
@@ -454,11 +469,22 @@ class Filters {
 	 * @return array See Counts::for_args(). Empty when there is nothing to count.
 	 */
 	private function result_counts( $query_data, $attributes, Target $target ) {
-		$args = $query_data['data']->query;
+		// The attribute, not the args: GenerateBlocks pages with an `offset` arg.
+		if ( ! $target->show_counts() || ! empty( $attributes['query']['offset'] ) ) {
+			return array();
+		}
 
-		if ( ! $target->show_counts() || ! is_array( $args ) || ! empty( $attributes['inheritQuery'] )
-			// The attribute, not the args: GenerateBlocks pages with an `offset` arg.
-			|| ! empty( $attributes['query']['offset'] ) ) {
+		$query = $query_data['data'];
+		$args  = $query->query;
+
+		// An unfiltered inheriting block shows the main query, whose `query` is
+		// only the request. What `pre_get_posts` added is in `query_vars`, which
+		// GenerateBlocks passes as the block's args.
+		if ( ! empty( $attributes['inheritQuery'] ) ) {
+			$args = isset( $query_data['args'] ) ? $this->replayable_vars( $query_data['args'], $query ) : null;
+		}
+
+		if ( ! is_array( $args ) ) {
 			return array();
 		}
 
