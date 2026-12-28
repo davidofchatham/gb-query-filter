@@ -325,7 +325,7 @@
         category: 'widgets',
 
         // A newly inserted block starts with every filter and AJAX off and the Apply button on.
-        // The registered defaults stay as they are on purpose: blocks saved before this omit an
+        // The registered defaults stay as they are on purpose: a saved block omits an
         // attribute when it equals the default, so flipping one would change all of them.
         variations: [
             {

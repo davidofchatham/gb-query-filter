@@ -107,7 +107,7 @@ error.
     -   Select control types (auto, select, radio, checkboxes, buttons, text)
     -   Style buttons and the Search, Apply, and Reset controls with your own CSS classes (Button Styles panel)
     -   Enable or disable AJAX filtering
-    -   With AJAX filtering on, choose whether filters apply on selection or when Apply is clicked (with it off, the Apply button always shows)
+    -   With AJAX filtering on and a target ID set, choose whether filters apply on selection or when Apply is clicked (otherwise the Apply button always shows)
 4.  Publish or update the page.
 
 A Query block set to inherit the template's query (an archive, for example) works the same way: the filters narrow what the archive already shows.

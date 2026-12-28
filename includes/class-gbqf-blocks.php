@@ -336,8 +336,8 @@ class Blocks {
 
 		// Without AJAX, applying on selection reloads the page on every change (WCAG 3.2.2),
 		// and AJAX needs a target to swap. Otherwise the block always gets the Apply button.
-		$auto_apply   = ! $enable_apply && $enable_ajax && '' !== $target_id;
-		$enable_apply = ! $auto_apply;
+		$auto_apply = ! $enable_apply && $enable_ajax && '' !== $target_id;
+		$show_apply = ! $auto_apply;
 
 		// Author-supplied style classes (sanitized token strings).
 		$button_class = $this->class_tokens( isset( $attributes['buttonClass'] ) ? $attributes['buttonClass'] : '' );
@@ -971,7 +971,7 @@ class Blocks {
 		// Actions.
 		$html .= '<div class="gbqf-filter-actions">';
 
-		if ( $enable_apply ) {
+		if ( $show_apply ) {
 			$apply_attr = '' !== $apply_class ? ' class="' . esc_attr( $apply_class ) . '"' : '';
 			$html      .= '<button type="submit"' . $apply_attr . '>' . esc_html__( 'Apply', 'gb-query-filter' ) . '</button>';
 		}
