@@ -78,6 +78,8 @@ A seventh page, `/gbqf-acfmulti/`, carries one loop and one scoped filter block 
 
 The same page carries two more fields for issue #16 (v12), measured by §16. The Meta Box `checkbox_list` `gbqf_tone` stores one meta row per value (`meta_rows` on a post, written with `add_post_meta`), and no Meta Box control emits several values, so §16 builds the request by hand. The ACF field `gbqf_finish` gains a choice whose value is `0`, carried by one post. The count tables are in `manifest.php`. Written first against the old code, §16 failed 6 of its 7 assertions.
 
+§21 reads the same page for the case where the request's shape does not fit the field's storage: one value sent to the checkbox field (including `0`), and an array sent to the single-value `gbqf_size`. A multiple select stores its values as a checkbox field does, so it needs no field of its own. Written first against the old code, all 3 of its assertions failed.
+
 ### Application count (§13)
 
 No new page: §13 reuses the presets page's search loop, whose preset term is `Alpha`. GenerateBlocks 2.x fires `generateblocks_query_loop_args` and then `generateblocks_query_wp_query_args` for one Query block, so a filter hooked on both runs twice per render. A search merged twice repeats the visitor's term, which no row count can show, so `schema.php` hooks `generateblocks_query_wp_query_args` at priority 21, one past GBQF's, and prints that loop's final `s` as an HTML comment in the footer. §13 expects `Alpha GBQF` and fails on `Alpha GBQF GBQF`. Written first against the unfixed code, it failed 1 of its 2 assertions (issue #14). It covers the 2.x Query block only: the legacy `query-loop` block fires `generateblocks_query_loop_args` alone, and no fixture renders one.

@@ -1382,6 +1382,28 @@ am_count 'fx-am-ajax' 0 'AJAX with a target renders no Apply'
 am_count 'data-gbqf-target-id="gbqf-am-apply"[^>]*data-gbqf-auto-apply="0"' 1 'a saved Apply button still waits for the click'
 am_count '<button type="submit" class="fx-am-apply">Apply</button>' 1 'a saved Apply button renders once'
 
+# ---------------------------------------------------------------------------
+# 21. An ACF value matches however the field stores it (page /gbqf-acfmulti/).
+#
+# A field that takes several values (a checkbox, or a select with "multiple")
+# stores a serialized list; any other stores the value itself. The control, and
+# so the shape of the request, does not follow from that: a list field can send
+# one value, and a single-value field can send an array. Both must still match.
+# ---------------------------------------------------------------------------
+echo ""
+echo "21. ACF value shape and storage (page: /gbqf-acfmulti/)"
+
+AM_PAGE='gbqf-acfmulti'
+
+AM=$(fetch "$(scoped "${AM_TARGET}" '%5Bmeta%5D%5Bgbqf_finish%5D' 'matte')" "${AM_PAGE}")
+expect "${AM}" "${M_ACFMULTI}" 2 'one value filters a field that stores a list'
+
+AM=$(fetch "$(scoped "${AM_TARGET}" '%5Bmeta%5D%5Bgbqf_finish%5D' '0')" "${AM_PAGE}")
+expect "${AM}" "${M_ACFMULTI}" 1 'a single "0" filters a field that stores a list'
+
+AM=$(fetch "$(scoped "${AM_TARGET}" '%5Bmeta%5D%5Bgbqf_size%5D%5B%5D' 'large')" "${AM_PAGE}")
+expect "${AM}" "${M_ACFMULTI}" 2 'an array value filters a single-value field'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"
