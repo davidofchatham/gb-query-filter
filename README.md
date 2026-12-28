@@ -149,7 +149,7 @@ Text inputs and selects get a default border of at least 3:1 on white and a visi
 - Compatible with caching plugins when AJAX is disabled.
 - Pure PHP + vanilla JavaScript (no build process required).
 - Optional integrations: Meta Box and Advanced Custom Fields (ACF).
-- ACF checkbox fields use serialized array matching for multi-select support.
+- ACF checkbox and multiple select fields are supported.
 - Designed for extensibility and future integrations.
 - Not affiliated with GeneratePress, GenerateBlocks, GenerateOne, Meta Box, or Advanced Custom Fields
 - Use at your own risk

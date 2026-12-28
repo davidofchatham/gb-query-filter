@@ -13,6 +13,7 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ### Fixed
 - **The editor sidebar's "Add custom field" picker listed no Meta Box fields.** Fields from registered Meta Box groups now appear. Filters already saved on a block were not affected.
+- **Some ACF filters returned no results.** A Select field with **Select multiple values** on found nothing with its automatic dropdown, as did a checkbox field set to a select, radio, button, or text control, and a single-value field set to checkboxes. All of these now match.
 
 ## [0.7.0] - 2026-12-22
 

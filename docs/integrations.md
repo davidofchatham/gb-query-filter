@@ -30,8 +30,8 @@ Auto-detection:
 | `taxonomy`, `post_object`, `relationship`, `user` | `select` |
 | `date_picker`, `number`, `text` | `text` |
 
-- **Checkbox handling:** ACF checkboxes allow multiple selections, sent as URL arrays (`?gbqf_meta[colors][]=red&gbqf_meta[colors][]=blue`). ACF stores checkbox values as serialized PHP arrays, so filtering uses a `LIKE` comparison against serialized value patterns.
-- **Query filtering:** via `meta_query`. Single values use exact matching; checkbox arrays use `LIKE` against the serialized values. The values ticked in one field are ORed (a post with any of them shows, as with taxonomy checkboxes), and different fields are ANDed.
+- **List storage:** ACF stores a checkbox field, and a select with "Select multiple values" on, as a serialized PHP array. Checkbox controls send URL arrays (`?gbqf_meta[colors][]=red&gbqf_meta[colors][]=blue`); the other controls send one value.
+- **Query filtering:** via `meta_query`. Each value matches either as the stored value (exact) or as an entry in a stored list (`LIKE` on its serialized form), so the control does not have to fit the field's storage. The values ticked in one field are ORed (a post with any of them shows, as with taxonomy checkboxes), and different fields are ANDed.
 
 ## Edge case
 

@@ -239,7 +239,7 @@ class Filters {
 	 *
 	 * Both Meta Box and ACF fields share the gbqf_meta namespace (scoped or flat).
 	 * This method only processes keys that belong to configured ACF fields.
-	 * ACF checkbox fields (multi-value) use LIKE comparison against serialized values.
+	 * A value matches a field that stores it alone or inside a serialized list.
 	 * The values ticked in one field are ORed (a post with any of them shows); different
 	 * fields are ANDed.
 	 *
@@ -251,8 +251,7 @@ class Filters {
 	 * @param string[] $allowed_field_names ACF field names owned by this block.
 	 *                                      EMPTY MEANS OWNS NOTHING — see get_meta_filters().
 	 * @param array    $raw_meta            Pre-fetched raw meta array (from Params::get_meta()).
-	 * @return array[] One clause per field: [ 'key' => string, 'value' => string ], or for a
-	 *                 multi-value field an OR group of [ 'key', 'value', 'compare' => 'LIKE' ] clauses.
+	 * @return array[] One OR group per field: an exact and a LIKE clause for each value.
 	 */
 	protected function get_acf_filters( $allowed_field_names = array(), $raw_meta = array() ) {
 		if ( ! $this->acf_enabled ) {
@@ -278,37 +277,25 @@ class Filters {
 				continue;
 			}
 
-			// Handle multi-value (checkboxes).
-			if ( is_array( $value ) ) {
-				$value = $this->ticked_values( $value );
-
-				if ( empty( $value ) ) {
-					continue;
-				}
-
-				// Each ticked value is a LIKE on the serialized array; the field's values share one OR group.
-				$group = array( 'relation' => 'OR' );
-				foreach ( $value as $single_value ) {
-					$group[] = array(
-						'key'     => $field_name,
-						// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Matches how WordPress stores array meta values.
-						'value'   => serialize( strval( $single_value ) ),
-						'compare' => 'LIKE',
-					);
-				}
-				$filters[] = $group;
-			} else {
-				// Single value (select, radio, text).
-				$value = sanitize_text_field( $value );
-
-				if ( '' === $value ) {
-					continue;
-				}
-
-				$filters[] = array(
+			// Each value matches as the stored value or as an entry in a serialized list
+			// (checkbox, multiple select). The request's shape does not say which the
+			// field stores, and a field whose "multiple" setting changed stores both.
+			$group = array( 'relation' => 'OR' );
+			foreach ( $this->ticked_values( (array) $value ) as $single_value ) {
+				$group[] = array(
 					'key'   => $field_name,
-					'value' => $value,
+					'value' => $single_value,
 				);
+				$group[] = array(
+					'key'     => $field_name,
+					// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Matches how WordPress stores array meta values.
+					'value'   => serialize( $single_value ),
+					'compare' => 'LIKE',
+				);
+			}
+
+			if ( count( $group ) > 1 ) {
+				$filters[] = $group;
 			}
 		}
 
