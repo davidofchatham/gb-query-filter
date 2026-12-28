@@ -105,11 +105,11 @@ Blocked by: decision:disable versus hide, and taxonomies-only scope for v1  • 
 
 The search field gets an optional submit button of its own, with a text label, an icon, or both. Today the field submits only on Enter or through the block's Apply button, which is easy to miss, especially on touch screens.
 
-Detail home: `.scratch/search-button/idea.md`
+Detail home: `.scratch/search-button/spec.md`
 
-Progress: Idea sketch only, written 2026-12-18; not specified.
+Progress: Specified 2026-12-28; not built.
 
-Open: Whether the button is a new attribute set or reuses the Apply button's classes, where the icon comes from (inline SVG, a GenerateBlocks icon, or a user-supplied one), how an icon-only button gets an accessible name, and how it behaves with auto-apply on.
+Open: Nothing; the design is settled in the spec.
 
 Blocked by: —  •  Interacts with: FW-3 (an icon-only button needs an accessible name and a visible focus state), FW-6 (closed) (its Apply and Reset button classes), FW-7 (a class picker would serve this button too)
 
