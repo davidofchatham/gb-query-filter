@@ -97,7 +97,7 @@ return array(
 	 *
 	 * v17 adds the result-counts page (`counts`, below), for FW-10.
 	 */
-	'version'       => 17,
+	'version'       => 18,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -884,6 +884,8 @@ return array(
 			'marker' => 'GBQFX-INHERIT',
 			'block'  => array(
 				'enableSearch'        => true,
+				'enableCategories'    => true,
+				'showCounts'          => true,
 				'enableMetaBoxFilter' => true,
 				'metaBoxFields'       => array(
 					array(

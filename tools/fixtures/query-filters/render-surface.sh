@@ -1491,6 +1491,30 @@ cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-no
 CNT=$(fetch 'query-gbqfcnm0-page=2' "${CNT_PAGE}")
 cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'a later page counts every matching post'
 
+# ---------------------------------------------------------------------------
+# 23. Result counts on an inherited query (FW-10, blueprint v18).
+#
+# The v11 archive's claimed block also owns categories. Its four posts are the
+# only ones in the archive's category, so a count of the whole site shows as
+# other categories or a larger number. Sections 14 and 15 cover the loop, page
+# numbers, and page identity with this counting on.
+# ---------------------------------------------------------------------------
+echo ""
+echo "23. result counts on an inherited query (page: /${AR_URL}/)"
+
+AR=$(fetch '' "${AR_URL}")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=4]' "inherit: counts are the archive's own posts, on every page of it"
+cnt "${AR}" "${AR_CONTROL}" 'none' 'inherit: an unclaimed loop has no counts'
+
+AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bsearch%5D' 'Bravo')" "${AR_URL}")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=1]' 'inherit: a filter applies to the counts'
+
+AR=$(fetch '' "${AR_URL}/page/2")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=4]' 'inherit: a later page counts the same posts'
+
+AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${AR_URL}/page/2")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=2]' 'inherit: a filter applies to the counts from a later page'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"
