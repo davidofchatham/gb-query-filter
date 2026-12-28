@@ -290,6 +290,47 @@ function gbqf_fixture_query_filters_archive_render() {
 }
 
 /**
+ * The v17 result-counts page's post type and its hierarchical taxonomy.
+ */
+function gbqf_fixture_query_filters_counts_types() {
+	register_post_type(
+		'gbqf_item',
+		array(
+			'public'     => true,
+			'label'      => 'GBQF Items',
+			'taxonomies' => array( 'category', 'post_tag' ),
+		)
+	);
+	register_taxonomy(
+		'gbqf_topic',
+		'gbqf_item',
+		array(
+			'public'       => true,
+			'hierarchical' => true,
+			'label'        => 'GBQF Topics',
+		)
+	);
+}
+
+/**
+ * A v17 constraint added after GBQF's own hook, as another plugin might. The
+ * counts must obey it too.
+ *
+ * @param array $args       WP_Query args.
+ * @param array $attributes Query block attributes.
+ * @return array
+ */
+function gbqf_fixture_query_filters_late_constraint( $args, $attributes ) {
+	if ( isset( $attributes['htmlAttributes']['id'] ) && 'gbqf-loop-cnt-late' === $attributes['htmlAttributes']['id'] ) {
+		$post = get_page_by_path( 'gbqf-cnt-5', OBJECT, 'gbqf_item' );
+		if ( $post ) {
+			$args['post__not_in'] = array( $post->ID );
+		}
+	}
+	return $args;
+}
+
+/**
  * Register both.
  *
  * Meta Box hooks `rwmb_meta_boxes` (a filter, so it must be added before Meta
@@ -323,6 +364,12 @@ function gbqf_fixture_query_filters_register() {
 		gbqf_fixture_query_filters_acf_group();
 	}
 
+	if ( did_action( 'init' ) ) {
+		gbqf_fixture_query_filters_counts_types();
+	} else {
+		add_action( 'init', 'gbqf_fixture_query_filters_counts_types', 5 );
+	}
+	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_late_constraint', 30, 2 );
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets', 19, 2 );
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_probe_search', 21, 2 );
 	add_action( 'wp_footer', 'gbqf_fixture_query_filters_print_probe' );

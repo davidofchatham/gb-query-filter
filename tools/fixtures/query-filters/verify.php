@@ -523,6 +523,23 @@ $am_page && 'publish' === $am_page->post_status
 	? $ok( "page {$manifest['applymode']['page']['slug']} carries every filter block" )
 	: $bad( "page {$manifest['applymode']['page']['slug']} is missing or lacks a filter block" );
 
+// --- v17: result-counts page ----------------------------------------------------
+$cnt      = $manifest['counts'];
+$cnt_page = get_page_by_path( $cnt['page']['slug'] );
+$cnt_page && 'publish' === $cnt_page->post_status
+	&& 5 === substr_count( $cnt_page->post_content, 'wp:gbqf/query-filter ' )
+	&& 4 === substr_count( $cnt_page->post_content, '"showCounts":true' )
+	? $ok( "page {$cnt['page']['slug']} carries every filter block" )
+	: $bad( "page {$cnt['page']['slug']} is missing or lacks a filter block" );
+
+foreach ( $cnt['posts'] as $slug => list( $title, $term_slugs, $color ) ) {
+	$post = get_page_by_path( $slug, OBJECT, $cnt['post_type'] );
+	$has  = $post ? wp_get_object_terms( $post->ID, array( 'category', 'post_tag', $cnt['taxonomy'] ), array( 'fields' => 'slugs' ) ) : array();
+	$post && ! is_wp_error( $has ) && ! array_diff( $term_slugs, $has ) && get_post_meta( $post->ID, 'gbqf_color', true ) === $color
+		? $ok( "counts post {$slug} has its terms and color" )
+		: $bad( "counts post {$slug} is missing, or lacks a term or its color" );
+}
+
 // --- environment ------------------------------------------------------------
 class_exists( '\GBQF\Filters' )
 	? $ok( 'gb-query-filter loaded' )

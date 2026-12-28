@@ -121,6 +121,10 @@ The `/gbqf-searchbutton/` page (v15) carries six search blocks and no loop, one 
 
 The `/gbqf-applymode/` page (v16) carries four search blocks and no loop, for issue #18: AJAX off, no target ID, AJAX with a target, and AJAX with a target and the Apply button saved on. §20 reads each block's `data-gbqf-auto-apply` and its Apply button; the expected values are tabled in `manifest.php` `applymode`. The two failing cases of the old rule are the first two blocks, which applied on selection and so reloaded the page. A target ID that no loop on the page carries is not covered: the script finds nothing to swap and reloads on selection.
 
+### Result-counts page (v17, §22)
+
+A page, `/gbqf-counts/`, carries six loops over five posts of its own post type `gbqf_item` (registered with the hierarchical taxonomy `gbqf_topic` in `schema.php`), so no other page's row count moves. §22 reads `data-gbqf-counts` on each loop root for FW-10's "Show result counts": a `main` loop whose block owns categories, tags, the custom taxonomy, search, and the color field; a loop with its own post list; a loop that a hook after GBQF's narrows; and loops with an offset, with the setting off, and with no filter block, which must carry nothing. The post table and the reason for each number are in `manifest.php` `counts`. The browser smoke run reads the same page's labels (case K).
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.

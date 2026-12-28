@@ -678,6 +678,93 @@ foreach ( $manifest['applymode']['blocks'] as $am_attrs ) {
 }
 $upsert_page( $manifest['applymode']['page'], wp_slash( implode( "\n\n", $am_blocks ) ) );
 
+// ---------------------------------------------------------------------------
+// v17. The result-counts page: its own terms and posts, then one loop per case.
+// ---------------------------------------------------------------------------
+$cnt     = $manifest['counts'];
+$cnt_ids = array();
+foreach ( $cnt['terms'] as $slug => list( $taxonomy, $name, $parent ) ) {
+	$term = get_term_by( 'slug', $slug, $taxonomy );
+	if ( ! $term ) {
+		$created = wp_insert_term(
+			$name,
+			$taxonomy,
+			array(
+				'slug'   => $slug,
+				'parent' => '' === $parent ? 0 : $cnt_ids[ $parent ],
+			)
+		);
+		if ( is_wp_error( $created ) ) {
+			WP_CLI::error( "counts term {$slug} insert failed: " . $created->get_error_message() );
+		}
+		$cnt_ids[ $slug ] = (int) $created['term_id'];
+	} else {
+		$cnt_ids[ $slug ] = (int) $term->term_id;
+	}
+}
+
+foreach ( $cnt['posts'] as $slug => list( $title, $term_slugs, $color ) ) {
+	$existing = get_page_by_path( $slug, OBJECT, $cnt['post_type'] );
+	$post_id  = wp_insert_post(
+		array(
+			'ID'           => $existing ? $existing->ID : 0,
+			'post_type'    => $cnt['post_type'],
+			'post_title'   => $title,
+			'post_name'    => $slug,
+			'post_status'  => 'publish',
+			'post_content' => 'Fixture post for the result counts.',
+		),
+		true
+	);
+	if ( is_wp_error( $post_id ) ) {
+		WP_CLI::error( "counts post {$slug} insert failed: " . $post_id->get_error_message() );
+	}
+	foreach ( $term_slugs as $term_slug ) {
+		wp_set_object_terms( $post_id, array( $cnt_ids[ $term_slug ] ), $cnt['terms'][ $term_slug ][0] );
+	}
+	update_post_meta( $post_id, 'gbqf_color', $color );
+}
+
+$cnt_parts = array();
+foreach ( $cnt['loops'] as $spec ) {
+	if ( $spec['block'] ) {
+		$taxonomies = array();
+		foreach ( $spec['block'] as $slug => $control ) {
+			$taxonomies[] = array(
+				'slug'        => $slug,
+				'controlType' => $control,
+			);
+		}
+		$block_attrs = array(
+			'targetId'   => $spec['id'],
+			'taxonomies' => $taxonomies,
+			'enableAjax' => ! empty( $spec['ajax'] ),
+		);
+		if ( $spec['counts'] ) {
+			$block_attrs['showCounts'] = true;
+		}
+		if ( ! empty( $spec['color'] ) ) {
+			$block_attrs['enableMetaBoxFilter'] = true;
+			$block_attrs['metaBoxFields']       = array(
+				array(
+					'id'          => 'gbqf_color',
+					'controlType' => 'auto',
+				),
+			);
+		}
+		$cnt_parts[] = '<!-- wp:gbqf/query-filter ' . wp_json_encode( $block_attrs, JSON_HEX_TAG ) . ' /-->';
+	}
+	$cnt_parts[] = $loop_markup(
+		$spec['id'],
+		'',
+		$spec['marker'],
+		null === $spec['posts'] ? array_keys( $cnt['posts'] ) : $spec['posts'],
+		$spec['uid'],
+		array_merge( array( 'post_type' => $cnt['post_type'] ), $spec['query'] )
+	);
+}
+$upsert_page( $cnt['page'], wp_slash( implode( "\n\n", $cnt_parts ) ) );
+
 // The presets page's search row measures the default merge. A site that saved
 // the setting off reads as a widening bug there, so say why up front.
 if ( ! \GBQF\Settings::should_preserve_search() ) {
