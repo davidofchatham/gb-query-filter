@@ -301,9 +301,39 @@ async function caseJ(page) {
 	}
 }
 
+// Case K: result counts show on load and follow an AJAX update, in every control type.
+async function caseK(page) {
+	await page.goto(BASE + '/gbqf-counts/');
+	const form = '[data-gbqf-target-id="gbqf-loop-cnt-main"]';
+	const texts = (slug) => page.$$eval(
+		form + ' [data-gbqf-taxonomy="' + slug + '"] :is(option, .gbqf-filter-option span)',
+		// Other fixtures' terms are listed too, all with no results here.
+		(nodes) => nodes.map((n) => n.textContent.trim()).filter((t) => /^(Any$|Cnt )/.test(t) || !t.endsWith(' (0)')).join());
+	const expect = async (when, category, tag, topic) => {
+		for (const [slug, want] of [['category', category], ['post_tag', tag], ['gbqf_topic', topic]]) {
+			const got = await texts(slug);
+			check('K: ' + slug + ' ' + when, got === want, got);
+		}
+	};
+	const TAGS = 'Any,Cnt Blue (3),Cnt Red (2)';
+
+	await expect('on load', 'Cnt Animals (2),Cnt Dogs (3)', TAGS, 'Any,Cnt North (5),Cnt Town (3)');
+
+	const categories = await page.textContent(form + ' [data-gbqf-taxonomy="category"]');
+	check('K: a term with no results shows (0)', categories.includes('(0)'), categories);
+
+	await mark(page);
+	await page.focus(form + ' select[name$="[tag][]"]');
+	await page.selectOption(form + ' select[name$="[tag][]"]', { label: 'Cnt Blue (3)' });
+	await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', form + ' ' + STATUS, { timeout: 5000 });
+	await expect('after an update', 'Cnt Animals (1),Cnt Dogs (2)', TAGS, 'Any,Cnt North (3),Cnt Town (2)');
+	check('K: focus stays on the select', await page.evaluate(() => document.activeElement.tagName === 'SELECT'));
+	check('K: no navigation', await marked(page));
+}
+
 (async () => {
 	const browser = await chromium.launch();
-	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ];
+	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ, caseK];
 	// `node run.js D J` runs only those cases.
 	const only = process.argv.slice(2).map((letter) => 'case' + letter.toUpperCase());
 	if (only.some((name) => !all.some((c) => c.name === name))) {

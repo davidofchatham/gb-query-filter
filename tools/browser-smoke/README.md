@@ -5,7 +5,7 @@ A local regression net for the AJAX path in `assets/js/gbqf-frontend.js` and the
 ## Setup
 
 - Windows only. It needs the `testbed.test` hosts entry and the mkcert CA, which live on the Windows side; a browser inside WSL has neither.
-- The fixtures must be seeded (`run.sh --seed` in the test env). The cases use the `gbqf-paging` page (AJAX on, 4 posts at 1 per page) and the `gbqf-basics` page (an auto-apply block and an Apply-button block).
+- The fixtures must be seeded (`run.sh --seed` in the test env). The cases use the `gbqf-paging` page (AJAX on, 4 posts at 1 per page), the `gbqf-basics` page (an auto-apply block and an Apply-button block), and the `gbqf-counts` page (result counts).
 - `npm install` in this directory. `playwright` is pinned to 1.63.0 and reuses the shared browser cache at `%LOCALAPPDATA%\ms-playwright`. If the cache lacks the Chromium build 1.63.0 wants, run `npx playwright install chromium` once.
 
 ## Run
@@ -29,6 +29,7 @@ It prints only failures and a total; a case that threw shows the failing line an
 - H: after both blocks filter, one block's Reset clears its own filter and keeps the other's and unrelated params.
 - I: a filter change on page 3 drops the Query's pagination key (FW-5).
 - J: a taxonomy, an ACF field, and a Meta Box field added in the editor sidebar survive save and reload. It logs in as `admin`/`admin`, creates its own draft post, and trashes it even when the case fails.
+- K: result counts show on load and follow an AJAX update in checkboxes, a dropdown, and buttons, with focus left in place.
 
 A console error or an uncaught page error in any case fails the run, except that J ignores React development warnings that do not name this plugin.
 

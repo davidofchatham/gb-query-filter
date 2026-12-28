@@ -1427,7 +1427,7 @@ term_id(){ printf '%s\n' "${CNT_TERMS}" | awk -F, -v slug="${1}" '$2 == slug { p
 counts(){
     printf '%s' "${1}" | TERMS="${CNT_TERMS}" python3 -c '
 import html, json, os, re, sys
-tag = re.search(r"<div\b[^>]*\bid=\"%s\"[^>]*>" % sys.argv[1], sys.stdin.read())
+tag = re.search(r"<div\b[^>]*\sid=\"%s\"[^>]*>" % sys.argv[1], sys.stdin.read())
 if not tag:
     print("no loop")
     sys.exit()
