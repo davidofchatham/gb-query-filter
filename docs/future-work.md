@@ -181,7 +181,7 @@ The fixtures assert PHP-side behavior over HTTP only. A real-browser run covers 
 
 Detail home: `.scratch/browser-smoke/spec.md`
 
-Progress: The harness and the first #4 cases exist in `tools/browser-smoke/` (one announcement per burst, focus rescued to the loop). Still to build: the announcer edge cases, the front-end basics and the editor sidebar. Raised after the 0.6.0 release, which changed all three areas with no automated coverage.
+Progress: The harness and the first #4 cases exist in `tools/browser-smoke/` (one announcement per burst, focus rescued to the loop). The announcer edge cases and the front-end basics (auto-apply, Apply, Reset, pagination reset) are covered too. Still to build: the editor sidebar. Raised after the 0.6.0 release, which changed all three areas with no automated coverage.
 
 Blocked by: —  •  Interacts with: FW-3, FW-12 (its AJAX-on-an-archive corner is a browser check)
 
