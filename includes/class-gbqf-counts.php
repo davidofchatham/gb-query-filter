@@ -17,12 +17,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  * A number is the posts matching the loop's final query args (preset, other
  * plugins' constraints, search, and custom fields included), plus that term,
  * with the term's own taxonomy filter taken out.
+ *
+ * @since Unreleased
+ *
+ * shortcut: uncapped and uncached, one unpaged query per field with a selection
+ * plus one shared; add a cache if a large loop measures slow (FW-10).
  */
 class Counts {
 
 	/**
 	 * Key on a tax_query clause naming the filter field that added it, so
 	 * counting can take that one field's clauses out again. WP_Query ignores it.
+	 *
+	 * @since Unreleased
 	 */
 	const FIELD_KEY = 'gbqf_field';
 
@@ -62,6 +69,8 @@ class Counts {
 	 * Drop one field's clauses from a tax_query, at any depth: another plugin may
 	 * have nested the whole query in a group of its own.
 	 *
+	 * @since Unreleased
+	 *
 	 * @param array  $query    A tax_query or one of its groups.
 	 * @param string $taxonomy The field to drop.
 	 * @return array
@@ -85,7 +94,11 @@ class Counts {
 	/**
 	 * Every post the args match, ignoring paging.
 	 *
-	 * A real WP_Query, so constraints other plugins add through its hooks apply.
+	 * A real WP_Query, so constraints other plugins add through `pre_get_posts`
+	 * and the SQL hooks apply. An ids query skips `posts_results` and
+	 * `the_posts`, so posts removed there are still counted.
+	 *
+	 * @since Unreleased
 	 *
 	 * @param array $args WP_Query args.
 	 * @return int[]
@@ -113,7 +126,10 @@ class Counts {
 	 * How many of the posts each term would return.
 	 *
 	 * Matches the filter clauses: categories and tags match directly assigned
-	 * posts only, every other taxonomy includes child terms.
+	 * posts only, every other taxonomy includes child terms. Keep in step with
+	 * `include_children` in Filters::apply_filters_to_gb_query().
+	 *
+	 * @since Unreleased
 	 *
 	 * @param int[]  $ids      Post ids.
 	 * @param string $taxonomy Taxonomy slug.

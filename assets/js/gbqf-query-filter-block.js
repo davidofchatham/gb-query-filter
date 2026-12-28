@@ -883,7 +883,7 @@
                             label: __( 'Show result counts', 'gb-query-filter' ),
                             checked: !! showCounts,
                             onChange: ( checked ) => setAttributes( { showCounts: checked } ),
-                            help: __( 'Each option shows how many results it would return. Needs a target. The editor preview shows no counts.', 'gb-query-filter' ),
+                            help: __( 'Each option shows how many results match it with your other filters. Needs a target. The editor preview shows no counts.', 'gb-query-filter' ),
                         } )
                     ),
 

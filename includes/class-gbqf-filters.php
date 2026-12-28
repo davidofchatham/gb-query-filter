@@ -112,9 +112,10 @@ class Filters {
 				add_filter( 'generateblocks_query_data', array( $this, 'apply_filters_to_inherited_query' ), $priority, 4 );
 				add_filter( 'render_block_generateblocks/query', array( $this, 'restore_main_query' ), 10, 3 );
 
-				// The status sentence for the live region, and the result counts. Hooked late so the query
-				// data is final: after the inherited-query replacement above and after
-				// other plugins that adjust the data at the default priority.
+				// The status sentence for the live region, and the result
+				// counts. Hooked late so the query data is final: after the
+				// inherited-query replacement above and after other plugins
+				// that adjust the data at the default priority.
 				add_filter( 'generateblocks_query_data', array( $this, 'record_status' ), 100, 4 );
 				add_filter( 'render_block_generateblocks/query', array( $this, 'add_status_attribute' ), 11, 3 );
 			}
@@ -513,8 +514,9 @@ class Filters {
 	 * element.
 	 *
 	 * The script reads the sentence from the fetched page and writes it to the
-	 * filter block's live region, and writes the counts into the filter form. The root is the first tag that is not a style element,
-	 * because GenerateBlocks can put its CSS before the markup.
+	 * filter block's live region, and writes the counts into the filter form.
+	 * The root is the first tag that is not a style element, because
+	 * GenerateBlocks can put its CSS before the markup.
 	 *
 	 * @since 0.7.0
 	 *
