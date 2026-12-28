@@ -123,7 +123,7 @@ Progress: The main path shipped with a fixture archive and sections 14 and 15 of
 
 Open: How to author legacy Query Loop markup (it is a container structure the block editor generates), and whether a nested inheriting block is worth supporting.
 
-Blocked by: —  •  Interacts with: FW-9 (the AJAX corner is a browser check)
+Blocked by: —  •  Interacts with: FW-9 (closed) (the AJAX corner is a browser check)
 
 #### FW-13 — The merged search term inside an inherited Query block on a search page
 
@@ -161,7 +161,7 @@ Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePres
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 
-Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9, FW-10, FW-11
+Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9 (closed), FW-10, FW-11
 
 ### Code health
 
@@ -175,16 +175,6 @@ Progress: Not started. Found in a whole-repo audit on 2026-12-10.
 
 Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers), FW-10 (counts and disabled state touch the same renderers)
 
-#### FW-9 — Browser smoke run for AJAX, front-end JS and the editor
-
-The fixtures assert PHP-side behavior over HTTP only. A real-browser run covers what they cannot see: the AJAX swap, `gbqf-frontend.js`, and the editor sidebar.
-
-Detail home: `.scratch/browser-smoke/spec.md`
-
-Progress: The harness and the first #4 cases exist in `tools/browser-smoke/` (one announcement per burst, focus rescued to the loop). The announcer edge cases and the front-end basics (auto-apply, Apply, Reset, pagination reset) are covered too. Still to build: the editor sidebar. Raised after the 0.6.0 release, which changed all three areas with no automated coverage.
-
-Blocked by: —  •  Interacts with: FW-3, FW-12 (its AJAX-on-an-archive corner is a browser check)
-
 ## Closed / retired
 
 Append-only ledger. Ids are **permanent**: a retired `FW-N` is never reused or reassigned, and this ledger is the only record of the high-water mark.
@@ -194,6 +184,7 @@ Append-only ledger. Ids are **permanent**: a retired `FW-N` is never reused or r
 | FW-4 | Targeting module follow-ups | Three follow-ups to the 0.4.0 targeting module: the deprecated `Filters::register_target()` shim dropped, a repo-wide WPCS pass with a blocking phpcs workflow, and field labels built from the rendered control instead of a predicate that re-derived the render cascade. | `2b06351`, PR #3 (`7583ae2`), `61715a8`; `docs/design-history/targeting-module.md` |
 | FW-5 | Reset the Query page key on filter change | Only the AJAX path failed: it kept `query-{id}-page`, so narrowing a filter from page 3 to a one-page result came back empty. Fixed in JS and in the server-rendered Reset URL, with a paging fixture page. | `68cb68f`; `docs/design-history/ajax-page-reset.md` |
 | FW-6 | Button filter control | A `buttons` control type: a labelled group of native radios with a leading "Any", styled by block-wide class boxes for the options, Apply and Reset. The checked look is pure CSS (`:has(input:checked)`), so the planned active-class box and JS toggle were dropped mid-build. The class picker is deferred to FW-7. | PR #9 (`5a5bd5d`); `docs/design-history/button-filters.md` |
+| FW-9 | Browser smoke run for AJAX, front-end JS and the editor | A local Playwright run (`tools/browser-smoke/`) over the AJAX announcer and focus handling, the front-end basics, and saving from the editor sidebar. Not a release gate and not run in CI. | `f38d82a`, `6488848`; `docs/design-history/browser-smoke.md` |
 
 ## Maintenance
 
