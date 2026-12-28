@@ -236,74 +236,19 @@ class Blocks {
 		if ( $meta_box_enabled && function_exists( 'rwmb_get_registry' ) ) {
 			$registry = rwmb_get_registry( 'meta_box' );
 			if ( $registry && method_exists( $registry, 'all' ) ) {
-				$meta_boxes = $registry->all();
-				if ( is_array( $meta_boxes ) ) {
-					foreach ( $meta_boxes as $box ) {
-						$box_fields = array();
-						if ( is_object( $box ) && ! empty( $box->fields ) && is_array( $box->fields ) ) {
-							$box_fields = $box->fields;
-						} elseif ( is_array( $box ) && ! empty( $box['fields'] ) && is_array( $box['fields'] ) ) {
-							$box_fields = $box['fields'];
-						}
-
-						if ( empty( $box_fields ) ) {
+				foreach ( $registry->all() as $box ) {
+					// Not $box->fields: RW_Meta_Box has __get but no __isset, so empty() is always true.
+					foreach ( $box->meta_box['fields'] ?? array() as $field ) {
+						// Layout-only fields hold no value to filter on.
+						if ( empty( $field['id'] ) || in_array( $field['type'] ?? '', array( 'heading', 'divider', 'custom_html', 'button' ), true ) ) {
 							continue;
 						}
-
-						foreach ( $box_fields as $field ) {
-							if ( empty( $field['id'] ) ) {
-								continue;
-							}
-							$id                     = (string) $field['id'];
-							$name                   = ! empty( $field['name'] ) ? $field['name'] : $id;
-							$type                   = isset( $field['type'] ) ? $field['type'] : '';
-							$mb_fields_for_editor[] = array(
-								'id'   => $id,
-								'name' => $name,
-								'type' => $type,
-							);
-						}
-					}
-				}
-			}
-
-			// Fallback: use field registry directly if meta-box registry returned nothing.
-			if ( empty( $mb_fields_for_editor ) ) {
-				$field_registry = rwmb_get_registry( 'field' );
-				if ( $field_registry && is_object( $field_registry ) ) {
-					$fields = array();
-					if ( method_exists( $field_registry, 'all' ) ) {
-						$fields = $field_registry->all();
-					} elseif ( method_exists( $field_registry, 'get_all' ) ) {
-						$fields = $field_registry->get_all();
-					}
-
-					if ( is_array( $fields ) ) {
-						foreach ( $fields as $field_id => $field ) {
-							$id   = '';
-							$name = '';
-							$type = '';
-
-							if ( is_array( $field ) ) {
-								$id   = $field_id;
-								$name = ! empty( $field['name'] ) ? $field['name'] : $id;
-								$type = isset( $field['type'] ) ? $field['type'] : '';
-							} elseif ( is_object( $field ) ) {
-								$id   = isset( $field->id ) ? $field->id : $field_id;
-								$name = ! empty( $field->name ) ? $field->name : $id;
-								$type = isset( $field->type ) ? $field->type : '';
-							}
-
-							if ( '' === $id ) {
-								continue;
-							}
-
-							$mb_fields_for_editor[] = array(
-								'id'   => $id,
-								'name' => $name,
-								'type' => $type,
-							);
-						}
+						$id                     = (string) $field['id'];
+						$mb_fields_for_editor[] = array(
+							'id'   => $id,
+							'name' => ! empty( $field['name'] ) ? $field['name'] : $id,
+							'type' => $field['type'] ?? '',
+						);
 					}
 				}
 			}

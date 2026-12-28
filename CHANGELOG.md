@@ -4,6 +4,9 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ## [Unreleased]
 
+### Fixed
+- **The editor sidebar's "Add custom field" picker listed no Meta Box fields.** Fields from registered Meta Box groups now appear. Filters already saved on a block were not affected.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added
