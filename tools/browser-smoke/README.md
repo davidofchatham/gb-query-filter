@@ -29,6 +29,6 @@ It prints only failures and a total. Exit code 1 means a failure. Expect a few m
 - I: a filter change on page 3 drops the Query's pagination key (FW-5).
 - J: a taxonomy and an ACF field added in the editor sidebar survive save and reload. It logs in as `admin`/`admin`, creates its own draft post, and trashes it even when the case fails. It uses an ACF field because the picker lists no Meta Box fields on the test site.
 
-A console error or an uncaught page error in any case fails the run, except React's development warnings about other code in the editor.
+A console error or an uncaught page error in any case fails the run, except that J ignores React development warnings that do not name this plugin.
 
 A case that cannot be made stable is dropped, not retried; the reason goes in the spec.

@@ -218,7 +218,7 @@ async function caseI(page) {
 }
 
 // A same-origin REST call with the logged-in cookie, from whatever page is open.
-const rest = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
+const restCall = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
 	const nonce = await (await fetch('/wp-admin/admin-ajax.php?action=rest-nonce')).text();
 	const res = await fetch('/wp-json/wp/v2/' + p, {
 		method: m,
@@ -244,7 +244,7 @@ async function addFromPicker(page, label, term, option) {
 // Case J: what is configured in the editor sidebar survives save and reload.
 async function caseJ(page) {
 	// The editor on this env loads hundreds of scripts and can take well over a minute.
-	page.setDefaultTimeout(180000);
+	page.context().setDefaultTimeout(180000);
 	// The env's page cache can serve the login page without its test cookie, so set it here.
 	await page.context().addCookies([{ name: 'wordpress_test_cookie', value: 'WP%20Cookie%20check', url: BASE }]);
 	// Land on a light screen: the Dashboard's widgets keep the env's PHP workers busy.
@@ -257,7 +257,7 @@ async function caseJ(page) {
 	await page.waitForURL(/profile\.php$/);
 
 	// Created over REST so teardown knows the id from the start, with no auto-draft left over.
-	const { id } = await rest(page, 'POST', 'posts', { title: 'GBQF smoke throwaway', status: 'draft' });
+	const { id } = await restCall(page, 'POST', 'posts', { title: 'GBQF smoke throwaway', status: 'draft' });
 	try {
 		await page.goto(BASE + '/wp-admin/post.php?action=edit&post=' + id);
 		await editorReady(page);
@@ -292,7 +292,10 @@ async function caseJ(page) {
 		await page.getByRole('button', { name: 'Remove Categories filter' }).waitFor({ timeout: 5000 });
 		await page.getByRole('button', { name: 'Remove GBQF Size field filter' }).waitFor({ timeout: 5000 });
 	} finally {
-		const trashed = await rest(page, 'DELETE', 'posts/' + id);
+		// From a fresh tab: the failure may have left this one off the site or hung.
+		const teardown = await page.context().newPage();
+		await teardown.goto(BASE + '/wp-admin/admin-ajax.php?action=rest-nonce');
+		const trashed = await restCall(teardown, 'DELETE', 'posts/' + id);
 		check('J: throwaway post is trashed', trashed.status === 'trash', trashed.status);
 	}
 }
@@ -304,7 +307,7 @@ async function caseJ(page) {
 		const context = await browser.newContext();
 		const page = await context.newPage();
 		page.on('console', (m) => {
-			// The editor logs React development warnings for other plugins' blocks; only ours count.
+			// The editor logs React development warnings for other plugins' blocks; in J, count only those naming this plugin.
 			const foreign = c === caseJ && m.text().startsWith('Warning: ') && !m.text().includes('gb-query-filter');
 			if (m.type() === 'error' && !foreign) {
 				failures.push(c.name + ' console error: ' + m.text() + ' ' + m.location().url);
