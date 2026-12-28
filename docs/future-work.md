@@ -107,7 +107,7 @@ The search field gets an optional submit button of its own, with a text label, a
 
 Detail home: `.scratch/search-button/spec.md`
 
-Progress: Specified 2026-12-28; not built.
+Progress: Built on `main` 2026-12-28, not yet released; the spec is still to be lifted.
 
 Open: Nothing; the design is settled in the spec.
 
