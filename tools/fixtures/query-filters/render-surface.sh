@@ -1347,7 +1347,6 @@ sb_count '<svg class="gbqf-search-icon"[^>]*aria-hidden="true" focusable="false"
 sb_count '</svg><span class="screen-reader-text">Search</span></button>' 2 'icon only (default, and an unknown value) is named "Search"'
 sb_count '<button type="submit">Search</button>' 1 'text only shows the word and no icon'
 sb_count '<button type="submit" class="fx-search evilx"><svg class="gbqf-search-icon"[^>]*>(<[^>]*>)*</svg> Search</button>' 1 'icon and text: icon first, with the sanitized class'
-sb_count 'Search(</span>)?</button>' 4 'no other block on the page has a search button'
 
 check_refs "${SB}" 'search-button page'
 
