@@ -146,7 +146,7 @@ Text inputs and selects get a default border of at least 3:1 on white and a visi
 - Uses native WordPress block APIs and WP_Query modifications.
 - Does not modify GenerateBlocks core.
 - Filters only affect the inner post query of the Query Loop block.
-- Compatible with caching plugins when AJAX is disabled.
+- Works with page caching, provided the cache varies by query string.
 - Pure PHP + vanilla JavaScript (no build process required).
 - Optional integrations: Meta Box and Advanced Custom Fields (ACF).
 - ACF checkbox and multiple select fields are supported.
