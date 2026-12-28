@@ -213,7 +213,8 @@ class Filters {
 	}
 
 	/**
-	 * The ticked values of a multi-value field, sanitized, with empty ones dropped.
+	 * Submitted values (ticked, or a single one cast to an array), sanitized, with
+	 * empty ones dropped.
 	 *
 	 * Only an empty string is dropped: "0" is a real value, and a truthiness test
 	 * such as array_filter() without a callback loses it.
