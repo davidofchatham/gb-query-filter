@@ -302,7 +302,14 @@ async function caseJ(page) {
 
 (async () => {
 	const browser = await chromium.launch();
-	const cases = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ];
+	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ];
+	// `node run.js D J` runs only those cases.
+	const only = process.argv.slice(2).map((letter) => 'case' + letter.toUpperCase());
+	if (only.some((name) => !all.some((c) => c.name === name))) {
+		console.error('No such case in: ' + process.argv.slice(2).join(' '));
+		process.exit(1);
+	}
+	const cases = only.length ? all.filter((c) => only.includes(c.name)) : all;
 	for (const c of cases) {
 		const context = await browser.newContext();
 		const page = await context.newPage();
@@ -317,7 +324,9 @@ async function caseJ(page) {
 		try {
 			await c(page);
 		} catch (e) {
-			failures.push(c.name + ' threw: ' + e.message.split('\n')[0]);
+			// The message carries Playwright's call log; add the line in this file that failed.
+			const at = e.stack.match(/run\.js:\d+/);
+			failures.push(c.name + ' threw' + (at ? ' at ' + at[0] : '') + ': ' + e.message.trim());
 		}
 		await context.close();
 	}

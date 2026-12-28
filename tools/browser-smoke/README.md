@@ -11,10 +11,11 @@ A local regression net for the AJAX path in `assets/js/gbqf-frontend.js` and the
 ## Run
 
 ```
-node run.js
+node run.js        # every case
+node run.js J      # only the named cases
 ```
 
-It prints only failures and a total. Exit code 1 means a failure. Expect a few minutes: the editor case (J) waits on wp-admin, which is slow on the test site.
+It prints only failures and a total; a case that threw shows the failing line and Playwright's call log. Exit code 1 means a failure. Expect a few minutes: the editor case (J) waits on wp-admin, which is slow on the test site.
 
 ## Cases
 
