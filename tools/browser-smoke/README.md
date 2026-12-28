@@ -5,7 +5,7 @@ A local regression net for the AJAX path in `assets/js/gbqf-frontend.js`: Playwr
 ## Setup
 
 - Windows only. It needs the `testbed.test` hosts entry and the mkcert CA, which live on the Windows side; a browser inside WSL has neither.
-- The fixtures must be seeded (`run.sh --seed` in the test env). The cases use the `gbqf-paging` page (AJAX on, 4 posts at 1 per page).
+- The fixtures must be seeded (`run.sh --seed` in the test env). The cases use the `gbqf-paging` page (AJAX on, 4 posts at 1 per page) and the `gbqf-basics` page (an auto-apply block and an Apply-button block).
 - `npm install` in this directory. `playwright` is pinned to 1.63.0 and reuses the shared browser cache at `%LOCALAPPDATA%\ms-playwright`. If the cache lacks the Chromium build 1.63.0 wants, run `npx playwright install chromium` once.
 
 ## Run
@@ -23,5 +23,11 @@ It prints only failures and a total. Exit code 1 means a failure.
 - C: Reset hides while focused, so focus moves to the form. It empties the search and calls `form.requestSubmit()` with focus on Reset; activating Reset itself is a plain navigation, with no plugin focus handling to guard.
 - D: the older request, held until the newer one has landed, changes neither the results nor the URL.
 - E: a response without the loop falls back to a full-page submit.
+- F: auto-apply filters on a select change, without a navigation.
+- G: with an Apply button, a change does nothing until the click.
+- H: Reset after a filter restores the rows and keeps unrelated params.
+- I: a filter change on page 3 drops the Query's pagination key (FW-5).
+
+A console error or an uncaught page error in any case fails the run.
 
 A case that cannot be made stable is dropped, not retried; the reason goes in the spec.

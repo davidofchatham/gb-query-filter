@@ -11,6 +11,12 @@ const SEARCH = 'input[name="gbqf[gbqf-loop-paging][search]"]';
 const STATUS = '.gbqf-status';
 const LOOP = '#gbqf-loop-paging';
 const RESET = '.gbqf-filter-reset';
+const BASICS = BASE + '/gbqf-basics/';
+const AUTO = 'gbqf-loop-basics-auto';
+const APPLY = 'gbqf-loop-basics-apply';
+const COLOR = (loop) => 'select[name="gbqf[' + loop + '][meta][gbqf_color]"]';
+const PAGE_KEY = 'query-gbqfpag0-page';
+const ALL = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
 
 const failures = [];
 const check = (name, ok, detail) => {
@@ -132,12 +138,87 @@ async function caseE(page) {
 	check('E: the full submit shows the results', rows.includes('Bravo'), rows.trim().slice(0, 200));
 }
 
+// The post titles a loop shows, without the fixture's marker and "GBQF " prefixes.
+const rows = (page, loop) => page.$$eval('#' + loop + ' li', (items) => items.map((li) => li.textContent.trim().split('GBQF ').pop()));
+
+function checkRows(name, actual, expected) {
+	check(name, actual.join() === expected.join(), actual);
+}
+
+// Survives an AJAX swap and not a navigation.
+const mark = (page) => page.evaluate(() => { window.__mark = true; });
+const marked = (page) => page.evaluate(() => window.__mark === true);
+
+// Case F: auto-apply filters on change, without a navigation.
+async function caseF(page) {
+	await page.goto(BASICS);
+	await mark(page);
+	await page.selectOption(COLOR(AUTO), 'red');
+	await page.waitForURL(/red/);
+
+	checkRows('F: rows', await rows(page, AUTO), ['Alpha', 'Charlie']);
+	checkRows('F: the other loop is unchanged', await rows(page, APPLY), ALL);
+	const params = [...new URL(page.url()).searchParams];
+	check('F: URL carries only the color', params.join() === 'gbqf[' + AUTO + '][meta][gbqf_color],red', params);
+	check('F: no navigation', await marked(page));
+}
+
+// Case G: with an Apply button, a change waits for the click.
+async function caseG(page) {
+	await page.goto(BASICS);
+	await mark(page);
+	await page.selectOption(COLOR(APPLY), 'blue');
+	await page.waitForTimeout(1000);
+	checkRows('G: rows before Apply', await rows(page, APPLY), ALL);
+	check('G: URL before Apply', new URL(page.url()).search === '', page.url());
+
+	await page.click('button[type="submit"]');
+	await page.waitForURL(/blue/);
+
+	checkRows('G: rows', await rows(page, APPLY), ['Bravo', 'Delta']);
+	checkRows('G: the other loop is unchanged', await rows(page, AUTO), ALL);
+	const params = [...new URL(page.url()).searchParams];
+	check('G: URL carries only the color', params.join() === 'gbqf[' + APPLY + '][meta][gbqf_color],blue', params);
+	check('G: no navigation', await marked(page));
+}
+
+// Case H: Reset after an AJAX filter restores the rows and keeps unrelated params.
+async function caseH(page) {
+	await page.goto(BASICS + '?keep=1');
+	await page.selectOption(COLOR(AUTO), 'red');
+	await page.waitForURL(/red/);
+	// Reset sits in the first block with a filter set, which is this one.
+	await page.click(RESET + ':visible');
+	await page.waitForURL((url) => url.search === '?keep=1', { timeout: 5000 });
+	await page.waitForLoadState();
+
+	checkRows('H: rows', await rows(page, AUTO), ALL);
+	check('H: select is cleared', await page.inputValue(COLOR(AUTO)) === '');
+}
+
+// Case I: a filter change on page 3 drops the Query's page key (FW-5).
+async function caseI(page) {
+	await page.goto(PAGE + '?' + PAGE_KEY + '=3');
+	checkRows('I: rows on page 3', await rows(page, 'gbqf-loop-paging'), ['Charlie']);
+	await submit(page, 'Bravo');
+	await page.waitForURL(/Bravo/);
+
+	checkRows('I: rows', await rows(page, 'gbqf-loop-paging'), ['Bravo']);
+	check('I: URL drops the page key', !new URL(page.url()).searchParams.has(PAGE_KEY), page.url());
+}
+
 (async () => {
 	const browser = await chromium.launch();
-	const cases = [caseA, caseB, caseC, caseD, caseE];
+	const cases = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI];
 	for (const c of cases) {
 		const context = await browser.newContext();
 		const page = await context.newPage();
+		page.on('console', (m) => {
+			if (m.type() === 'error') {
+				failures.push(c.name + ' console error: ' + m.text() + ' ' + m.location().url);
+			}
+		});
+		page.on('pageerror', (e) => failures.push(c.name + ' page error: ' + e.message));
 		try {
 			await c(page);
 		} catch (e) {

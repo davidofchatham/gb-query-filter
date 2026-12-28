@@ -88,8 +88,10 @@ return array(
 	 * choice whose value is `0`, both on the `acfmulti` page, for issue #16.
 	 *
 	 * v13 adds the mixed-case target id page (`casetarget`, below), for issue #13.
+	 *
+	 * v14 adds the browser smoke run's basics page (`basics`, below).
 	 */
-	'version'       => 13,
+	'version'       => 14,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -822,6 +824,33 @@ return array(
 		'filter_block' => array(
 			'target_id' => 'gbqf-loop-paging',
 			'ajax'      => true,
+		),
+	),
+
+	/*
+	 * v14. The basics page, for the browser smoke run (tools/browser-smoke): two
+	 * AJAX filter blocks, each with a `gbqf_color` select and its own loop of the
+	 * four posts. `auto` applies on change; `apply` has the Apply button. Only the
+	 * browser reads it.
+	 */
+	'basics'        => array(
+		'page'  => array(
+			'slug'  => 'gbqf-basics',
+			'title' => 'GBQF basics',
+		),
+		'loops' => array(
+			'auto'  => array(
+				'id'     => 'gbqf-loop-basics-auto',
+				'uid'    => 'gbqfbau0',
+				'marker' => 'GBQFX-BASICS-AUTO',
+				'apply'  => false,
+			),
+			'apply' => array(
+				'id'     => 'gbqf-loop-basics-apply',
+				'uid'    => 'gbqfbap0',
+				'marker' => 'GBQFX-BASICS-APPLY',
+				'apply'  => true,
+			),
 		),
 	),
 );

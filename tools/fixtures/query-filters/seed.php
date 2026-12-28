@@ -638,6 +638,28 @@ $upsert_page(
 	wp_slash( '<!-- wp:gbqf/query-filter ' . wp_json_encode( $manifest['casetarget']['block'], JSON_HEX_TAG ) . ' /-->' )
 );
 
+// ---------------------------------------------------------------------------
+// v14. The basics page: an auto-apply block and an Apply-button block, both AJAX.
+// ---------------------------------------------------------------------------
+$basics_markup = array();
+foreach ( $manifest['basics']['loops'] as $loop ) {
+	$basics_block    = array(
+		'targetId'            => $loop['id'],
+		'enableSearch'        => false,
+		'enableApplyButton'   => $loop['apply'],
+		'enableMetaBoxFilter' => true,
+		'metaBoxFields'       => array(
+			array(
+				'id'          => 'gbqf_color',
+				'controlType' => 'auto',
+			),
+		),
+	);
+	$basics_markup[] = '<!-- wp:gbqf/query-filter ' . wp_json_encode( $basics_block, JSON_HEX_TAG ) . ' /-->';
+	$basics_markup[] = $loop_markup( $loop['id'], '', $loop['marker'], $post_slugs, $loop['uid'] );
+}
+$upsert_page( $manifest['basics']['page'], wp_slash( implode( "\n\n", $basics_markup ) ) );
+
 // The presets page's search row measures the default merge. A site that saved
 // the setting off reads as a widening bug there, so say why up front.
 if ( ! \GBQF\Settings::should_preserve_search() ) {

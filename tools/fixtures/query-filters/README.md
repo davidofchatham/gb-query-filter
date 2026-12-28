@@ -138,6 +138,8 @@ Sections 1 and 3 pass — scoped targeting works by id, and forged params for an
 
 ## Running it
 
+The `/gbqf-basics/` page (v14) is read only by the browser smoke run (`tools/browser-smoke/`): two AJAX filter blocks with a `gbqf_color` select, one auto-applying and one with the Apply button, each with its own loop.
+
 `run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. Its header gives the form to call it with from Windows Git Bash. The stages by hand, for a full log:
 
 ```bash
