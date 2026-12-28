@@ -1350,6 +1350,39 @@ sb_count '<button type="submit" class="fx-search evilx"><svg class="gbqf-search-
 
 check_refs "${SB}" 'search-button page'
 
+# ---------------------------------------------------------------------------
+# 20. Apply on selection only where AJAX can run (issue #18, blueprint v16).
+#
+# Without AJAX, submitting on selection reloads the page on every change (WCAG
+# 3.2.2), so a block with AJAX off, or with no target for AJAX to swap, renders
+# the Apply button instead, whatever its saved setting.
+# ---------------------------------------------------------------------------
+AM_PAGE='gbqf-applymode'
+AM=$(fetch '' "${AM_PAGE}")
+
+echo ""
+echo "20. apply mode (page: /${AM_PAGE}/)"
+
+# am_count <ERE> <n> <label>
+am_count(){
+    local got; got=$(count_re "${AM}" "${1}")
+    if [ "${got}" = "${2}" ]; then
+        ok "apply mode: ${3} (${got})"
+    else
+        bad "apply mode: ${3} - expected ${2}, got ${got}"
+    fi
+}
+
+am_count '<div class="gbqf-query-filter-block"' 4 'precondition: four filter blocks rendered'
+am_count 'data-gbqf-target-id="gbqf-am-off"[^>]*data-gbqf-auto-apply="0"' 1 'AJAX off does not apply on selection'
+am_count '<button type="submit" class="fx-am-off">Apply</button>' 1 'AJAX off renders Apply'
+am_count '<div class="gbqf-query-filter-block" data-gbqf-auto-apply="0"' 1 'no target ID does not apply on selection'
+am_count '<button type="submit" class="fx-am-nolink">Apply</button>' 1 'no target ID renders Apply'
+am_count 'data-gbqf-target-id="gbqf-am-ajax"[^>]*data-gbqf-auto-apply="1"' 1 'AJAX with a target still applies on selection'
+am_count 'fx-am-ajax' 0 'AJAX with a target renders no Apply'
+am_count 'data-gbqf-target-id="gbqf-am-apply"[^>]*data-gbqf-auto-apply="0"' 1 'a saved Apply button still waits for the click'
+am_count '<button type="submit" class="fx-am-apply">Apply</button>' 1 'a saved Apply button renders once'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

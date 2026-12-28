@@ -669,6 +669,15 @@ foreach ( $manifest['searchbutton']['blocks'] as $sb_attrs ) {
 }
 $upsert_page( $manifest['searchbutton']['page'], wp_slash( implode( "\n\n", $sb_blocks ) ) );
 
+// ---------------------------------------------------------------------------
+// v16. The apply-mode page: one filter block per AJAX, target and Apply mix.
+// ---------------------------------------------------------------------------
+$am_blocks = array();
+foreach ( $manifest['applymode']['blocks'] as $am_attrs ) {
+	$am_blocks[] = '<!-- wp:gbqf/query-filter ' . wp_json_encode( $am_attrs, JSON_HEX_TAG ) . ' /-->';
+}
+$upsert_page( $manifest['applymode']['page'], wp_slash( implode( "\n\n", $am_blocks ) ) );
+
 // The presets page's search row measures the default merge. A site that saved
 // the setting off reads as a widening bug there, so say why up front.
 if ( ! \GBQF\Settings::should_preserve_search() ) {

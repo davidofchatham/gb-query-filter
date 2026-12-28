@@ -516,6 +516,13 @@ $sb_page && 'publish' === $sb_page->post_status
 	? $ok( "page {$manifest['searchbutton']['page']['slug']} carries every filter block" )
 	: $bad( "page {$manifest['searchbutton']['page']['slug']} is missing or lacks a filter block" );
 
+// --- v16: apply-mode page -------------------------------------------------------
+$am_page = get_page_by_path( $manifest['applymode']['page']['slug'] );
+$am_page && 'publish' === $am_page->post_status
+	&& count( $manifest['applymode']['blocks'] ) === substr_count( $am_page->post_content, 'wp:gbqf/query-filter ' )
+	? $ok( "page {$manifest['applymode']['page']['slug']} carries every filter block" )
+	: $bad( "page {$manifest['applymode']['page']['slug']} is missing or lacks a filter block" );
+
 // --- environment ------------------------------------------------------------
 class_exists( '\GBQF\Filters' )
 	? $ok( 'gb-query-filter loaded' )

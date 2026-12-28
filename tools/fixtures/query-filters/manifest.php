@@ -92,8 +92,10 @@ return array(
 	 * v14 adds the browser smoke run's basics page (`basics`, below).
 	 *
 	 * v15 adds the search-button page (`searchbutton`, below).
+	 *
+	 * v16 adds the apply-mode page (`applymode`, below), for issue #18.
 	 */
-	'version'       => 15,
+	'version'       => 16,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -574,6 +576,47 @@ return array(
 				'enableSearch'    => true,
 				'enableAjax'      => false,
 				'hideSearchLabel' => true,
+			),
+		),
+	),
+
+	/*
+	 * v16. The apply-mode page: four search blocks, no loop (issue #18). A block
+	 * applies on selection only when AJAX can run, which needs AJAX on AND a
+	 * target ID; otherwise it renders the Apply button. Each block's `applyClass`
+	 * is its marker, printed only on its own Apply button.
+	 *
+	 *   block         AJAX  target  Apply saved  auto-apply  Apply button
+	 *   fx-am-off     off   yes     no           0           yes
+	 *   fx-am-nolink  on    no      no           0           yes
+	 *   fx-am-ajax    on    yes     no           1           no
+	 *   fx-am-apply   on    yes     yes          0           yes
+	 *
+	 * Ignoring AJAX gives `off` no button; ignoring the target gives `nolink` none.
+	 */
+	'applymode'     => array(
+		'page'   => array(
+			'slug'  => 'gbqf-applymode',
+			'title' => 'GBQF apply mode',
+		),
+		'blocks' => array(
+			array(
+				'targetId'   => 'gbqf-am-off',
+				'enableAjax' => false,
+				'applyClass' => 'fx-am-off',
+			),
+			array(
+				'targetId'   => '',
+				'applyClass' => 'fx-am-nolink',
+			),
+			array(
+				'targetId'   => 'gbqf-am-ajax',
+				'applyClass' => 'fx-am-ajax',
+			),
+			array(
+				'targetId'          => 'gbqf-am-apply',
+				'enableApplyButton' => true,
+				'applyClass'        => 'fx-am-apply',
 			),
 		),
 	),

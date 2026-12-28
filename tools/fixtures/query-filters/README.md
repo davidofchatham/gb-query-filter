@@ -115,6 +115,10 @@ The `/gbqf-basics/` page (v14) is read only by the browser smoke run (`tools/bro
 
 The `/gbqf-searchbutton/` page (v15) carries six search blocks and no loop, one per button shape plus the two that must have none (toggle unset, search off). §19 counts each shape across the page. The expected counts are in `manifest.php` `searchbutton`.
 
+### Apply-mode page (v16)
+
+The `/gbqf-applymode/` page (v16) carries four search blocks and no loop, for issue #18: AJAX off, no target ID, AJAX with a target, and AJAX with a target and the Apply button saved on. §20 reads each block's `data-gbqf-auto-apply` and its Apply button; the expected values are tabled in `manifest.php` `applymode`. The two failing cases of the old rule are the first two blocks, which applied on selection and so reloaded the page. A target ID that no loop on the page carries is not covered: the script finds nothing to swap and reloads on selection.
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.
