@@ -243,10 +243,8 @@ async function addFromPicker(page, label, term, option) {
 
 // Case J: what is configured in the editor sidebar survives save and reload.
 async function caseJ(page) {
-	// The editor on this env loads hundreds of scripts and can take well over a minute.
+	// The editor on this env loads hundreds of scripts, and has taken well over a minute.
 	page.context().setDefaultTimeout(180000);
-	// The env's page cache can serve the login page without its test cookie, so set it here.
-	await page.context().addCookies([{ name: 'wordpress_test_cookie', value: 'WP%20Cookie%20check', url: BASE }]);
 	// Land on a light screen: the Dashboard's widgets keep the env's PHP workers busy.
 	await page.goto(BASE + '/wp-login.php?redirect_to=' + encodeURIComponent(BASE + '/wp-admin/profile.php'));
 	// The login page moves focus here shortly after load; filling before that can lose the password.
@@ -272,6 +270,7 @@ async function caseJ(page) {
 		await addFromPicker(page, 'Add taxonomy', 'categor', /^Categories/);
 		await page.getByRole('button', { name: 'Custom Fields', exact: true }).click();
 		await addFromPicker(page, 'Add custom field', 'gbqf_size', /gbqf_size/);
+		await addFromPicker(page, 'Add custom field', 'gbqf_color', /gbqf_color/);
 
 		await page.getByRole('button', { name: 'Save draft' }).click();
 		await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/editor').isEditedPostDirty());
@@ -282,7 +281,8 @@ async function caseJ(page) {
 		const saved = await filterAttributes(page);
 		check('J: the block is saved', !!saved);
 		check('J: taxonomy persisted', JSON.stringify(saved?.taxonomies) === '[{"slug":"category","controlType":"checkboxes"}]', saved?.taxonomies);
-		check('J: custom field persisted', saved?.enableAcfFilter === true && JSON.stringify(saved?.acfFields) === '[{"id":"gbqf_size","controlType":"auto"}]', saved?.acfFields);
+		check('J: ACF field persisted', saved?.enableAcfFilter === true && JSON.stringify(saved?.acfFields) === '[{"id":"gbqf_size","controlType":"auto"}]', saved?.acfFields);
+		check('J: Meta Box field persisted', saved?.enableMetaBoxFilter === true && JSON.stringify(saved?.metaBoxFields) === '[{"id":"gbqf_color","controlType":"auto"}]', saved?.metaBoxFields);
 
 		await page.evaluate(() => {
 			const block = wp.data.select('core/block-editor').getBlocks().find((b) => b.name === 'gbqf/query-filter');
@@ -291,6 +291,7 @@ async function caseJ(page) {
 		});
 		await page.getByRole('button', { name: 'Remove Categories filter' }).waitFor({ timeout: 5000 });
 		await page.getByRole('button', { name: 'Remove GBQF Size field filter' }).waitFor({ timeout: 5000 });
+		await page.getByRole('button', { name: 'Remove GBQF Color field filter' }).waitFor({ timeout: 5000 });
 	} finally {
 		// From a fresh tab: the failure may have left this one off the site or hung.
 		const teardown = await page.context().newPage();

@@ -15,7 +15,7 @@ node run.js        # every case
 node run.js J      # only the named cases
 ```
 
-It prints only failures and a total; a case that threw shows the failing line and Playwright's call log. Exit code 1 means a failure. Expect a few minutes: the editor case (J) waits on wp-admin, which is slow on the test site.
+It prints only failures and a total; a case that threw shows the failing line and Playwright's call log. Exit code 1 means a failure.
 
 ## Cases
 
@@ -28,7 +28,7 @@ It prints only failures and a total; a case that threw shows the failing line an
 - G: with an Apply button, a change does nothing until the click.
 - H: after both blocks filter, one block's Reset clears its own filter and keeps the other's and unrelated params.
 - I: a filter change on page 3 drops the Query's pagination key (FW-5).
-- J: a taxonomy and an ACF field added in the editor sidebar survive save and reload. It logs in as `admin`/`admin`, creates its own draft post, and trashes it even when the case fails. It uses an ACF field because the picker lists no Meta Box fields on the test site.
+- J: a taxonomy, an ACF field, and a Meta Box field added in the editor sidebar survive save and reload. It logs in as `admin`/`admin`, creates its own draft post, and trashes it even when the case fails.
 
 A console error or an uncaught page error in any case fails the run, except that J ignores React development warnings that do not name this plugin.
 
