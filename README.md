@@ -1,14 +1,8 @@
 # GB Query Filter
 
-GB Query Filter is a lightweight WordPress plugin that adds customizable
-front-end filters to the GenerateBlocks Query Loop block. It enables
-live filtering based on taxonomies, custom fields, sort order, and
-search terms while maintaining full compatibility with GenerateBlocks
-2.0+.
+GB Query Filter is a lightweight WordPress plugin that adds customizable front-end filters to the GenerateBlocks Query Loop block. It enables live filtering based on taxonomies, custom fields, sort order, and search terms while maintaining full compatibility with GenerateBlocks 2.0+.
 
-The plugin integrates with a custom block that links directly to the
-Query Loop, supports optional AJAX filtering, and syncs all filter
-states to the URL for shareable filter results.
+The plugin integrates with a custom block that links directly to the Query Loop, supports optional AJAX filtering, and syncs all filter states to the URL for shareable filter results.
 
 ## Features
 
@@ -35,8 +29,7 @@ Additional filter features:
 
 ### Block-Based Integration
 
-The plugin registers a custom block that connects to GenerateBlocks'
-Query Loop. Users can configure:
+The plugin registers a custom block that connects to GenerateBlocks' Query Loop. Users can configure:
 - Post types
 - Taxonomy filters (categories, tags, custom taxonomies)
 - Meta Box field filters
@@ -49,9 +42,7 @@ Query Loop. Users can configure:
 
 ### URL Parameter Sync
 
-Filter states are synced to the URL using the GB Query Filter naming
-pattern (shown here in the flat format used when no target ID is set; see
-[URL Structure](#url-structure) for the scoped format):
+Filter states are synced to the URL using the GB Query Filter naming pattern (shown here in the flat format used when no target ID is set; see [URL Structure](#url-structure) for the scoped format):
 
     ?gbqf_search=steel+railings
     ?gbqf_cat[]=1&gbqf_cat[]=2
@@ -61,8 +52,7 @@ pattern (shown here in the flat format used when no target ID is set; see
     ?gbqf_meta[project_status]=active
     ?gbqf_meta[colors][]=red&gbqf_meta[colors][]=blue
 
-On page load, the plugin restores all filter states from the URL, making
-filters shareable and bookmarkable.
+On page load, the plugin restores all filter states from the URL, making filters shareable and bookmarkable.
 
 ### Optional AJAX Support
 
@@ -74,40 +64,30 @@ Two filtering modes are available:
 
 ### From GitHub
 
-1.  Download `gb-query-filter-<version>.zip` from the
-    [latest release](https://github.com/davidofchatham/gb-query-filter/releases/latest).
-    This is a clean build; the repository ZIP contains development files
-    and an extra nested directory, so prefer the release asset.
-2.  Upload it to WordPress under Plugins → Add New → Upload Plugin.
-3.  Activate the plugin.
-4.  Add the GB Query Filter block to any page containing a
-    GenerateBlocks Query Loop.
+1. Download `gb-query-filter-<version>.zip` from the [latest release](https://github.com/davidofchatham/gb-query-filter/releases/latest). This is a clean build; the repository ZIP contains development files and an extra nested directory, so prefer the release asset.
+2. Upload it to WordPress under Plugins → Add New → Upload Plugin.
+3. Activate the plugin.
+4. Add the GB Query Filter block to any page containing a GenerateBlocks Query Loop.
 
 ### Upgrading from 0.2.x
 
-Version 0.3.0 renamed the main plugin file from `gb-query-filters.php` to
-`gb-query-filter.php`. WordPress identifies a plugin by that path, so an
-existing install **deactivates itself** on upgrade and must be reactivated
-once. No settings are lost. If you sync files rather than reinstalling,
-delete the stale `gb-query-filters.php` from the plugin directory first —
-otherwise both files register the plugin and activating both is a fatal
-error.
+Version 0.3.0 renamed the main plugin file from `gb-query-filters.php` to `gb-query-filter.php`. WordPress identifies a plugin by that path, so an existing install **deactivates itself** on upgrade and must be reactivated once. No settings are lost. If you sync files rather than reinstalling, delete the stale `gb-query-filters.php` from the plugin directory first — otherwise both files register the plugin and activating both is a fatal error.
 
 ## Usage
 
 1.  Create or edit a page with a GenerateBlocks Query Loop block.
 2.  Add the GB Query Filter block above the Query Loop.
 3.  Configure the filter settings:
-    -   Link filter to Query Loop (set target ID)
-    -   Enable search field (the label is visible by default; switch on **Hide search label** to show "Search" as placeholder text instead)
-    -   Show a Search button beside the input (icon, text, or both)
-    -   Choose taxonomies (categories, tags, custom)
-    -   Add Meta Box fields (if Meta Box plugin is active)
-    -   Add ACF fields (if ACF plugin is active)
-    -   Select control types (auto, select, radio, checkboxes, buttons, text)
-    -   Style buttons and the Search, Apply, and Reset controls with your own CSS classes (Button Styles panel)
-    -   Enable or disable AJAX filtering
-    -   With AJAX filtering on and a target ID set, choose whether filters apply on selection or when Apply is clicked (otherwise the Apply button always shows)
+    - Link filter to Query Loop (set target ID)
+    - Enable search field (the label is visible by default; switch on **Hide search label** to show "Search" as placeholder text instead)
+    - Show a Search button beside the input (icon, text, or both)
+    - Choose taxonomies (categories, tags, custom)
+    - Add Meta Box fields (if Meta Box plugin is active)
+    - Add ACF fields (if ACF plugin is active)
+    - Select control types (auto, select, radio, checkboxes, buttons, text)
+    - Style buttons and the Search, Apply, and Reset controls with your own CSS classes (Button Styles panel)
+    - Enable or disable AJAX filtering
+    - With AJAX filtering on and a target ID set, choose whether filters apply on selection or when Apply is clicked (otherwise the Apply button always shows)
 4.  Publish or update the page.
 
 A Query block set to inherit the template's query (an archive, for example) works the same way: the filters narrow what the archive already shows.
@@ -142,10 +122,7 @@ Examples of URL parameters generated by the plugin:
     ?gbqf_meta[project_status]=active
     ?gbqf_meta[colors][]=red&gbqf_meta[colors][]=blue
 
-The examples above use the flat parameter format, applied when the filter
-block has no target ID set. When a target ID is set—required to isolate
-multiple filters on the same page—the parameters are nested under that
-target:
+The examples above use the flat parameter format, applied when the filter block has no target ID set. When a target ID is set—required to isolate multiple filters on the same page—the parameters are nested under that target:
 
     ?gbqf[my-projects][search]=modern+stairs
     ?gbqf[my-projects][cat][]=1&gbqf[my-projects][cat][]=2
@@ -166,30 +143,21 @@ Text inputs and selects get a default border of at least 3:1 on white and a visi
 
 ## Developer Notes
 
--   Uses native WordPress block APIs and WP_Query modifications.
--   Does not modify GenerateBlocks core.
--   Filters only affect the inner post query of the Query Loop block.
--   Compatible with caching plugins when AJAX is disabled.
--   Pure PHP + vanilla JavaScript (no build process required).
--   Optional integrations: Meta Box and Advanced Custom Fields (ACF).
--   ACF checkbox fields use serialized array matching for multi-select support.
--   Designed for extensibility and future integrations.
--   Not affiliated with GeneratePress, GenerateBlocks, GenerateOne, Meta Box, or Advanced Custom Fields
--   Use at your own risk
-
-## Roadmap
-
--   Additional filter UI layouts
--   Range sliders for numbers, price, or dates
--   Saved filter presets
--   Partial/fuzzy matching for custom field text inputs (currently requires an exact value match)
+- Uses native WordPress block APIs and WP_Query modifications.
+- Does not modify GenerateBlocks core.
+- Filters only affect the inner post query of the Query Loop block.
+- Compatible with caching plugins when AJAX is disabled.
+- Pure PHP + vanilla JavaScript (no build process required).
+- Optional integrations: Meta Box and Advanced Custom Fields (ACF).
+- ACF checkbox fields use serialized array matching for multi-select support.
+- Designed for extensibility and future integrations.
+- Not affiliated with GeneratePress, GenerateBlocks, GenerateOne, Meta Box, or Advanced Custom Fields
+- Use at your own risk
 
 ## Contributing
 
-Pull requests and issues are welcome. Contributions should follow
-WordPress coding standards and Git-based workflows.
+Pull requests and issues are welcome. Contributions should follow WordPress coding standards and Git-based workflows.
 
 ## License
 
-Licensed under the GPL-2.0-or-later license. You are free to modify,
-extend, and distribute the plugin.
+Licensed under the GPL-2.0-or-later license. You are free to modify, extend, and distribute the plugin.
