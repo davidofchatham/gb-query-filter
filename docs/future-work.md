@@ -63,7 +63,7 @@ Detail home: `.scratch/filtered-query-wrapper/spec.md` and its tickets under `.s
 
 Progress: Specified in a grilling session on 2026-10-14; the tickets are framed and none is started.
 
-Blocked by: —  •  Interacts with: FW-2 (that gap is why v1 allows one filter block per container), FW-3 (the AJAX live region must sit outside the region the wrapper swaps), FW-5 (closed) (starter templates rely on the page-key fix), FW-10 (a wrapper that re-renders the form on swap eases count refresh)
+Blocked by: —  •  Interacts with: FW-2 (that gap is why v1 allows one filter block per container), FW-3 (the AJAX live region must sit outside the region the wrapper swaps), FW-5 (closed) (starter templates rely on the page-key fix), FW-10 (a wrapped loop is claimed by a new path, which must carry the count settings too)
 
 #### FW-2 — Two filter blocks on one loop interfere
 
@@ -89,17 +89,17 @@ Open: Whether GenerateBlocks exposes its global-style class list to the editor i
 
 Blocked by: —  •  Interacts with: FW-6, FW-11 (closed) (a picker would serve the Search button's classes too)
 
-#### FW-10 — Facet counts and disabled zero-result options
+#### FW-10 — Facet counts and unavailable options for taxonomy filters
 
-Filter options can show how many posts they would return, and an option that would return nothing under the other active filters is disabled, at least visually. Counts are conditional on the target query and the other fields, unlike today's site-wide `hide_empty` term list.
+Taxonomy filter options can show how many posts they would return, and an option that would return nothing is hidden, disabled, or removed, depending on why it is empty and on the control type. Counts are conditional on the target query and the other fields, unlike today's site-wide `hide_empty` term list.
 
-Detail home: `.scratch/facet-counts/idea.md`
+Detail home: `.scratch/facet-counts/spec.md`
 
-Progress: Idea sketch only, written 2026-12-18; not specified.
+Progress: Specified in a grilling session on 2026-12-28, which settled v1 as taxonomies only. Not started.
 
-Open: Disable versus hide, visual-only versus `aria-disabled`, opt-in attributes, OR-group count semantics, and whether v1 covers taxonomies only (custom fields have no term-count table).
+Open: The query cost, to be measured on about 5,000 posts before release; the spec sets the threshold for adding a cache.
 
-Blocked by: decision:disable versus hide, and taxonomies-only scope for v1  •  Interacts with: FW-1 (a wrapper that re-renders the form on swap makes count refresh easier), FW-2 (counts need one unambiguous target per block), FW-3 (zero-count state and count announcements fall under the accessibility gate), FW-8 (both touch the control renderers), FW-15 (counts must match the way values are compared)
+Blocked by: —  •  Interacts with: FW-1 (a wrapped loop's claim must carry the count settings), FW-2 (two blocks on one loop get no special handling here), FW-3 (disabled options and the refresh announcement fall under the accessibility gate), FW-8 (both touch the control renderers), FW-14 (both touch the control renderers), FW-15 (its matching decides which posts are counted), FW-16 (the custom field half)
 
 #### FW-12 — Untested corners of the inherited-query path
 
@@ -135,7 +135,7 @@ Progress: Not started. Split out of #16 on 2026-12-19; the query side shipped th
 
 Open: Which Meta Box field types map to it (`checkbox_list`, `select` with `multiple`), and the editor control list, renderer, and docs each need the new type.
 
-Blocked by: —  •  Interacts with: FW-10 (both touch the control renderers)
+Blocked by: —  •  Interacts with: FW-10 (both touch the control renderers), FW-16 (a new control type would need counts too)
 
 #### FW-15 — Partial matching for custom field text inputs
 
@@ -147,7 +147,19 @@ Progress: Not started. Moved from the README's Roadmap section on 2026-12-28.
 
 Open: Partial only or fuzzy too, and whether it is a per-field setting.
 
-Blocked by: —  •  Interacts with: FW-10 (option counts must match the way values are compared)
+Blocked by: —  •  Interacts with: FW-10 (its matching decides which posts are counted), FW-16 (option counts must match the way values are compared)
+
+#### FW-16 — Facet counts for custom field options
+
+Extend FW-10's counts and unavailable options to Meta Box and ACF fields with a fixed list of choices. There is no term-count table for them, and ACF can store a list serialized in one row, so counting needs its own method.
+
+Detail home: the scope section of `.scratch/facet-counts/spec.md`, and the query mechanics in `docs/integrations.md`
+
+Progress: Not started. Split out of FW-10 on 2026-12-28.
+
+Open: How to count serialized values without one query per choice, and whether the cost is acceptable.
+
+Blocked by: row:FW-10  •  Interacts with: FW-10, FW-14 (a new control type would need counts too), FW-15 (counts must match the way values are compared)
 
 ### Accessibility
 
