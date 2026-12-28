@@ -1,6 +1,7 @@
 'use strict';
 
-// Browser smoke run: a regression net for the AJAX path in assets/js/gbqf-frontend.js.
+// Browser smoke run: a regression net for the AJAX path in assets/js/gbqf-frontend.js
+// and the block's editor sidebar.
 // Prints only failures and a total; exits 1 on any failure. See README.md.
 
 const { chromium } = require('playwright');
@@ -216,14 +217,96 @@ async function caseI(page) {
 	check('I: no navigation', await marked(page));
 }
 
+// A same-origin REST call with the logged-in cookie, from whatever page is open.
+const rest = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
+	const nonce = await (await fetch('/wp-admin/admin-ajax.php?action=rest-nonce')).text();
+	const res = await fetch('/wp-json/wp/v2/' + p, {
+		method: m,
+		headers: { 'X-WP-Nonce': nonce, 'Content-Type': 'application/json' },
+		body: b && JSON.stringify(b),
+	});
+	if (!res.ok) {
+		throw new Error(m + ' ' + p + ' answered ' + res.status);
+	}
+	return res.json();
+}, [method, path, body]);
+
+const editorReady = (page) => page.waitForFunction(() => window.wp?.data?.select('core/editor')?.getCurrentPostId() && window.wp.blocks.getBlockType('gbqf/query-filter'));
+
+const filterAttributes = (page) => page.evaluate(() => wp.data.select('core/block-editor').getBlocks().find((b) => b.name === 'gbqf/query-filter')?.attributes);
+
+async function addFromPicker(page, label, term, option) {
+	await page.getByRole('combobox', { name: label }).fill(term);
+	await page.getByRole('option', { name: option }).click();
+	await page.getByRole('button', { name: label }).click();
+}
+
+// Case J: what is configured in the editor sidebar survives save and reload.
+async function caseJ(page) {
+	// The editor on this env loads hundreds of scripts and can take well over a minute.
+	page.setDefaultTimeout(180000);
+	// The env's page cache can serve the login page without its test cookie, so set it here.
+	await page.context().addCookies([{ name: 'wordpress_test_cookie', value: 'WP%20Cookie%20check', url: BASE }]);
+	// Land on a light screen: the Dashboard's widgets keep the env's PHP workers busy.
+	await page.goto(BASE + '/wp-login.php?redirect_to=' + encodeURIComponent(BASE + '/wp-admin/profile.php'));
+	// The login page moves focus here shortly after load; filling before that can lose the password.
+	await page.waitForFunction(() => document.activeElement.id === 'user_login');
+	await page.fill('#user_login', 'admin');
+	await page.fill('#user_pass', 'admin');
+	await page.click('#wp-submit');
+	await page.waitForURL(/profile\.php$/);
+
+	// Created over REST so teardown knows the id from the start, with no auto-draft left over.
+	const { id } = await rest(page, 'POST', 'posts', { title: 'GBQF smoke throwaway', status: 'draft' });
+	try {
+		await page.goto(BASE + '/wp-admin/post.php?action=edit&post=' + id);
+		await editorReady(page);
+		await page.evaluate(() => wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false));
+
+		await page.getByRole('button', { name: /^(Block Inserter|Toggle block inserter)$/ }).click();
+		await page.getByRole('searchbox', { name: /Search/ }).fill('GB Query Filter');
+		await page.getByRole('option', { name: 'GB Query Filter' }).click();
+		await page.evaluate(() => wp.data.dispatch('core/edit-post').openGeneralSidebar('edit-post/block'));
+
+		await page.getByRole('button', { name: 'Taxonomies', exact: true }).click();
+		await addFromPicker(page, 'Add taxonomy', 'categor', /^Categories/);
+		await page.getByRole('button', { name: 'Custom Fields', exact: true }).click();
+		await addFromPicker(page, 'Add custom field', 'gbqf_size', /gbqf_size/);
+
+		await page.getByRole('button', { name: 'Save draft' }).click();
+		await page.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/editor').isEditedPostDirty());
+		await page.reload();
+		await editorReady(page);
+		await page.waitForFunction(() => wp.data.select('core/block-editor').getBlocks().length > 0);
+
+		const saved = await filterAttributes(page);
+		check('J: the block is saved', !!saved);
+		check('J: taxonomy persisted', JSON.stringify(saved?.taxonomies) === '[{"slug":"category","controlType":"checkboxes"}]', saved?.taxonomies);
+		check('J: custom field persisted', saved?.enableAcfFilter === true && JSON.stringify(saved?.acfFields) === '[{"id":"gbqf_size","controlType":"auto"}]', saved?.acfFields);
+
+		await page.evaluate(() => {
+			const block = wp.data.select('core/block-editor').getBlocks().find((b) => b.name === 'gbqf/query-filter');
+			wp.data.dispatch('core/block-editor').selectBlock(block.clientId);
+			wp.data.dispatch('core/edit-post').openGeneralSidebar('edit-post/block');
+		});
+		await page.getByRole('button', { name: 'Remove Categories filter' }).waitFor({ timeout: 5000 });
+		await page.getByRole('button', { name: 'Remove GBQF Size field filter' }).waitFor({ timeout: 5000 });
+	} finally {
+		const trashed = await rest(page, 'DELETE', 'posts/' + id);
+		check('J: throwaway post is trashed', trashed.status === 'trash', trashed.status);
+	}
+}
+
 (async () => {
 	const browser = await chromium.launch();
-	const cases = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI];
+	const cases = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ];
 	for (const c of cases) {
 		const context = await browser.newContext();
 		const page = await context.newPage();
 		page.on('console', (m) => {
-			if (m.type() === 'error') {
+			// The editor logs React development warnings for other plugins' blocks; only ours count.
+			const foreign = c === caseJ && m.text().startsWith('Warning: ') && !m.text().includes('gb-query-filter');
+			if (m.type() === 'error' && !foreign) {
 				failures.push(c.name + ' console error: ' + m.text() + ' ' + m.location().url);
 			}
 		});

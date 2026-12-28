@@ -1,6 +1,6 @@
 # Browser smoke run
 
-A local regression net for the AJAX path in `assets/js/gbqf-frontend.js`: Playwright drives Chromium against the seeded test site and exits non-zero when a case fails. Fork-only, not shipped, not a release gate. Run it after any change to `assets/js/` or the editor block.
+A local regression net for the AJAX path in `assets/js/gbqf-frontend.js` and the block's editor sidebar: Playwright drives Chromium against the seeded test site and exits non-zero when a case fails. Fork-only, not shipped, not a release gate. Run it after any change to `assets/js/` or the editor block.
 
 ## Setup
 
@@ -14,7 +14,7 @@ A local regression net for the AJAX path in `assets/js/gbqf-frontend.js`: Playwr
 node run.js
 ```
 
-It prints only failures and a total. Exit code 1 means a failure.
+It prints only failures and a total. Exit code 1 means a failure. Expect a few minutes: the editor case (J) waits on wp-admin, which is slow on the test site.
 
 ## Cases
 
@@ -27,7 +27,8 @@ It prints only failures and a total. Exit code 1 means a failure.
 - G: with an Apply button, a change does nothing until the click.
 - H: after both blocks filter, one block's Reset clears its own filter and keeps the other's and unrelated params.
 - I: a filter change on page 3 drops the Query's pagination key (FW-5).
+- J: a taxonomy and an ACF field added in the editor sidebar survive save and reload. It logs in as `admin`/`admin`, creates its own draft post, and trashes it even when the case fails. It uses an ACF field because the picker lists no Meta Box fields on the test site.
 
-A console error or an uncaught page error in any case fails the run.
+A console error or an uncaught page error in any case fails the run, except React's development warnings about other code in the editor.
 
 A case that cannot be made stable is dropped, not retried; the reason goes in the spec.
