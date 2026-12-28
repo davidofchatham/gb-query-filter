@@ -113,6 +113,19 @@ class Blocks {
 						'type'    => 'boolean',
 						'default' => false,
 					),
+					'enableSearchButton'         => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+					// Which of icon and text the button shows; an unknown value shows the icon.
+					'searchButtonDisplay'        => array(
+						'type'    => 'string',
+						'default' => 'icon',
+					),
+					'searchClass'                => array(
+						'type'    => 'string',
+						'default' => '',
+					),
 					'enableCategories'           => array(
 						'type'    => 'boolean',
 						'default' => false,
@@ -716,6 +729,9 @@ class Blocks {
 				$placeholder = '';
 			}
 			$html .= '<input type="text" id="' . esc_attr( $search_id ) . '" name="' . esc_attr( $name_search ) . '" value="' . esc_attr( $current_search ) . '"' . $placeholder . ' />';
+			if ( ! empty( $attributes['enableSearchButton'] ) ) {
+				$html .= $this->search_button( $attributes );
+			}
 			$html .= '</div>';
 		}
 
@@ -982,6 +998,36 @@ class Blocks {
 		$html .= '</div>';
 
 		return $html;
+	}
+
+	/**
+	 * Build the Search button beside the search input.
+	 *
+	 * A plain submit button: the form's own submit handling covers AJAX and no-JS.
+	 * Icon only keeps "Search" as screen reader text, so it is always the name.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array $attributes Block attributes.
+	 * @return string Button element.
+	 */
+	protected function search_button( $attributes ) {
+		$display = isset( $attributes['searchButtonDisplay'] ) ? $attributes['searchButtonDisplay'] : 'icon';
+		$classes = $this->class_tokens( isset( $attributes['searchClass'] ) ? $attributes['searchClass'] : '' );
+		$icon    = '<svg class="gbqf-search-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+		$text    = esc_html__( 'Search', 'gb-query-filter' );
+
+		if ( 'text' === $display ) {
+			$label = $text;
+		} elseif ( 'both' === $display ) {
+			$label = $icon . ' ' . $text;
+		} else {
+			$label = $icon . '<span class="screen-reader-text">' . $text . '</span>';
+		}
+
+		$class_attr = '' !== $classes ? ' class="' . esc_attr( $classes ) . '"' : '';
+
+		return '<button type="submit"' . $class_attr . '>' . $label . '</button>';
 	}
 
 	/**

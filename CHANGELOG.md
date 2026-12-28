@@ -4,6 +4,9 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- **The search field can show a Search button.** Turn on **Show search button** in the block's Search panel to put a button beside the input, showing a magnifier icon (the default), the word "Search", or both. It submits the whole filter form, with or without AJAX, an Apply button, or JavaScript. Style it with **Search button class** under Button Styles. It is off by default, so existing blocks do not change.
+
 ### Fixed
 - **The editor sidebar's "Add custom field" picker listed no Meta Box fields.** Fields from registered Meta Box groups now appear. Filters already saved on a block were not affected.
 

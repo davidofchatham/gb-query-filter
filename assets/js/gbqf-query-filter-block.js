@@ -357,6 +357,20 @@
                 default: false,
             },
 
+            // Search button beside the input, off unless turned on.
+            enableSearchButton: {
+                type: 'boolean',
+                default: false,
+            },
+            searchButtonDisplay: {
+                type: 'string',
+                default: 'icon',
+            },
+            searchClass: {
+                type: 'string',
+                default: '',
+            },
+
             // Taxonomy filters: [ { slug, controlType } ]. No default on purpose: absent
             // means a block saved before this attribute existed, which the legacy
             // attributes below still describe.
@@ -463,6 +477,9 @@
                 targetId,
                 enableSearch,
                 hideSearchLabel,
+                enableSearchButton,
+                searchButtonDisplay,
+                searchClass,
                 taxonomies,
                 enableCategories,
                 enableTags,
@@ -703,7 +720,9 @@
                 );
             };
 
-            // Show "Button Styles" only when a control renders as buttons or Apply is on.
+            const hasSearchButton = enableSearch && enableSearchButton;
+
+            // Show "Button Styles" only when a control renders as buttons, or Apply or Search has one.
             const usesButtons =
                 taxonomyList.some( ( t ) => t.controlType === 'buttons' ) ||
                 mbLive.some( ( f ) => f.controlType === 'buttons' ) ||
@@ -812,6 +831,24 @@
                             checked: !! hideSearchLabel,
                             onChange: ( checked ) => setAttributes( { hideSearchLabel: checked } ),
                             help: __( 'Shows "Search" as placeholder text instead of a visible label. Screen readers still announce the label. The placeholder must have 4.5:1 contrast on its background; your theme controls that.', 'gb-query-filter' ),
+                        } ),
+                        enableSearch && el( ToggleControl, {
+                            __nextHasNoMarginBottom: true,
+                            label: __( 'Show search button', 'gb-query-filter' ),
+                            checked: !! enableSearchButton,
+                            onChange: ( checked ) => setAttributes( { enableSearchButton: checked } ),
+                        } ),
+                        enableSearch && enableSearchButton && el( SelectControl, {
+                            __next40pxDefaultSize: true,
+                            __nextHasNoMarginBottom: true,
+                            label: __( 'Search button shows', 'gb-query-filter' ),
+                            value: searchButtonDisplay,
+                            options: [
+                                { label: __( 'Icon only', 'gb-query-filter' ), value: 'icon' },
+                                { label: __( 'Text only', 'gb-query-filter' ), value: 'text' },
+                                { label: __( 'Icon and text', 'gb-query-filter' ), value: 'both' },
+                            ],
+                            onChange: ( v ) => setAttributes( { searchButtonDisplay: v } ),
                         } )
                     ),
 
@@ -890,10 +927,10 @@
                         el( 'p', { className: 'gbqf-note', role: 'status' }, updatesSummary )
                     ),
 
-                    ( usesButtons || enableApplyButton ) &&
+                    ( usesButtons || enableApplyButton || hasSearchButton ) &&
                         el(
                             PanelBody,
-                            { title: __( 'Button Styles', 'gb-query-filter' ), initialOpen: !! ( buttonClass || applyClass || resetClass ) },
+                            { title: __( 'Button Styles', 'gb-query-filter' ), initialOpen: !! ( buttonClass || searchClass || applyClass || resetClass ) },
                             usesButtons &&
                                 classBox(
                                     __( 'Button class', 'gb-query-filter' ),
@@ -903,6 +940,7 @@
                                         'gb-query-filter'
                                     )
                                 ),
+                            hasSearchButton && classBox( __( 'Search button class', 'gb-query-filter' ), 'searchClass' ),
                             enableApplyButton && classBox( __( 'Apply button class', 'gb-query-filter' ), 'applyClass' ),
                             classBox( __( 'Reset link class', 'gb-query-filter' ), 'resetClass' )
                         ),

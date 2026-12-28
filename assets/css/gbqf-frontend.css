@@ -30,6 +30,29 @@
 }
 
 /*
+ * Search button: input and button share a row, the label stays above. The
+ * button's look and focus ring are the theme's, as for Apply.
+ */
+:where(.gbqf-query-filter-block .gbqf-filter-search:has(> button)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+:where(.gbqf-query-filter-block .gbqf-filter-search > .gbqf-filter-label) {
+    grid-column: 1 / -1;
+}
+
+:where(.gbqf-query-filter-block .gbqf-filter-search:has(> button) > input) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+
+:where(.gbqf-query-filter-block .gbqf-filter-search > button) {
+    min-width: 24px;
+    min-height: 24px;
+}
+
+/*
  * Control boundaries and focus (ADR-0003). The border default is 4.5:1 on
  * white, so it clears the 3:1 non-text minimum. :where() adds no specificity,
  * so any border rule a theme sets on these controls wins; the default applies
