@@ -504,7 +504,9 @@ $bs_page = get_page_by_path( $manifest['basics']['page']['slug'] );
 $bs_page && 'publish' === $bs_page->post_status
 	&& 2 === substr_count( $bs_page->post_content, 'wp:gbqf/query-filter ' )
 	&& 1 === substr_count( $bs_page->post_content, '"enableApplyButton":true' )
-	? $ok( "page {$manifest['basics']['page']['slug']} carries the auto-apply and Apply blocks" )
+	&& false !== strpos( $bs_page->post_content, $manifest['basics']['loops']['auto']['marker'] . '::' )
+	&& false !== strpos( $bs_page->post_content, $manifest['basics']['loops']['apply']['marker'] . '::' )
+	? $ok( "page {$manifest['basics']['page']['slug']} carries both loops and both filter blocks" )
 	: $bad( "page {$manifest['basics']['page']['slug']} is missing or lacks a filter block" );
 
 // --- environment ------------------------------------------------------------

@@ -832,6 +832,13 @@ return array(
 	 * AJAX filter blocks, each with a `gbqf_color` select and its own loop of the
 	 * four posts. `auto` applies on change; `apply` has the Apply button. Only the
 	 * browser reads it.
+	 *
+	 *   color on one loop   holds   filter ignored   leaks to the other loop
+	 *   none                4       4                4 and 4
+	 *   red                 2       4                2 and 2
+	 *   blue                2       4                2 and 2
+	 *
+	 * Red is alpha and charlie, blue is bravo and delta, so the titles differ.
 	 */
 	'basics'        => array(
 		'page'  => array(

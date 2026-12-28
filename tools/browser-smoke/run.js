@@ -139,7 +139,7 @@ async function caseE(page) {
 }
 
 // The post titles a loop shows, without the fixture's marker and "GBQF " prefixes.
-const rows = (page, loop) => page.$$eval('#' + loop + ' li', (items) => items.map((li) => li.textContent.trim().split('GBQF ').pop()));
+const titles = (page, loop) => page.$$eval('#' + loop + ' li', (items) => items.map((li) => li.textContent.trim().split('GBQF ').pop()));
 
 function checkRows(name, actual, expected) {
 	check(name, actual.join() === expected.join(), actual);
@@ -156,8 +156,8 @@ async function caseF(page) {
 	await page.selectOption(COLOR(AUTO), 'red');
 	await page.waitForURL(/red/);
 
-	checkRows('F: rows', await rows(page, AUTO), ['Alpha', 'Charlie']);
-	checkRows('F: the other loop is unchanged', await rows(page, APPLY), ALL);
+	checkRows('F: rows', await titles(page, AUTO), ['Alpha', 'Charlie']);
+	checkRows('F: the other loop is unchanged', await titles(page, APPLY), ALL);
 	const params = [...new URL(page.url()).searchParams];
 	check('F: URL carries only the color', params.join() === 'gbqf[' + AUTO + '][meta][gbqf_color],red', params);
 	check('F: no navigation', await marked(page));
@@ -169,42 +169,51 @@ async function caseG(page) {
 	await mark(page);
 	await page.selectOption(COLOR(APPLY), 'blue');
 	await page.waitForTimeout(1000);
-	checkRows('G: rows before Apply', await rows(page, APPLY), ALL);
+	checkRows('G: rows before Apply', await titles(page, APPLY), ALL);
 	check('G: URL before Apply', new URL(page.url()).search === '', page.url());
 
 	await page.click('button[type="submit"]');
 	await page.waitForURL(/blue/);
 
-	checkRows('G: rows', await rows(page, APPLY), ['Bravo', 'Delta']);
-	checkRows('G: the other loop is unchanged', await rows(page, AUTO), ALL);
+	checkRows('G: rows', await titles(page, APPLY), ['Bravo', 'Delta']);
+	checkRows('G: the other loop is unchanged', await titles(page, AUTO), ALL);
 	const params = [...new URL(page.url()).searchParams];
 	check('G: URL carries only the color', params.join() === 'gbqf[' + APPLY + '][meta][gbqf_color],blue', params);
 	check('G: no navigation', await marked(page));
 }
 
-// Case H: Reset after an AJAX filter restores the rows and keeps unrelated params.
+// Case H: after AJAX filters, one block's Reset clears its own filter and keeps the rest.
 async function caseH(page) {
 	await page.goto(BASICS + '?keep=1');
+	// The other block filters second, so this Reset href carries it only if that swap refreshed it.
 	await page.selectOption(COLOR(AUTO), 'red');
 	await page.waitForURL(/red/);
-	// Reset sits in the first block with a filter set, which is this one.
-	await page.click(RESET + ':visible');
-	await page.waitForURL((url) => url.search === '?keep=1', { timeout: 5000 });
+	await page.selectOption(COLOR(APPLY), 'blue');
+	await page.click('button[type="submit"]');
+	await page.waitForURL(/blue/);
+	await page.click('form:has(' + COLOR(AUTO) + ') ' + RESET);
+	await page.waitForURL((url) => !url.search.includes('red'), { timeout: 5000 });
 	await page.waitForLoadState();
 
-	checkRows('H: rows', await rows(page, AUTO), ALL);
+	const params = [...new URL(page.url()).searchParams].join();
+	check('H: URL keeps the rest', params === 'keep,1,gbqf[' + APPLY + '][meta][gbqf_color],blue', params);
+	checkRows('H: rows', await titles(page, AUTO), ALL);
+	checkRows('H: the other filter stays', await titles(page, APPLY), ['Bravo', 'Delta']);
 	check('H: select is cleared', await page.inputValue(COLOR(AUTO)) === '');
 }
 
 // Case I: a filter change on page 3 drops the Query's page key (FW-5).
 async function caseI(page) {
 	await page.goto(PAGE + '?' + PAGE_KEY + '=3');
-	checkRows('I: rows on page 3', await rows(page, 'gbqf-loop-paging'), ['Charlie']);
+	await mark(page);
+	checkRows('I: rows on page 3', await titles(page, 'gbqf-loop-paging'), ['Charlie']);
 	await submit(page, 'Bravo');
 	await page.waitForURL(/Bravo/);
 
-	checkRows('I: rows', await rows(page, 'gbqf-loop-paging'), ['Bravo']);
+	checkRows('I: rows', await titles(page, 'gbqf-loop-paging'), ['Bravo']);
 	check('I: URL drops the page key', !new URL(page.url()).searchParams.has(PAGE_KEY), page.url());
+	// A full submit would drop the key too, without running the script's removal.
+	check('I: no navigation', await marked(page));
 }
 
 (async () => {

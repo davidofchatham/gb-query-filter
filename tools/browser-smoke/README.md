@@ -25,7 +25,7 @@ It prints only failures and a total. Exit code 1 means a failure.
 - E: a response without the loop falls back to a full-page submit.
 - F: auto-apply filters on a select change, without a navigation.
 - G: with an Apply button, a change does nothing until the click.
-- H: Reset after a filter restores the rows and keeps unrelated params.
+- H: after both blocks filter, one block's Reset clears its own filter and keeps the other's and unrelated params.
 - I: a filter change on page 3 drops the Query's pagination key (FW-5).
 
 A console error or an uncaught page error in any case fails the run.

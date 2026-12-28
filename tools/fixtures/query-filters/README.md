@@ -107,6 +107,10 @@ The page numbers are compared between requests rather than counted, because the 
 
 A page, `/gbqf-casetarget/`, carries one filter block and no loop, with `targetId` `Gbqf-Case.Target`. §18 reads the rendered block for the two ids it must carry: `data-gbqf-target-id` is the id as the author wrote it (the script's DOM lookup), `data-gbqf-scope-id` is the `sanitize_key()` result `gbqf-casetarget` (the URL scope), and the search field is still named `gbqf[gbqf-casetarget][search]`. HTTP cannot see the script's lookup, so that half is a manual browser check: on the page, add a `div` with the mixed-case id and re-run `gbqf-frontend.js`; with `window.GBQF_DEBUG` on it logs "Linked filter block".
 
+### Basics page (v14)
+
+The `/gbqf-basics/` page (v14) is read only by the browser smoke run (`tools/browser-smoke/`): two AJAX filter blocks with a `gbqf_color` select, one auto-applying and one with the Apply button, each with its own loop.
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.
@@ -138,8 +142,6 @@ Sections 1 and 3 pass — scoped targeting works by id, and forged params for an
 
 ## Running it
 
-The `/gbqf-basics/` page (v14) is read only by the browser smoke run (`tools/browser-smoke/`): two AJAX filter blocks with a `gbqf_color` select, one auto-applying and one with the Apply button, each with its own loop.
-
 `run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. Its header gives the form to call it with from Windows Git Bash. The stages by hand, for a full log:
 
 ```bash
@@ -156,4 +158,4 @@ If the field controls render without options, the mu-plugin stub is missing — 
 ## Known gaps
 
 - **Three control shapes, not all of them.** The Meta Box field renders as a `select`, the ACF field `gbqf_size` as a radio group and `gbqf_finish` as a checkbox set, so both naming mechanisms are exercised (`<label for>` and `role="group"` + `aria-labelledby`). Meta Box `text`, ACF `true_false` / `text` and the no-choices fallback are still unrendered by any fixture (ACF `checkboxes` is rendered on the v10 page).
-- **AJAX is off** on every fixture filter block except the v4 paging page. The AJAX path re-derives targeting in JS (`assets/js/gbqf-frontend.js`), and the targeting page measures the PHP rule; leaving it on would let a JS-side decision color a PHP-side result. The JS rule is untested. The paging page (`/gbqf-paging/`, blueprint v4) has AJAX on but only pins the server-rendered Reset href; the JS half of the pagination-key fix is a manual browser check (`docs/design-history/ajax-page-reset.md`).
+- **AJAX is off** on every fixture filter block except the v4 paging page and the v14 basics page. The AJAX path re-derives targeting in JS (`assets/js/gbqf-frontend.js`), and the targeting page measures the PHP rule; leaving it on would let a JS-side decision color a PHP-side result. This harness does not test the JS rule. The paging page (`/gbqf-paging/`, blueprint v4) has AJAX on but only pins the server-rendered Reset href; the JS half of the pagination-key fix is a manual browser check (`docs/design-history/ajax-page-reset.md`).
