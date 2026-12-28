@@ -146,6 +146,10 @@ class Blocks {
 						'type'    => 'string',
 						'default' => 'checkboxes',
 					),
+					'showCounts'                 => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
 					'enableAjax'                 => array(
 						'type'    => 'boolean',
 						'default' => true,
@@ -491,6 +495,9 @@ class Blocks {
 		// Taxonomies this block renders a control for, and so the only ones it owns.
 		$effective_taxonomies = $this->effective_taxonomies( $attributes );
 
+		// With no target there is no loop to count.
+		$show_counts = '' !== $target_id && ! empty( $attributes['showCounts'] );
+
 		// -----------------------
 		// REGISTER TARGET & FORM FIELD NAME SETUP
 		// -----------------------
@@ -502,10 +509,11 @@ class Blocks {
 		\GBQF\Targeting::register(
 			$target_id,
 			array(
-				'scoped'     => ! empty( $target_id ),
-				'mb_fields'  => $mb_field_ids,
-				'acf_fields' => $acf_field_names,
-				'taxonomies' => array_keys( $effective_taxonomies ),
+				'scoped'      => ! empty( $target_id ),
+				'mb_fields'   => $mb_field_ids,
+				'acf_fields'  => $acf_field_names,
+				'taxonomies'  => array_keys( $effective_taxonomies ),
+				'show_counts' => $show_counts,
 			)
 		);
 
@@ -766,7 +774,8 @@ class Blocks {
 				$data['control_type'],
 				$name,
 				$selected,
-				$button_class
+				$button_class,
+				$show_counts ? $slug : ''
 			);
 		}
 
@@ -1169,6 +1178,8 @@ class Blocks {
 	 * (ADR-0003). `$control_id` is the select's id and the stem of every checkbox
 	 * id and of the label id.
 	 *
+	 * @since Unreleased Added `$counted_taxonomy`.
+	 *
 	 * @param string $field_class   Classes after `gbqf-filter-field` on the wrapper.
 	 * @param string $label         Visible label text.
 	 * @param string $control_id    Block-scoped control id, unique per block.
@@ -1177,12 +1188,14 @@ class Blocks {
 	 * @param string $name          Input name.
 	 * @param int[]  $selected_ids  Selected term ids.
 	 * @param string $button_class  Sanitized option class tokens for `buttons`.
+	 * @param string $counted_taxonomy Taxonomy slug the script writes result counts for, or ''.
 	 * @return string Field markup.
 	 */
-	protected function taxonomy_field( $field_class, $label, $control_id, $terms, $control_type, $name, $selected_ids, $button_class ) {
+	protected function taxonomy_field( $field_class, $label, $control_id, $terms, $control_type, $name, $selected_ids, $button_class, $counted_taxonomy = '' ) {
 		$is_select = 'select' === $control_type;
+		$counted   = '' !== $counted_taxonomy ? ' data-gbqf-taxonomy="' . esc_attr( $counted_taxonomy ) . '"' : '';
 
-		$html  = '<div class="' . esc_attr( 'gbqf-filter-field ' . $field_class ) . '">';
+		$html  = '<div class="' . esc_attr( 'gbqf-filter-field ' . $field_class ) . '"' . $counted . '>';
 		$html .= $this->field_label( $label, $control_id, $is_select ? $control_id : '' );
 
 		if ( 'buttons' === $control_type ) {

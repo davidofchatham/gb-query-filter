@@ -46,12 +46,12 @@ class Filters {
 	private $main_queries = array();
 
 	/**
-	 * Status sentences for claimed Query blocks, keyed by the block's object id,
-	 * waiting for add_status_attribute().
+	 * Root element attributes (status sentence, result counts) for claimed Query
+	 * blocks, keyed by the block's object id, waiting for add_status_attribute().
 	 *
-	 * @var string[]
+	 * @var string[][]
 	 */
-	private $statuses = array();
+	private $root_attributes = array();
 
 	/**
 	 * Debug logging helper.
@@ -112,7 +112,7 @@ class Filters {
 				add_filter( 'generateblocks_query_data', array( $this, 'apply_filters_to_inherited_query' ), $priority, 4 );
 				add_filter( 'render_block_generateblocks/query', array( $this, 'restore_main_query' ), 10, 3 );
 
-				// The status sentence for the live region. Hooked late so the query
+				// The status sentence for the live region, and the result counts. Hooked late so the query
 				// data is final: after the inherited-query replacement above and after
 				// other plugins that adjust the data at the default priority.
 				add_filter( 'generateblocks_query_data', array( $this, 'record_status' ), 100, 4 );
@@ -390,9 +390,10 @@ class Filters {
 	}
 
 	/**
-	 * Remember the status sentence of a Query block a filter block has claimed.
+	 * Remember the status sentence and result counts of a Query block a filter
+	 * block has claimed.
 	 *
-	 * Only a claimed loop gets one: an unclaimed loop's result count is not ours to
+	 * Only a claimed loop gets them: an unclaimed loop's result count is not ours to
 	 * publish (security invariant 2). Always computed, never varied by request
 	 * header, so a cached page carries the same markup as a live one.
 	 *
@@ -409,21 +410,58 @@ class Filters {
 			return $query_data;
 		}
 
-		// Object ids are reused once a block is freed: drop any sentence left by one
+		// Object ids are reused once a block is freed: drop anything left by one
 		// that never reached add_status_attribute(), so it cannot land on this loop.
-		unset( $this->statuses[ spl_object_id( $block ) ] );
+		unset( $this->root_attributes[ spl_object_id( $block ) ] );
 
-		if ( null === $this->targeting->match( $attributes ) ) {
+		$target = $this->targeting->match( $attributes );
+
+		if ( null === $target ) {
 			return $query_data;
 		}
 
 		$status = $this->status_text( $query_data, $attributes );
 
-		if ( '' !== $status ) {
-			$this->statuses[ spl_object_id( $block ) ] = $status;
+		// No WP_Query to describe, so nothing to count either.
+		if ( '' === $status ) {
+			return $query_data;
 		}
 
+		$values = array( 'data-gbqf-status' => $status );
+		$counts = $this->result_counts( $query_data, $attributes, $target );
+
+		if ( $counts ) {
+			$values['data-gbqf-counts'] = wp_json_encode( $counts );
+		}
+
+		$this->root_attributes[ spl_object_id( $block ) ] = $values;
+
 		return $query_data;
+	}
+
+	/**
+	 * Result counts for the taxonomies the matching filter block owns.
+	 *
+	 * None for an inheriting Query block, or for an author-set offset, where the
+	 * skipped posts would make the numbers wrong.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array  $query_data Query data with a WP_Query in `data`.
+	 * @param array  $attributes Block attributes.
+	 * @param Target $target     The claim on this loop.
+	 * @return array See Counts::for_args(). Empty when there is nothing to count.
+	 */
+	private function result_counts( $query_data, $attributes, Target $target ) {
+		$args = $query_data['data']->query;
+
+		if ( ! $target->show_counts() || ! is_array( $args ) || ! empty( $attributes['inheritQuery'] )
+			// The attribute, not the args: GenerateBlocks pages with an `offset` arg.
+			|| ! empty( $attributes['query']['offset'] ) ) {
+			return array();
+		}
+
+		return Counts::for_args( $args, $target->taxonomies() );
 	}
 
 	/**
@@ -471,10 +509,11 @@ class Filters {
 	}
 
 	/**
-	 * Put a claimed Query block's status sentence on its root element.
+	 * Put a claimed Query block's status sentence and result counts on its root
+	 * element.
 	 *
-	 * The AJAX script reads it from the fetched page and writes it to the filter
-	 * block's live region. The root is the first tag that is not a style element,
+	 * The script reads the sentence from the fetched page and writes it to the
+	 * filter block's live region, and writes the counts into the filter form. The root is the first tag that is not a style element,
 	 * because GenerateBlocks can put its CSS before the markup.
 	 *
 	 * @since 0.7.0
@@ -487,12 +526,12 @@ class Filters {
 	public function add_status_attribute( $block_content, $parsed_block, $block = null ) {
 		$id = is_object( $block ) ? spl_object_id( $block ) : null;
 
-		if ( null === $id || ! isset( $this->statuses[ $id ] ) ) {
+		if ( null === $id || ! isset( $this->root_attributes[ $id ] ) ) {
 			return $block_content;
 		}
 
-		$status = $this->statuses[ $id ];
-		unset( $this->statuses[ $id ] );
+		$values = $this->root_attributes[ $id ];
+		unset( $this->root_attributes[ $id ] );
 
 		if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 			return $block_content;
@@ -503,7 +542,9 @@ class Filters {
 		// The root is the first tag that is not a style or script.
 		while ( $processor->next_tag() ) {
 			if ( ! in_array( $processor->get_tag(), array( 'STYLE', 'SCRIPT' ), true ) ) {
-				$processor->set_attribute( 'data-gbqf-status', $status );
+				foreach ( $values as $name => $value ) {
+					$processor->set_attribute( $name, $value );
+				}
 				return $processor->get_updated_html();
 			}
 		}
@@ -619,6 +660,7 @@ class Filters {
 		foreach ( $routes as list( $slug, $term_ids, $children ) ) {
 			if ( ! empty( $term_ids ) ) {
 				$tax_clauses[] = array(
+					Counts::FIELD_KEY  => $slug,
 					'taxonomy'         => $slug,
 					'field'            => 'term_id',
 					'terms'            => $term_ids,

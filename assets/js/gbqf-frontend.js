@@ -188,6 +188,41 @@
             window.GBQF_resetUpdaters = window.GBQF_resetUpdaters || [];
             window.GBQF_resetUpdaters.push(updateResetUrl);
 
+            // Writes the loop's result counts into the options, without re-rendering
+            // the form, so focus and pending input survive. A field whose taxonomy
+            // the loop does not count is left alone; a term it omits has none.
+            function applyCounts( loop ) {
+                var counts;
+                try {
+                    counts = JSON.parse( loop.getAttribute('data-gbqf-counts') );
+                } catch (e) {
+                    return;
+                }
+                if (!counts) {
+                    return;
+                }
+                filterEl.querySelectorAll('[data-gbqf-taxonomy]').forEach(function (field) {
+                    var terms = counts[ field.getAttribute('data-gbqf-taxonomy') ];
+                    if (!terms) {
+                        return;
+                    }
+                    field.querySelectorAll('option, .gbqf-filter-option input').forEach(function (control) {
+                        if (!control.value) {
+                            return; // "Any"
+                        }
+                        var text = control.tagName === 'OPTION' ? control : control.nextElementSibling;
+                        if (!text.hasAttribute('data-gbqf-label')) {
+                            text.setAttribute('data-gbqf-label', text.textContent);
+                        }
+                        text.textContent = text.getAttribute('data-gbqf-label') + ' (' + (terms[ control.value ] || 0) + ')';
+                    });
+                });
+            }
+
+            if (targetQueryEl) {
+                applyCounts( targetQueryEl );
+            }
+
             // PHP renders the Reset href without knowing the Query's uniqueId, so it
             // clears every pagination key. Narrow it to this target's key now.
             updateResetUrl();
@@ -277,6 +312,7 @@
                             var focusWasInLoop = !!prevFocus && targetQueryEl.contains(prevFocus);
 
                             targetQueryEl.innerHTML = fresh.innerHTML;
+                            applyCounts( fresh );
 
                             if (window.history && window.history.replaceState) {
                                 window.history.replaceState({}, '', requestUrl.toString());

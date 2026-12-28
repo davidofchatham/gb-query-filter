@@ -5,6 +5,7 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 ## [Unreleased]
 
 ### Added
+- **Result counts on taxonomy filter options.** Turn on **Show result counts** in the block's Taxonomies panel and each option reads like "News (12)": how many results you would get by choosing it with your other filters in place. The numbers update after an AJAX filter change. It is off by default, needs a Target Query Block ID and JavaScript, and is not shown on a Query block that inherits the template's query or has an offset, or on the legacy Query Loop block.
 - **The search field can show a Search button.** Turn on **Show search button** in the block's Search panel to put a button beside the input, showing a magnifier icon (the default), the word "Search", or both. It submits the whole filter form, with or without AJAX, an Apply button, or JavaScript. Style it with **Search button class** under Button Styles. It is off by default, so existing blocks do not change.
 
 ### Changed
