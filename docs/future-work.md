@@ -99,7 +99,7 @@ Progress: Idea sketch only, written 2026-12-18; not specified.
 
 Open: Disable versus hide, visual-only versus `aria-disabled`, opt-in attributes, OR-group count semantics, and whether v1 covers taxonomies only (custom fields have no term-count table).
 
-Blocked by: decision:disable versus hide, and taxonomies-only scope for v1  •  Interacts with: FW-1 (a wrapper that re-renders the form on swap makes count refresh easier), FW-2 (counts need one unambiguous target per block), FW-3 (zero-count state and count announcements fall under the accessibility gate), FW-8 (both touch the control renderers)
+Blocked by: decision:disable versus hide, and taxonomies-only scope for v1  •  Interacts with: FW-1 (a wrapper that re-renders the form on swap makes count refresh easier), FW-2 (counts need one unambiguous target per block), FW-3 (zero-count state and count announcements fall under the accessibility gate), FW-8 (both touch the control renderers), FW-15 (counts must match the way values are compared)
 
 #### FW-12 — Untested corners of the inherited-query path
 
@@ -136,6 +136,18 @@ Progress: Not started. Split out of #16 on 2026-12-19; the query side shipped th
 Open: Which Meta Box field types map to it (`checkbox_list`, `select` with `multiple`), and the editor control list, renderer, and docs each need the new type.
 
 Blocked by: —  •  Interacts with: FW-10 (both touch the control renderers)
+
+#### FW-15 — Partial matching for custom field text inputs
+
+A text input over a custom field finds only posts whose value equals what the visitor typed. Partial (or fuzzy) matching would make the control usable for free text.
+
+Detail home: the Meta Box and ACF query mechanics in `docs/integrations.md`
+
+Progress: Not started. Moved from the README's Roadmap section on 2026-12-28.
+
+Open: Partial only or fuzzy too, and whether it is a per-field setting.
+
+Blocked by: —  •  Interacts with: FW-10 (option counts must match the way values are compared)
 
 ### Accessibility
 
