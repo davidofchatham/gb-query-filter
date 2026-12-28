@@ -1353,9 +1353,8 @@ check_refs "${SB}" 'search-button page'
 # ---------------------------------------------------------------------------
 # 20. Apply on selection only where AJAX can run (issue #18, blueprint v16).
 #
-# Without AJAX, submitting on selection reloads the page on every change (WCAG
-# 3.2.2), so a block with AJAX off, or with no target for AJAX to swap, renders
-# the Apply button instead, whatever its saved setting.
+# A block with AJAX off, or with no target ID, renders the Apply button whatever
+# its saved setting. The reason is in ADR-0003.
 # ---------------------------------------------------------------------------
 AM_PAGE='gbqf-applymode'
 AM=$(fetch '' "${AM_PAGE}")
