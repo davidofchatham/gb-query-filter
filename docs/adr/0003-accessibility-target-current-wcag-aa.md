@@ -30,7 +30,12 @@ Two things need separating, and the original version of this ADR conflated them:
   - The sentence says how many results are shown and, where a trustworthy total exists, of how many ("Showing 12 of 57 results", "No results found"). Where it does not, it counts what is shown, and with no count at all it says "Results updated".
   - Focus stays where the user is, because the swap does not replace the form. It moves only when the focused element is removed: to the Query Loop if the focus was inside the results, to the form if it was on the Reset link as Reset hides. It is never left on `<body>`.
   - A response without the target loop falls back to a full submit, so the region never reports results that did not arrive.
-  - The full-reload path announces nothing and gets a fresh page, which is accepted. Auto-apply with AJAX off reloads on every change, which is a separate concern (3.2.2).
+  - The full-reload path announces nothing and gets a fresh page, which is accepted.
+
+- **No reload on selection (decided 2026-12-28, issue #18).**
+  - A block applies on selection only when AJAX is on and it has a target ID. Otherwise it renders the Apply button, whatever `enableApplyButton` says: a reload on every change is an unannounced change of context (3.2.2) that loses the user's place and focus.
+  - It is enforced at render, not by an editor warning, so blocks already saved are covered. A visible "this reloads the page" notice might meet 3.2.2 but would leave the lost place and focus, so it was rejected.
+  - Two reloads remain and are accepted: a failed AJAX request falls back to one full submit, and a target ID that matches no element on the page (a setup mistake, logged in debug mode) still reloads on selection.
 
 **The existing codebase is unaudited.** No formal WCAG audit has been run against the current plugin. Compliance of code we have not touched is *unverified* — do not assume it conforms, and do not state in docs or release notes that the plugin "is WCAG 2.2 AA compliant." A full baseline audit is a separate, open task (track it as an issue under `.scratch/` per the issue-tracker convention).
 

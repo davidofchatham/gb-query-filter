@@ -324,16 +324,16 @@
         icon: { src: blockIcon },
         category: 'widgets',
 
-        // A newly inserted block starts with every filter and AJAX off. The registered defaults
-        // for enableSearch and enableAjax stay true on purpose: blocks saved before this omit an
-        // attribute when it equals the default, so flipping either would change all of them.
+        // A newly inserted block starts with every filter and AJAX off and the Apply button on.
+        // The registered defaults stay as they are on purpose: blocks saved before this omit an
+        // attribute when it equals the default, so flipping one would change all of them.
         variations: [
             {
                 name: 'gbqf-query-filter',
                 title: __( 'GB Query Filter', 'gb-query-filter' ),
                 icon: { src: blockIcon },
                 isDefault: true,
-                attributes: { enableSearch: false, enableAjax: false },
+                attributes: { enableSearch: false, enableAjax: false, enableApplyButton: true },
                 scope: [ 'inserter', 'transform' ],
             },
         ],
@@ -740,15 +740,19 @@
                     className: 'gbqf-control-full',
                 } );
 
+            // Mirrors Blocks::render_query_filter_block(): no AJAX, or no target for it to swap,
+            // means the Apply button renders whatever enableApplyButton says.
+            const hasApply = enableApplyButton || ! enableAjax || ! targetId;
+
             let updatesSummary;
-            if ( enableApplyButton ) {
+            if ( enableAjax && ! targetId ) {
+                updatesSummary = __( 'Until a Target Query Block ID is set, visitors click Apply and the page reloads.', 'gb-query-filter' );
+            } else if ( hasApply ) {
                 updatesSummary = enableAjax
                     ? __( 'Visitors click Apply, and results update without a page reload.', 'gb-query-filter' )
                     : __( 'Visitors click Apply, and the page reloads with the filtered results.', 'gb-query-filter' );
             } else {
-                updatesSummary = enableAjax
-                    ? __( 'Results update without a page reload as soon as a visitor makes a selection. Search and text fields still need Enter.', 'gb-query-filter' )
-                    : __( 'The page reloads as soon as a visitor makes a selection. Search and text fields still need Enter.', 'gb-query-filter' );
+                updatesSummary = __( 'Results update without a page reload as soon as a visitor makes a selection. Search and text fields still need Enter.', 'gb-query-filter' );
             }
 
             const noIntegration = ! metaBoxIntegrationEnabled && ! acfIntegrationEnabled;
@@ -902,8 +906,14 @@
 
                     el(
                         PanelBody,
-                        { title: __( 'Result Updates', 'gb-query-filter' ), initialOpen: enableApplyButton || enableAjax },
-                        el( RadioControl, {
+                        { title: __( 'Result Updates', 'gb-query-filter' ), initialOpen: enableAjax },
+                        el( ToggleControl, {
+                            __nextHasNoMarginBottom: true,
+                            label: __( 'Update results without page reload', 'gb-query-filter' ),
+                            checked: enableAjax,
+                            onChange: ( checked ) => setAttributes( { enableAjax: checked } ),
+                        } ),
+                        enableAjax && el( RadioControl, {
                             label: __( 'When filters apply', 'gb-query-filter' ),
                             selected: enableApplyButton ? 'apply' : 'change',
                             options: [
@@ -918,16 +928,10 @@
                             ],
                             onChange: ( value ) => setAttributes( { enableApplyButton: value === 'apply' } ),
                         } ),
-                        el( ToggleControl, {
-                            __nextHasNoMarginBottom: true,
-                            label: __( 'Update results without page reload', 'gb-query-filter' ),
-                            checked: enableAjax,
-                            onChange: ( checked ) => setAttributes( { enableAjax: checked } ),
-                        } ),
                         el( 'p', { className: 'gbqf-note', role: 'status' }, updatesSummary )
                     ),
 
-                    ( usesButtons || enableApplyButton || hasSearchButton ) &&
+                    ( usesButtons || hasApply || hasSearchButton ) &&
                         el(
                             PanelBody,
                             { title: __( 'Button Styles', 'gb-query-filter' ), initialOpen: !! ( buttonClass || searchClass || applyClass || resetClass ) },
@@ -941,7 +945,7 @@
                                     )
                                 ),
                             hasSearchButton && classBox( __( 'Search button class', 'gb-query-filter' ), 'searchClass' ),
-                            enableApplyButton && classBox( __( 'Apply button class', 'gb-query-filter' ), 'applyClass' ),
+                            hasApply && classBox( __( 'Apply button class', 'gb-query-filter' ), 'applyClass' ),
                             classBox( __( 'Reset link class', 'gb-query-filter' ), 'resetClass' )
                         ),
                 ),

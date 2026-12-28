@@ -7,6 +7,10 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 ### Added
 - **The search field can show a Search button.** Turn on **Show search button** in the block's Search panel to put a button beside the input, showing a magnifier icon (the default), the word "Search", or both. It submits the whole filter form, with or without AJAX, an Apply button, or JavaScript. Style it with **Search button class** under Button Styles. It is off by default, so existing blocks do not change.
 
+### Changed
+- **A filter block with "Update results without page reload" off now always shows the Apply button.** Before, a block set to apply immediately reloaded the page on every tick, radio change, or dropdown change, which lost the visitor's place and keyboard focus (WCAG 3.2.2). Existing blocks with that combination gain an Apply button on upgrade, with no re-save needed. To apply on selection, turn on **Update results without page reload**. A block with no Target Query Block ID also shows Apply, because there is no loop for it to update in place.
+- A newly inserted block now starts with the Apply button on. In the editor, **When filters apply** appears only while **Update results without page reload** is on, and turning that off and on again keeps your choice.
+
 ### Fixed
 - **The editor sidebar's "Add custom field" picker listed no Meta Box fields.** Fields from registered Meta Box groups now appear. Filters already saved on a block were not affected.
 

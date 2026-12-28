@@ -334,7 +334,10 @@ class Blocks {
 		$acf_field_ids_raw = isset( $attributes['acfFieldId'] ) ? (string) $attributes['acfFieldId'] : '';
 		$acf_fields_attr   = ( isset( $attributes['acfFields'] ) && is_array( $attributes['acfFields'] ) ) ? $attributes['acfFields'] : array();
 
-		$auto_apply = ! $enable_apply;
+		// Without AJAX, applying on selection reloads the page on every change (WCAG 3.2.2),
+		// and AJAX needs a target to swap. Otherwise the block always gets the Apply button.
+		$auto_apply   = ! $enable_apply && $enable_ajax && '' !== $target_id;
+		$enable_apply = ! $auto_apply;
 
 		// Author-supplied style classes (sanitized token strings).
 		$button_class = $this->class_tokens( isset( $attributes['buttonClass'] ) ? $attributes['buttonClass'] : '' );

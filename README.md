@@ -29,7 +29,7 @@ Filter control types include:
 
 Additional filter features:
 - Multiple selections
-- Auto-apply mode
+- Auto-apply mode (with AJAX filtering)
 - Reset button
 - AJAX filtering
 
@@ -45,7 +45,7 @@ Query Loop. Users can configure:
 - Control types (select, radio, checkboxes, buttons, text)
 - Front-end filter behavior
 - AJAX vs. full-page reload mode
-- Auto-apply vs. manual apply button
+- Auto-apply vs. manual apply button (auto-apply needs AJAX and a target ID)
 
 ### URL Parameter Sync
 
@@ -107,7 +107,7 @@ error.
     -   Select control types (auto, select, radio, checkboxes, buttons, text)
     -   Style buttons and the Search, Apply, and Reset controls with your own CSS classes (Button Styles panel)
     -   Enable or disable AJAX filtering
-    -   Enable or disable auto-apply mode
+    -   With AJAX filtering on, choose whether filters apply on selection or when Apply is clicked (with it off, the Apply button always shows)
 4.  Publish or update the page.
 
 A Query block set to inherit the template's query (an archive, for example) works the same way: the filters narrow what the archive already shows.
