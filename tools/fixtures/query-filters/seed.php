@@ -660,6 +660,15 @@ foreach ( $manifest['basics']['loops'] as $loop ) {
 }
 $upsert_page( $manifest['basics']['page'], wp_slash( implode( "\n\n", $basics_markup ) ) );
 
+// ---------------------------------------------------------------------------
+// v15. The search-button page: one filter block per button shape, no loop.
+// ---------------------------------------------------------------------------
+$sb_blocks = array();
+foreach ( $manifest['searchbutton']['blocks'] as $sb_attrs ) {
+	$sb_blocks[] = '<!-- wp:gbqf/query-filter ' . wp_json_encode( $sb_attrs, JSON_HEX_TAG ) . ' /-->';
+}
+$upsert_page( $manifest['searchbutton']['page'], wp_slash( implode( "\n\n", $sb_blocks ) ) );
+
 // The presets page's search row measures the default merge. A site that saved
 // the setting off reads as a widening bug there, so say why up front.
 if ( ! \GBQF\Settings::should_preserve_search() ) {

@@ -111,6 +111,10 @@ A page, `/gbqf-casetarget/`, carries one filter block and no loop, with `targetI
 
 The `/gbqf-basics/` page (v14) is read only by the browser smoke run (`tools/browser-smoke/`): two AJAX filter blocks with a `gbqf_color` select, one auto-applying and one with the Apply button, each with its own loop.
 
+### Search-button page (v15)
+
+The `/gbqf-searchbutton/` page (v15) carries six search blocks and no loop, one per button shape plus the two that must have none (toggle unset, search off). §19 counts each shape across the page. The expected counts are in `manifest.php` `searchbutton`.
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.

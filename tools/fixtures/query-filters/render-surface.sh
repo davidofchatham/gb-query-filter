@@ -1317,6 +1317,40 @@ n=$(count_re "${CT}" 'name="gbqf\[gbqf-casetarget\]\[search\]"')
     && ok 'the form still writes the sanitized key as its URL namespace' \
     || bad "expected the search field named gbqf[gbqf-casetarget][search] once, got ${n}"
 
+# ---------------------------------------------------------------------------
+# 19. The optional Search button (FW-11, blueprint v15).
+#
+# Six search blocks on one page (manifest.php `searchbutton`), counted across the
+# page: four carry a button, and the block with the toggle unset and the block
+# with search off carry none. Clicking it is the form's own submit, a manual
+# browser check.
+# ---------------------------------------------------------------------------
+SB_PAGE='gbqf-searchbutton'
+SB=$(fetch '' "${SB_PAGE}")
+
+echo ""
+echo "19. search button (page: /${SB_PAGE}/)"
+
+# sb_count <ERE> <n> <label>
+sb_count(){
+    local got; got=$(count_re "${SB}" "${1}")
+    if [ "${got}" = "${2}" ]; then
+        ok "search button: ${3} (${got})"
+    else
+        bad "search button: ${3} - expected ${2}, got ${got}"
+    fi
+}
+
+sb_count 'id="gbqf[0-9]+_search_input"' 5 'precondition: five search inputs rendered'
+sb_count '_search_input"[^>]*/><button type="submit"' 4 'a submit button follows the input, only where turned on'
+sb_count '<svg class="gbqf-search-icon"[^>]*aria-hidden="true" focusable="false"' 3 'every icon is hidden from assistive tech and not focusable'
+sb_count '</svg><span class="screen-reader-text">Search</span></button>' 2 'icon only (default, and an unknown value) is named "Search"'
+sb_count '<button type="submit">Search</button>' 1 'text only shows the word and no icon'
+sb_count '<button type="submit" class="fx-search evilx"><svg class="gbqf-search-icon"[^>]*>(<[^>]*>)*</svg> Search</button>' 1 'icon and text: icon first, with the sanitized class'
+sb_count 'Search(</span>)?</button>' 4 'no other block on the page has a search button'
+
+check_refs "${SB}" 'search-button page'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

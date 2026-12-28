@@ -509,6 +509,13 @@ $bs_page && 'publish' === $bs_page->post_status
 	? $ok( "page {$manifest['basics']['page']['slug']} carries both loops and both filter blocks" )
 	: $bad( "page {$manifest['basics']['page']['slug']} is missing or lacks a filter block" );
 
+// --- v15: search-button page ----------------------------------------------------
+$sb_page = get_page_by_path( $manifest['searchbutton']['page']['slug'] );
+$sb_page && 'publish' === $sb_page->post_status
+	&& count( $manifest['searchbutton']['blocks'] ) === substr_count( $sb_page->post_content, 'wp:gbqf/query-filter ' )
+	? $ok( "page {$manifest['searchbutton']['page']['slug']} carries every filter block" )
+	: $bad( "page {$manifest['searchbutton']['page']['slug']} is missing or lacks a filter block" );
+
 // --- environment ------------------------------------------------------------
 class_exists( '\GBQF\Filters' )
 	? $ok( 'gb-query-filter loaded' )

@@ -90,8 +90,10 @@ return array(
 	 * v13 adds the mixed-case target id page (`casetarget`, below), for issue #13.
 	 *
 	 * v14 adds the browser smoke run's basics page (`basics`, below).
+	 *
+	 * v15 adds the search-button page (`searchbutton`, below).
 	 */
-	'version'       => 14,
+	'version'       => 15,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -572,6 +574,56 @@ return array(
 				'enableSearch'    => true,
 				'enableAjax'      => false,
 				'hideSearchLabel' => true,
+			),
+		),
+	),
+
+	/*
+	 * v15. The search-button page: six filter blocks, no loop. Buttons the page
+	 * should carry: 4 (icon by default, text, icon and text, and an unknown
+	 * display treated as icon). The first block leaves the toggle unset and the
+	 * last has search off, so 5 or 6 means one of them grew a button. `searchClass`
+	 * is seeded dirty and must render as "fx-search evilx".
+	 */
+	'searchbutton'  => array(
+		'page'   => array(
+			'slug'  => 'gbqf-searchbutton',
+			'title' => 'GBQF search button',
+		),
+		'blocks' => array(
+			array(
+				'targetId'   => '',
+				'enableAjax' => false,
+			),
+			array(
+				'targetId'           => '',
+				'enableAjax'         => false,
+				'enableSearchButton' => true,
+			),
+			array(
+				'targetId'            => '',
+				'enableAjax'          => false,
+				'enableSearchButton'  => true,
+				'searchButtonDisplay' => 'text',
+			),
+			array(
+				'targetId'            => '',
+				'enableAjax'          => false,
+				'enableSearchButton'  => true,
+				'searchButtonDisplay' => 'both',
+				'searchClass'         => '.fx-search evil"<x>',
+			),
+			array(
+				'targetId'            => '',
+				'enableAjax'          => false,
+				'enableSearchButton'  => true,
+				'searchButtonDisplay' => 'huge',
+			),
+			array(
+				'targetId'           => '',
+				'enableAjax'         => false,
+				'enableSearch'       => false,
+				'enableSearchButton' => true,
 			),
 		),
 	),
