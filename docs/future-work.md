@@ -87,7 +87,7 @@ Progress: Not started. The `row:FW-6` blocker cleared when PR #9 merged.
 
 Open: Whether GenerateBlocks exposes its global-style class list to the editor in a form a third-party block can read.
 
-Blocked by: —  •  Interacts with: FW-6, FW-11 (a picker would serve the Search button's classes too)
+Blocked by: —  •  Interacts with: FW-6, FW-11 (closed) (a picker would serve the Search button's classes too)
 
 #### FW-10 — Facet counts and disabled zero-result options
 
@@ -100,18 +100,6 @@ Progress: Idea sketch only, written 2026-12-18; not specified.
 Open: Disable versus hide, visual-only versus `aria-disabled`, opt-in attributes, OR-group count semantics, and whether v1 covers taxonomies only (custom fields have no term-count table).
 
 Blocked by: decision:disable versus hide, and taxonomies-only scope for v1  •  Interacts with: FW-1 (a wrapper that re-renders the form on swap makes count refresh easier), FW-2 (counts need one unambiguous target per block), FW-3 (zero-count state and count announcements fall under the accessibility gate), FW-8 (both touch the control renderers)
-
-#### FW-11 — Optional Search button for the search filter
-
-The search field gets an optional submit button of its own, with a text label, an icon, or both. Today the field submits only on Enter or through the block's Apply button, which is easy to miss, especially on touch screens.
-
-Detail home: `.scratch/search-button/spec.md`
-
-Progress: Built on `main` 2026-12-28, not yet released; the spec is still to be lifted.
-
-Open: Nothing; the design is settled in the spec.
-
-Blocked by: —  •  Interacts with: FW-3 (an icon-only button needs an accessible name and a visible focus state), FW-6 (closed) (its Apply and Reset button classes), FW-7 (a class picker would serve this button too)
 
 #### FW-12 — Untested corners of the inherited-query path
 
@@ -161,7 +149,7 @@ Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePres
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 
-Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9 (closed), FW-10, FW-11
+Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9 (closed), FW-10, FW-11 (closed)
 
 ### Code health
 
@@ -185,6 +173,7 @@ Append-only ledger. Ids are **permanent**: a retired `FW-N` is never reused or r
 | FW-5 | Reset the Query page key on filter change | Only the AJAX path failed: it kept `query-{id}-page`, so narrowing a filter from page 3 to a one-page result came back empty. Fixed in JS and in the server-rendered Reset URL, with a paging fixture page. | `68cb68f`; `docs/design-history/ajax-page-reset.md` |
 | FW-6 | Button filter control | A `buttons` control type: a labelled group of native radios with a leading "Any", styled by block-wide class boxes for the options, Apply and Reset. The checked look is pure CSS (`:has(input:checked)`), so the planned active-class box and JS toggle were dropped mid-build. The class picker is deferred to FW-7. | PR #9 (`5a5bd5d`); `docs/design-history/button-filters.md` |
 | FW-9 | Browser smoke run for AJAX, front-end JS and the editor | A local Playwright run (`tools/browser-smoke/`) over the AJAX announcer and focus handling, the front-end basics, and saving from the editor sidebar. Not a release gate and not run in CI. | `f38d82a`, `6488848`; `docs/design-history/browser-smoke.md` |
+| FW-11 | Optional Search button for the search filter | An off-by-default submit button beside the search input, showing a magnifier icon, "Search", or both, with its own class box. A screen reader run was not done. | `69ea74e`, CHANGELOG `[Unreleased]`; `docs/design-history/search-button.md` |
 
 ## Maintenance
 
