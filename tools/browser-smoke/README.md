@@ -20,5 +20,8 @@ It prints only failures and a total. Exit code 1 means a failure.
 
 - A: a burst of two searches is announced once, with the URL and focus left on the last one.
 - B: focus inside the swapped loop is rescued to the loop, never `<body>`. It submits with `form.requestSubmit()`, because typing in the input would move focus off the loop link.
+- C: Reset hides while focused, so focus moves to the form. It empties the search and calls `form.requestSubmit()` with focus on Reset; activating Reset itself is a plain navigation, with no plugin focus handling to guard.
+- D: the older request, held until the newer one has landed, changes neither the results nor the URL.
+- E: a response without the loop falls back to a full-page submit.
 
 A case that cannot be made stable is dropped, not retried; the reason goes in the spec.

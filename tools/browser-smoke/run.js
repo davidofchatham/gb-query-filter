@@ -10,6 +10,7 @@ const PAGE = BASE + '/gbqf-paging/';
 const SEARCH = 'input[name="gbqf[gbqf-loop-paging][search]"]';
 const STATUS = '.gbqf-status';
 const LOOP = '#gbqf-loop-paging';
+const RESET = '.gbqf-filter-reset';
 
 const failures = [];
 const check = (name, ok, detail) => {
@@ -22,6 +23,13 @@ async function submit(page, term) {
 	await page.fill(SEARCH, term);
 	await page.press(SEARCH, 'Enter');
 }
+
+// Submit without touching the input: typing into it would move focus off the focused element.
+const submitInPlace = (page, term) => page.evaluate(([sel, value]) => {
+	const input = document.querySelector(sel);
+	input.value = value;
+	input.form.requestSubmit();
+}, [SEARCH, term]);
 
 // Case A: a burst of two searches is announced once, after the last one lands.
 async function caseA(page) {
@@ -51,12 +59,7 @@ async function caseA(page) {
 async function caseB(page) {
 	await page.goto(PAGE);
 	await page.focus(LOOP + ' a');
-	// Submit without touching the input: typing into it would move focus off the loop link.
-	await page.evaluate((sel) => {
-		const input = document.querySelector(sel);
-		input.value = 'zzznomatchzzz';
-		input.form.requestSubmit();
-	}, SEARCH);
+	await submitInPlace(page, 'zzznomatchzzz');
 	await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', STATUS, { timeout: 5000 }).catch(() => {});
 	await page.waitForTimeout(1000);
 
@@ -66,9 +69,72 @@ async function caseB(page) {
 	check('B: focus rescued to the loop', active === 'DIV#gbqf-loop-paging', active);
 }
 
+// Case C: Reset hides while it has focus, so focus moves to the form, never <body>.
+// Activating Reset is a plain navigation; the plugin's own focus handling is this path.
+async function caseC(page) {
+	await page.goto(PAGE);
+	await submit(page, 'Bravo');
+	await page.waitForURL(/Bravo/);
+	await page.focus(RESET);
+	await submitInPlace(page, '');
+	await page.waitForURL((url) => url.search === '', { timeout: 5000 });
+
+	check('C: Reset is hidden', await page.isHidden(RESET));
+	const active = await page.evaluate(() => document.activeElement.tagName + '.' + document.activeElement.className);
+	check('C: focus moves to the form', active === 'FORM.gbqf-filter-form', active);
+}
+
+// Case D: the older response arrives after the newer one and changes nothing.
+async function caseD(page) {
+	await page.goto(PAGE);
+	// Hold the request itself: route.fetch() would use Node's TLS, which does not trust mkcert.
+	let hold;
+	const held = new Promise((resolve) => { hold = resolve; });
+	await page.route((url) => url.href.includes('Alp'), (route) => {
+		hold(route);
+	});
+
+	await submit(page, 'Alp');
+	const first = await held;
+	await submit(page, 'Bravo');
+	await page.waitForURL(/Bravo/);
+	check('D: the held request is the AJAX one', !first.request().isNavigationRequest());
+	// Fails to continue when the page has aborted it. Otherwise wait for it to answer.
+	await first.continue().catch(() => {});
+	await first.request().response();
+	await page.waitForTimeout(1000);
+
+	const rows = await page.textContent(LOOP);
+	check('D: results match the last search', rows.includes('Bravo') && !rows.includes('Alp'), rows.trim().slice(0, 200));
+	check('D: URL matches the last search', page.url().includes('Bravo') && !page.url().includes('Alp'), page.url());
+}
+
+// Case E: a response without the loop falls back to a full-page submit.
+async function caseE(page) {
+	await page.goto(PAGE);
+	let faked = false;
+	await page.route((url) => url.href.includes('Bravo'), (route) => {
+		if (route.request().isNavigationRequest()) {
+			return route.continue();
+		}
+		faked = true;
+		return route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><p>no loop</p>' });
+	});
+
+	const navigation = page.waitForRequest((r) => r.isNavigationRequest() && r.url().includes('Bravo'), { timeout: 5000 });
+	await submit(page, 'Bravo');
+	// The response's load, not the old document's.
+	await (await (await navigation).response()).finished();
+	await page.waitForLoadState();
+	check('E: the AJAX request got the loop-less response', faked);
+
+	const rows = await page.textContent(LOOP);
+	check('E: the full submit shows the results', rows.includes('Bravo'), rows.trim().slice(0, 200));
+}
+
 (async () => {
 	const browser = await chromium.launch();
-	const cases = [caseA, caseB];
+	const cases = [caseA, caseB, caseC, caseD, caseE];
 	for (const c of cases) {
 		const context = await browser.newContext();
 		const page = await context.newPage();
