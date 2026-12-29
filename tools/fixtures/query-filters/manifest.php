@@ -99,8 +99,10 @@ return array(
 	 * v18 turns result counts on for the archive's claimed block (`archive`).
 	 * v19 adds the `limit` and `empty` loops to `counts`, for limitOptions (FW-10).
 	 * v20 adds the `apply` and `noajax` loops to `counts`, for the refresh before Apply (FW-10).
+	 * v21 saves the `counts` limitOptions loops without the attribute and the others
+	 * with it off, now that it is on by default (FW-10).
 	 */
-	'version'       => 20,
+	'version'       => 21,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -1006,7 +1008,7 @@ return array(
 
 		/*
 		 * Each loop: `block` is the filter block's taxonomies ([] = no filter
-		 * block at all), `counts` turns showCounts on, `limit` limitOptions, `apply` the Apply button, `posts` is the loop's own
+		 * block at all), `counts` turns showCounts on, `limit` limitOptions (on by omitting it), `apply` the Apply button, `posts` is the loop's own
 		 * preset (null = all five), `query` extra loop query args. schema.php
 		 * drops Lima Five from the `late` loop from a hook that runs after GBQF.
 		 */

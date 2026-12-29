@@ -746,8 +746,9 @@ foreach ( $cnt['loops'] as $spec ) {
 		if ( $spec['counts'] ) {
 			$block_attrs['showCounts'] = true;
 		}
-		if ( ! empty( $spec['limit'] ) ) {
-			$block_attrs['limitOptions'] = true;
+		// On is the default, so a `limit` loop is saved without the attribute, as the editor saves it.
+		if ( empty( $spec['limit'] ) ) {
+			$block_attrs['limitOptions'] = false;
 		}
 		if ( ! empty( $spec['color'] ) ) {
 			$block_attrs['enableMetaBoxFilter'] = true;

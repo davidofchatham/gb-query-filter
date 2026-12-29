@@ -534,7 +534,7 @@ $cnt_page = get_page_by_path( $cnt['page']['slug'] );
 $cnt_page && 'publish' === $cnt_page->post_status
 	&& 9 === substr_count( $cnt_page->post_content, 'wp:gbqf/query-filter ' )
 	&& 6 === substr_count( $cnt_page->post_content, '"showCounts":true' )
-	&& 4 === substr_count( $cnt_page->post_content, '"limitOptions":true' )
+	&& 5 === substr_count( $cnt_page->post_content, '"limitOptions":false' )
 	&& 2 === substr_count( $cnt_page->post_content, '"enableApplyButton":true' )
 	? $ok( "page {$cnt['page']['slug']} carries every filter block" )
 	: $bad( "page {$cnt['page']['slug']} is missing or lacks a filter block" );
