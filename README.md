@@ -82,6 +82,17 @@ Version 0.3.0 renamed the main plugin file from `gb-query-filters.php` to `gb-qu
 
 A Query block set to inherit the template's query (an archive, for example) works the same way: the filters narrow what the archive already shows.
 
+## Result Counts and Empty Options
+
+Two settings in the block's Taxonomies panel tell visitors what each taxonomy option would return:
+
+- **Show result counts** (off by default): each option reads like "News (12)", the number of results that match it together with your other filters.
+- **Remove or disable options with no results** (on by default): terms with no posts in the Query Loop are hidden, and a filter left with none of them is hidden too. Options emptied by your other filters are disabled in checkboxes and buttons and removed from dropdowns. A selected option always stays.
+
+In a form with an Apply button, the options update as selections change, while the results wait for Apply.
+
+Both settings apply to taxonomy filters only, and need a Target Query Block ID and JavaScript. Neither has any effect on a Query block with an offset or on the legacy Query Loop block. The editor preview does not show them.
+
 ## URL Structure
 
 Parameters are nested under the filter block's target ID, so several filters on one page stay independent. For a target ID of `my-projects`:

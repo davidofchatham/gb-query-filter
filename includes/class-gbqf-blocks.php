@@ -152,7 +152,7 @@ class Blocks {
 					),
 					'limitOptions'               => array(
 						'type'    => 'boolean',
-						'default' => false,
+						'default' => true,
 					),
 					'enableAjax'                 => array(
 						'type'    => 'boolean',
@@ -492,9 +492,10 @@ class Blocks {
 		// Taxonomies this block renders a control for, and so the only ones it owns.
 		$effective_taxonomies = $this->effective_taxonomies( $attributes );
 
-		// With no target there is no loop to count.
-		$show_counts   = '' !== $target_id && ! empty( $attributes['showCounts'] );
-		$limit_options = '' !== $target_id && ! empty( $attributes['limitOptions'] );
+		// With no target there is no loop to count, and with no taxonomy no option.
+		$can_count     = '' !== $target_id && ! empty( $effective_taxonomies );
+		$show_counts   = $can_count && ! empty( $attributes['showCounts'] );
+		$limit_options = $can_count && ! empty( $attributes['limitOptions'] );
 
 		if ( $show_counts ) {
 			$wrapper['data-gbqf-show-counts'] = '1';

@@ -432,7 +432,7 @@
             // Options with no results.
             limitOptions: {
                 type: 'boolean',
-                default: false,
+                default: true,
             },
 
             // Matches the PHP registration. It was false here, so a block with AJAX switched off in
