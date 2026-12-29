@@ -36,6 +36,11 @@ $bad  = function ( $msg ) use ( &$fail ) {
 	++$fail;
 };
 
+// Every version bump says what it added.
+false !== strpos( file_get_contents( __DIR__ . '/manifest.php' ), "* v{$manifest['version']} " )
+	? $ok( "manifest.php has a log line for v{$manifest['version']}" )
+	: $bad( "manifest.php has no \"v{$manifest['version']} ...\" log line above 'version'" );
+
 // --- category ---------------------------------------------------------------
 $term = get_term_by( 'slug', $manifest['category']['slug'], 'category' );
 $term ? $ok( "category {$manifest['category']['slug']} exists" )

@@ -9,15 +9,21 @@
 # The recycle comes first because the testbed serves the working copy: without
 # it, renders can come from stale opcache while wp-cli reads fresh source.
 #
-# Usage, inside WSL (any working directory):
-#   tools/fixtures/query-filters/run.sh [--seed] [--site <site>] [--env-root <path>]
-#
-# From Windows Git Bash, hand WSL the script's path:
-#   MSYS_NO_PATHCONV=1 wsl -e bash "$(MSYS_NO_PATHCONV=1 wsl -e wslpath -a "$(pwd -W)/tools/fixtures/query-filters/run.sh" | tr -d '\r')" --seed
+# Usage, inside WSL or from Windows Git Bash, any working directory:
+#   bash tools/fixtures/query-filters/run.sh [--seed] [--site <site>] [--env-root <path>]
+# From Git Bash it relaunches itself inside WSL.
 #
 # Exit: 0 when every stage passed, 1 when any stage failed.
 #
 set -uo pipefail
+
+case "$(uname -s)" in
+	MINGW*|MSYS*)
+		export MSYS_NO_PATHCONV=1
+		script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -W)/$(basename "${BASH_SOURCE[0]}")"
+		exec wsl -e bash "$(wsl -e wslpath -a "${script}" | tr -d '\r')" "${@}" </dev/null
+		;;
+esac
 
 SITE='testbed'
 SEED=0
@@ -29,7 +35,7 @@ while [ ${#} -gt 0 ]; do
 		--seed)     SEED=1 ;;
 		-s|--site)  shift; SITE="${1:-}" ;;
 		--env-root) shift; ENV_ROOT="${1:-}" ;;
-		-h|--help)  sed -n '12,13p' "${BASH_SOURCE[0]}"; exit 0 ;;
+		-h|--help)  sed -n '12,14p' "${BASH_SOURCE[0]}"; exit 0 ;;
 		*) echo "Unknown option: ${1}" >&2; exit 2 ;;
 	esac
 	shift

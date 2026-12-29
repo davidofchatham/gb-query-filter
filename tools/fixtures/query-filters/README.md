@@ -160,7 +160,7 @@ Sections 1 and 3 pass — scoped targeting works by id, and forged params for an
 
 ## Running it
 
-`run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. Its header gives the form to call it with from Windows Git Bash. The stages by hand, for a full log:
+`run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. From Windows Git Bash, `bash tools/fixtures/query-filters/run.sh` relaunches itself inside WSL. The stages by hand, for a full log:
 
 ```bash
 # from the wp-litespeed env root, in WSL
