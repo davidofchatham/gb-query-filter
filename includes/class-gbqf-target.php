@@ -76,23 +76,32 @@ final class Target {
 	private $show_counts;
 
 	/**
+	 * Whether the matching filter block removes or disables options with no results.
+	 *
+	 * @var bool
+	 */
+	private $limit_options;
+
+	/**
 	 * Build a Target. Called by Targeting only.
 	 *
 	 * @since 0.6.0 Added `$taxonomies`.
-	 * @since Unreleased Added `$show_counts`.
+	 * @since Unreleased Added `$show_counts` and `$limit_options`.
 	 *
 	 * @param string   $scope_id   Registered target key, or '' for flat mode.
 	 * @param string[] $mb_fields  Meta Box field IDs owned by the filter block.
 	 * @param string[] $acf_fields ACF field names owned by the filter block.
 	 * @param string[] $taxonomies Taxonomy slugs owned by the filter block.
 	 * @param bool     $show_counts Whether the filter block shows result counts.
+	 * @param bool     $limit_options Whether it removes or disables options with no results.
 	 */
-	public function __construct( $scope_id, array $mb_fields = array(), array $acf_fields = array(), array $taxonomies = array(), $show_counts = false ) {
-		$this->scope_id    = (string) $scope_id;
-		$this->mb_fields   = $mb_fields;
-		$this->acf_fields  = $acf_fields;
-		$this->taxonomies  = $taxonomies;
-		$this->show_counts = (bool) $show_counts;
+	public function __construct( $scope_id, array $mb_fields = array(), array $acf_fields = array(), array $taxonomies = array(), $show_counts = false, $limit_options = false ) {
+		$this->scope_id      = (string) $scope_id;
+		$this->mb_fields     = $mb_fields;
+		$this->acf_fields    = $acf_fields;
+		$this->taxonomies    = $taxonomies;
+		$this->show_counts   = (bool) $show_counts;
+		$this->limit_options = (bool) $limit_options;
 	}
 
 	/**
@@ -149,5 +158,16 @@ final class Target {
 	 */
 	public function show_counts() {
 		return $this->show_counts;
+	}
+
+	/**
+	 * Whether the matching filter block removes or disables options with no results.
+	 *
+	 * @since Unreleased
+	 *
+	 * @return bool
+	 */
+	public function limit_options() {
+		return $this->limit_options;
 	}
 }

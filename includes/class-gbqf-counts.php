@@ -26,25 +26,46 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Counts {
 
 	/**
-	 * Key on a tax_query clause naming the filter field that added it, so
-	 * counting can take that one field's clauses out again. WP_Query ignores it.
+	 * Key on a tax_query or meta_query clause naming the filter field that added
+	 * it, so counting can take those clauses out again. WP_Query ignores it.
 	 *
 	 * @since Unreleased
 	 */
 	const FIELD_KEY = 'gbqf_field';
 
 	/**
+	 * Query var keeping the loop's own search term, set when a visitor search
+	 * replaces or extends it. WP_Query ignores it.
+	 *
+	 * @since Unreleased
+	 */
+	const SEARCH_KEY = 'gbqf_search';
+
+	/**
 	 * Count every term of the given taxonomies.
 	 *
 	 * @since Unreleased
 	 *
-	 * @param array    $args       The args the loop's WP_Query ran with.
-	 * @param string[] $taxonomies Taxonomy slugs the filter block owns.
-	 * @return array Taxonomy slug => [ term id => count ]. Terms with no posts are absent.
+	 * @param array    $args          The args the loop's WP_Query ran with.
+	 * @param string[] $taxonomies    Taxonomy slugs the filter block owns.
+	 * @param bool     $mark_emptied  Also list, as 0, each term the loop's own query
+	 *                                has posts for, so an absent term never applies.
+	 * @return array Taxonomy slug => [ term id => count ]. Other terms with no posts are absent.
 	 */
-	public static function for_args( array $args, array $taxonomies ) {
+	public static function for_args( array $args, array $taxonomies, $mark_emptied = false ) {
 		$counts = array();
 		$all    = null; // Posts matching every filter, shared by the fields with no selection.
+		$own    = null; // Posts of the loop's own query, before any visitor filter.
+
+		if ( $mark_emptied ) {
+			$bare = self::without_filters( $args );
+			if ( $bare === $args ) {
+				$all = self::matching_ids( $args );
+				$own = $all;
+			} else {
+				$own = self::matching_ids( $bare );
+			}
+		}
 
 		foreach ( $taxonomies as $taxonomy ) {
 			$others = $args;
@@ -60,32 +81,61 @@ class Counts {
 			}
 
 			$counts[ $taxonomy ] = self::per_term( $ids, $taxonomy );
+
+			if ( null !== $own ) {
+				$counts[ $taxonomy ] += array_fill_keys( array_keys( self::per_term( $own, $taxonomy ) ), 0 );
+			}
 		}
 
 		return $counts;
 	}
 
 	/**
-	 * Drop one field's clauses from a tax_query, at any depth: another plugin may
-	 * have nested the whole query in a group of its own.
+	 * The args without any visitor filter, keeping what the preset and other
+	 * plugins put there.
 	 *
 	 * @since Unreleased
 	 *
-	 * @param array  $query    A tax_query or one of its groups.
-	 * @param string $taxonomy The field to drop.
+	 * @param array $args WP_Query args.
 	 * @return array
 	 */
-	private static function without_field( array $query, $taxonomy ) {
+	private static function without_filters( array $args ) {
+		foreach ( array( 'tax_query', 'meta_query' ) as $key ) {
+			if ( ! empty( $args[ $key ] ) && is_array( $args[ $key ] ) ) {
+				$args[ $key ] = self::without_field( $args[ $key ] );
+			}
+		}
+
+		if ( isset( $args[ self::SEARCH_KEY ] ) ) {
+			$args['s'] = $args[ self::SEARCH_KEY ];
+			unset( $args[ self::SEARCH_KEY ] );
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Drop one field's clauses, or every field's, from a tax_query or meta_query,
+	 * at any depth: another plugin may have nested the whole query in a group of
+	 * its own.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array       $query A query or one of its groups.
+	 * @param string|null $field The field to drop; null drops all.
+	 * @return array
+	 */
+	private static function without_field( array $query, $field = null ) {
 		foreach ( $query as $key => $clause ) {
 			if ( ! is_array( $clause ) ) {
 				continue;
 			}
-			if ( isset( $clause[ self::FIELD_KEY ] ) && $taxonomy === $clause[ self::FIELD_KEY ] ) {
+			if ( isset( $clause[ self::FIELD_KEY ] ) && ( null === $field || $field === $clause[ self::FIELD_KEY ] ) ) {
 				unset( $query[ $key ] );
 				continue;
 			}
 			if ( ! isset( $clause['taxonomy'] ) ) {
-				$query[ $key ] = self::without_field( $clause, $taxonomy );
+				$query[ $key ] = self::without_field( $clause, $field );
 			}
 		}
 		return $query;

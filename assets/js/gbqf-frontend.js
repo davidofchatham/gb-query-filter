@@ -188,39 +188,98 @@
             window.GBQF_resetUpdaters = window.GBQF_resetUpdaters || [];
             window.GBQF_resetUpdaters.push(updateResetUrl);
 
-            // Writes the loop's result counts into the options, without re-rendering
-            // the form, so focus and pending input survive. A field whose taxonomy
-            // the loop does not count is left alone; a term it omits has none.
-            function applyCounts( loop ) {
-                var counts;
-                try {
-                    counts = JSON.parse( loop.getAttribute('data-gbqf-counts') );
-                } catch (e) {
-                    return;
-                }
+            var showCounts = filterEl.getAttribute('data-gbqf-show-counts') === '1';
+            var limitOptions = filterEl.getAttribute('data-gbqf-limit-options') === '1';
+            var counts = null;
+
+            // Every option a dropdown was rendered with, in order: removed ones
+            // leave the DOM, because hiding an <option> with CSS is unreliable.
+            var allOptions = new Map();
+            filterEl.querySelectorAll('[data-gbqf-taxonomy] select').forEach(function (select) {
+                allOptions.set( select, Array.prototype.slice.call( select.options ) );
+            });
+
+            // Applies the loop's counts to the options, without re-rendering the
+            // form, so focus and pending input survive. A field whose taxonomy the
+            // loop does not count is left alone. With limitOptions, a listed term
+            // at 0 is emptied by the filters and an omitted one never applies.
+            function updateOptions() {
                 if (!counts) {
                     return;
                 }
+                var focused = document.activeElement;
                 filterEl.querySelectorAll('[data-gbqf-taxonomy]').forEach(function (field) {
                     var terms = counts[ field.getAttribute('data-gbqf-taxonomy') ];
                     if (!terms) {
                         return;
                     }
-                    field.querySelectorAll('option, .gbqf-filter-option input').forEach(function (control) {
-                        if (!control.value) {
-                            return; // "Any"
+                    var select = field.querySelector('select');
+                    var controls = select ? allOptions.get( select ) : field.querySelectorAll('.gbqf-filter-option input');
+                    var anyLeft = false;
+                    var next = null;
+
+                    // Backwards, so a restored option goes in before the one after it.
+                    for (var i = controls.length - 1; i >= 0; i--) {
+                        var control = controls[i];
+                        var applies = true;
+                        var empty = false;
+                        var kept = true; // Selected or focused: stays usable.
+
+                        if (control.value) { // Not "Any".
+                            var text = select ? control : control.nextElementSibling;
+                            if (showCounts) {
+                                if (!text.hasAttribute('data-gbqf-label')) {
+                                    text.setAttribute('data-gbqf-label', text.textContent);
+                                }
+                                text.textContent = text.getAttribute('data-gbqf-label') + ' (' + (terms[ control.value ] || 0) + ')';
+                            }
+                            applies = Object.prototype.hasOwnProperty.call( terms, control.value );
+                            empty = !terms[ control.value ];
+                            kept = select ? control.selected : (control.checked || control === focused);
+                            anyLeft = anyLeft || applies || kept;
                         }
-                        var text = control.tagName === 'OPTION' ? control : control.nextElementSibling;
-                        if (!text.hasAttribute('data-gbqf-label')) {
-                            text.setAttribute('data-gbqf-label', text.textContent);
+
+                        if (!limitOptions) {
+                            continue;
                         }
-                        text.textContent = text.getAttribute('data-gbqf-label') + ' (' + (terms[ control.value ] || 0) + ')';
-                    });
+                        if (!select) {
+                            control.parentNode.hidden = !kept && !applies;
+                            control.disabled = !kept && empty;
+                        } else if (kept || !empty) {
+                            if (control.parentNode !== select) {
+                                select.insertBefore( control, next );
+                            }
+                            next = control;
+                        } else {
+                            control.remove();
+                        }
+                    }
+
+                    if (limitOptions) {
+                        field.hidden = !anyLeft && !field.contains( focused );
+                    }
                 });
+            }
+
+            function applyCounts( loop ) {
+                try {
+                    counts = JSON.parse( loop.getAttribute('data-gbqf-counts') ) || counts;
+                } catch (e) {
+                    return;
+                }
+                updateOptions();
             }
 
             if (targetQueryEl) {
                 applyCounts( targetQueryEl );
+            }
+
+            if (limitOptions) {
+                filterEl.addEventListener('change', updateOptions);
+                // Deferred: activeElement is <body> while focus is moving.
+                filterEl.addEventListener('focusout', function () {
+                    setTimeout( updateOptions, 0 );
+                });
             }
 
             // PHP renders the Reset href without knowing the Query's uniqueId, so it

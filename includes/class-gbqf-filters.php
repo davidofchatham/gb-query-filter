@@ -477,11 +477,11 @@ class Filters {
 	 */
 	private function result_counts( $query_data, $attributes, Target $target ) {
 		// The attribute, not the args: GenerateBlocks pages with an `offset` arg.
-		if ( ! $target->show_counts() || ! empty( $attributes['query']['offset'] ) ) {
+		if ( ( ! $target->show_counts() && ! $target->limit_options() ) || ! empty( $attributes['query']['offset'] ) ) {
 			return array();
 		}
 
-		return Counts::for_args( $this->replayable_args( $query_data['data'] ), $target->taxonomies() );
+		return Counts::for_args( $this->replayable_args( $query_data['data'] ), $target->taxonomies(), $target->limit_options() );
 	}
 
 	/**
@@ -654,6 +654,8 @@ class Filters {
 		// replacing it would widen the loop (security invariant 1). Replacing
 		// is the `gbqf_preserve_search` opt-out.
 		if ( '' !== $search ) {
+			$query_args[ Counts::SEARCH_KEY ] = isset( $query_args['s'] ) ? $query_args['s'] : '';
+
 			$query_args['s'] = Settings::should_preserve_search() && ! empty( $query_args['s'] )
 				? trim( $query_args['s'] ) . ' ' . $search
 				: $search;
@@ -693,15 +695,16 @@ class Filters {
 		$this->and_into( $query_args, 'tax_query', $tax_clauses );
 
 		// Custom fields, Meta Box and ACF alike: each builder returns ready clauses.
-		$raw_meta = $params->get_meta();
-		$this->and_into(
-			$query_args,
-			'meta_query',
-			array_merge(
-				$this->get_meta_filters( $target->mb_fields(), $raw_meta ),
-				$this->get_acf_filters( $target->acf_fields(), $raw_meta )
-			)
+		$raw_meta     = $params->get_meta();
+		$meta_clauses = array_merge(
+			$this->get_meta_filters( $target->mb_fields(), $raw_meta ),
+			$this->get_acf_filters( $target->acf_fields(), $raw_meta )
 		);
+		foreach ( $meta_clauses as &$clause ) {
+			$clause[ Counts::FIELD_KEY ] = 'meta';
+		}
+		unset( $clause );
+		$this->and_into( $query_args, 'meta_query', $meta_clauses );
 
 		$this->debug_log( 'Query args after GBQF', $query_args );
 

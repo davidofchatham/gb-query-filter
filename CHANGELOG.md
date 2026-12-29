@@ -6,6 +6,7 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 
 ### Added
 - **Result counts on taxonomy filter options.** Turn on **Show result counts** in the block's Taxonomies panel and each option reads like "News (12)": 12 results match News with your other filters in place. The numbers update after an AJAX filter change. It is off by default, needs a Target Query Block ID and JavaScript, and is not shown on a Query block with an offset.
+- **Taxonomy options with no results can be removed or disabled.** Turn on **Remove or disable options with no results** in the block's Taxonomies panel. Terms with no posts in the Query block are hidden, and a filter left with none of them is hidden too. Options your other filters have emptied are disabled in checkboxes and buttons and removed from dropdowns until they have results again. A selected option always stays. It is off by default and has the same limits as result counts.
 - **The search field can show a Search button.** Turn on **Show search button** in the block's Search panel to put a button beside the input, showing a magnifier icon (the default), the word "Search", or both. It submits the whole filter form, with or without AJAX, an Apply button, or JavaScript. Style it with **Search button class** under Button Styles. It is off by default, so existing blocks do not change.
 
 ### Changed

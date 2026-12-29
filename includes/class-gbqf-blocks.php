@@ -150,6 +150,10 @@ class Blocks {
 						'type'    => 'boolean',
 						'default' => false,
 					),
+					'limitOptions'               => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
 					'enableAjax'                 => array(
 						'type'    => 'boolean',
 						'default' => true,
@@ -370,13 +374,6 @@ class Blocks {
 		$wrapper['data-gbqf-auto-apply']  = $auto_apply ? '1' : '0';
 		$wrapper['data-gbqf-enable-ajax'] = $enable_ajax ? '1' : '0';
 
-		$attr_pairs = array();
-		foreach ( $wrapper as $k => $v ) {
-			$attr_pairs[] = sprintf( '%s="%s"', esc_attr( $k ), esc_attr( $v ) );
-		}
-
-		$html = '<div ' . implode( ' ', $attr_pairs ) . '>';
-
 		// -----------------------
 		// CURRENT FILTER VALUES
 		// -----------------------
@@ -496,7 +493,22 @@ class Blocks {
 		$effective_taxonomies = $this->effective_taxonomies( $attributes );
 
 		// With no target there is no loop to count.
-		$show_counts = '' !== $target_id && ! empty( $attributes['showCounts'] );
+		$show_counts   = '' !== $target_id && ! empty( $attributes['showCounts'] );
+		$limit_options = '' !== $target_id && ! empty( $attributes['limitOptions'] );
+
+		if ( $show_counts ) {
+			$wrapper['data-gbqf-show-counts'] = '1';
+		}
+		if ( $limit_options ) {
+			$wrapper['data-gbqf-limit-options'] = '1';
+		}
+
+		$attr_pairs = array();
+		foreach ( $wrapper as $k => $v ) {
+			$attr_pairs[] = sprintf( '%s="%s"', esc_attr( $k ), esc_attr( $v ) );
+		}
+
+		$html = '<div ' . implode( ' ', $attr_pairs ) . '>';
 
 		// -----------------------
 		// REGISTER TARGET & FORM FIELD NAME SETUP
@@ -509,11 +521,12 @@ class Blocks {
 		\GBQF\Targeting::register(
 			$target_id,
 			array(
-				'scoped'      => ! empty( $target_id ),
-				'mb_fields'   => $mb_field_ids,
-				'acf_fields'  => $acf_field_names,
-				'taxonomies'  => array_keys( $effective_taxonomies ),
-				'show_counts' => $show_counts,
+				'scoped'        => ! empty( $target_id ),
+				'mb_fields'     => $mb_field_ids,
+				'acf_fields'    => $acf_field_names,
+				'taxonomies'    => array_keys( $effective_taxonomies ),
+				'show_counts'   => $show_counts,
+				'limit_options' => $limit_options,
 			)
 		);
 
@@ -775,7 +788,7 @@ class Blocks {
 				$name,
 				$selected,
 				$button_class,
-				$show_counts ? $slug : ''
+				$show_counts || $limit_options ? $slug : ''
 			);
 		}
 
@@ -1188,7 +1201,7 @@ class Blocks {
 	 * @param string $name          Input name.
 	 * @param int[]  $selected_ids  Selected term ids.
 	 * @param string $button_class  Sanitized option class tokens for `buttons`.
-	 * @param string $counted_taxonomy Taxonomy slug the script writes result counts for, or ''.
+	 * @param string $counted_taxonomy Taxonomy slug whose options the script updates from the loop's counts, or ''.
 	 * @return string Field markup.
 	 */
 	protected function taxonomy_field( $field_class, $label, $control_id, $terms, $control_type, $name, $selected_ids, $button_class, $counted_taxonomy = '' ) {
