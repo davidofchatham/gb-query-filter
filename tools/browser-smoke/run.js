@@ -412,9 +412,122 @@ async function caseL(page) {
 	check('L: no navigation', await marked(page));
 }
 
+// Case M: with an Apply button, each change refreshes the options; the results wait.
+async function caseM(page) {
+	const UPDATED = 'Filter options updated';
+	for (const [loop, ajax] of [['apply', true], ['noajax', false]]) {
+		const form = '[data-gbqf-target-id="gbqf-loop-cnt-' + loop + '"]';
+		const status = form + ' ' + STATUS;
+		const color = form + ' select[name$="[gbqf_color]"]';
+		const search = form + ' input[name$="[search]"]';
+		// Each Cnt option of the form, marked "x" when disabled.
+		const state = () => page.$$eval(form + ' [data-gbqf-taxonomy] :is(option, .gbqf-filter-option input)', (nodes) => nodes
+			.map((n) => (n.disabled ? 'x' : '') + (n.tagName === 'OPTION' ? n : n.nextElementSibling).textContent.trim())
+			.filter((t) => /^x?Cnt /.test(t)).join());
+		const expect = async (when, want) => {
+			await page.waitForTimeout(1500);
+			const got = await state();
+			check('M ' + loop + ': options ' + when, got === want, got);
+		};
+		const said = async (when, want) => {
+			// The message lands a fetch and a delay later.
+			await page.waitForFunction(([sel, text]) => !text || document.querySelector(sel)?.textContent === text, [status, want], { timeout: 5000 }).catch(() => {});
+			const got = await page.textContent(status);
+			check('M ' + loop + ': status ' + when, got === want, got);
+		};
+		const results = () => page.locator('#gbqf-loop-cnt-' + loop + ' li').count();
+		const FULL = 'Cnt Animals (2),Cnt Dogs (3),Cnt Blue (3),Cnt Red (2)';
+		const BLUE = 'Cnt Animals (1),Cnt Dogs (1),Cnt Blue (2)';
+		let requests = 0;
+		const count = (r) => {
+			if (r.url().includes('gbqf-counts') && r.resourceType() === 'fetch') {
+				requests++;
+			}
+		};
+
+		await page.goto(BASE + '/gbqf-counts/');
+		await mark(page);
+		page.on('request', count);
+		check('M ' + loop + ': live region on load', await page.locator(status).count() === 1);
+		await expect('on load', FULL);
+
+		await page.selectOption(color, 'red');
+		await page.selectOption(color, 'blue');
+		await expect('after a burst', BLUE);
+		check('M ' + loop + ': one request per burst', requests === 1, requests);
+		await said('after a burst', UPDATED);
+		check('M ' + loop + ': results before Apply', await results() === 5);
+		check('M ' + loop + ': URL before Apply', new URL(page.url()).search === '', page.url());
+		check('M ' + loop + ': Reset stays hidden', await page.isHidden(form + ' ' + RESET));
+
+		await page.dispatchEvent(color, 'change');
+		await expect('with nothing changed', BLUE);
+		await said('with nothing changed', '');
+
+		await page.selectOption(color, '');
+		await expect('with the color cleared', FULL);
+
+		requests = 0;
+		await page.locator(search).pressSequentially('Lima Four');
+		await page.waitForTimeout(1000);
+		check('M ' + loop + ': no request while typing', requests === 0, requests);
+		await page.press(search, 'Tab');
+		await expect('after the search is committed', 'Cnt Animals (1),xCnt Dogs (0),Cnt Blue (1)');
+
+		// The older request is held: options are selectable meanwhile, and its late answer is ignored.
+		let hold;
+		const held = new Promise((resolve) => { hold = resolve; });
+		const red = (url) => url.href.includes('gbqf_color%5D=red');
+		await page.route(red, (route) => hold(route));
+		await page.selectOption(color, 'red');
+		const first = await held;
+		await expect('while a request runs', 'Cnt Animals (1),Cnt Dogs (0),Cnt Blue (1),Cnt Red (0)');
+		await page.fill(search, '');
+		await page.selectOption(color, 'blue');
+		await expect('after the newer request', BLUE);
+		await first.continue().catch(() => {});
+		await expect('after the older one answers', BLUE);
+		await page.unroute(red);
+
+		const counts = (url) => url.href.includes('gbqf-counts');
+		await page.route(counts, (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><p>no loop</p>' }));
+		await page.selectOption(color, '');
+		await expect('after a failed request', 'Cnt Animals (1),Cnt Dogs (1),Cnt Blue (2),Cnt Red (0)');
+		await said('after a failed request', '');
+		check('M ' + loop + ': no navigation after a failure', await marked(page));
+		await page.unroute(counts);
+
+		// Apply cancels a pending refresh.
+		requests = 0;
+		await page.selectOption(color, 'red');
+		await page.click(form + ' button[type="submit"]');
+		await page.waitForURL(/red/);
+		await expect('after Apply', 'Cnt Animals (1),Cnt Dogs (2),Cnt Blue (1),Cnt Red (2)');
+		check('M ' + loop + ': Apply cancels the refresh', requests === (ajax ? 1 : 0), requests);
+		check('M ' + loop + ': results after Apply', await results() === 3);
+		await said('after Apply', ajax ? 'Showing 3 results' : '');
+		page.off('request', count);
+	}
+
+	// An auto-apply form makes its one request and no announcement of its own.
+	await page.goto(BASE + '/gbqf-counts/');
+	const main = '[data-gbqf-target-id="gbqf-loop-cnt-main"]';
+	let requests = 0;
+	page.on('request', (r) => {
+		if (r.resourceType() === 'fetch') {
+			requests++;
+		}
+	});
+	await page.selectOption(main + ' select[name$="[gbqf_color]"]', 'red');
+	await page.waitForTimeout(2000);
+	check('M auto: one request', requests === 1, requests);
+	const text = await page.textContent(main + ' ' + STATUS);
+	check('M auto: only the results sentence', text === 'Showing 2 of 3 results', text);
+}
+
 (async () => {
 	const browser = await chromium.launch();
-	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ, caseK, caseL];
+	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ, caseK, caseL, caseM];
 	// `node run.js D J` runs only those cases.
 	const only = process.argv.slice(2).map((letter) => 'case' + letter.toUpperCase());
 	if (only.some((name) => !all.some((c) => c.name === name))) {

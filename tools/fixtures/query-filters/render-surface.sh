@@ -1470,8 +1470,12 @@ cnt "${CNT}" gbqf-loop-cnt-off 'none' 'a block with the setting off writes nothi
 cnt "${CNT}" gbqf-loop-cnt-none 'none' 'an unclaimed loop has no counts'
 
 n=$(count_re "${CNT}" 'data-gbqf-taxonomy="[^"]*"')
-[ "${n}" = "14" ] && ok 'counts: only blocks with a setting on mark their taxonomy fields' \
-    || bad "counts: expected 14 marked taxonomy fields, got ${n}"
+[ "${n}" = "18" ] && ok 'counts: only blocks with a setting on mark their taxonomy fields' \
+    || bad "counts: expected 18 marked taxonomy fields, got ${n}"
+
+n=$(count_re "${CNT}" 'data-gbqf-options-updated="Filter options updated"')
+[ "${n}" = "5" ] && ok 'counts: each Apply form with a setting on can announce a refresh, AJAX on or off' \
+    || bad "counts: expected the refresh message on 5 status regions, got ${n}"
 
 CNT=$(fetch "$(cnt_q '%5Bcat%5D%5B%5D' "${DOGS}")" "${CNT_PAGE}")
 cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=2,cnt-dogs=3] gbqf_topic[cnt-north=3,cnt-town=3] post_tag[cnt-blue=2,cnt-red=1]' 'a selection is ignored by its own field and applies to the others'

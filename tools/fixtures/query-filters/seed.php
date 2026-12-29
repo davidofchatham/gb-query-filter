@@ -740,6 +740,9 @@ foreach ( $cnt['loops'] as $spec ) {
 			'taxonomies' => $taxonomies,
 			'enableAjax' => ! empty( $spec['ajax'] ),
 		);
+		if ( ! empty( $spec['apply'] ) ) {
+			$block_attrs['enableApplyButton'] = true;
+		}
 		if ( $spec['counts'] ) {
 			$block_attrs['showCounts'] = true;
 		}
