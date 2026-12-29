@@ -1014,10 +1014,14 @@ class Blocks {
 
 		// The live region sits outside the form and outside the swapped Query Loop, and
 		// is in the DOM from page load: a region added together with its text is often
-		// not announced. The script fills it after an AJAX swap; the attribute is what
-		// it says when the loop supplies no count.
-		if ( $enable_ajax ) {
-			$html .= '<div class="gbqf-status screen-reader-text" role="status" data-gbqf-fallback="' . esc_attr__( 'Results updated', 'gb-query-filter' ) . '"></div>';
+		// not announced. The script fills it after an AJAX swap, or after it refreshes
+		// the options of an Apply form; the attributes are what it says then, the first
+		// only when the loop supplies no count.
+		$can_refresh = $show_apply && ( $show_counts || $limit_options );
+
+		if ( $enable_ajax || $can_refresh ) {
+			$updated = $can_refresh ? ' data-gbqf-options-updated="' . esc_attr__( 'Filter options updated', 'gb-query-filter' ) . '"' : '';
+			$html   .= '<div class="gbqf-status screen-reader-text" role="status" data-gbqf-fallback="' . esc_attr__( 'Results updated', 'gb-query-filter' ) . '"' . $updated . '></div>';
 		}
 
 		$html .= '</div>';

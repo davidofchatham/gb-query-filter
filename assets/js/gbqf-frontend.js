@@ -191,6 +191,11 @@
             var showCounts = filterEl.getAttribute('data-gbqf-show-counts') === '1';
             var limitOptions = filterEl.getAttribute('data-gbqf-limit-options') === '1';
             var counts = null;
+            // True while the counts lag the pending selections, so no option is emptied by them.
+            var stale = false;
+            var lastState = '';
+            // Moves on every change and submit; an answer to an older one is ignored.
+            var optionsSeq = 0;
 
             // Every option a dropdown was rendered with, in order: removed ones
             // leave the DOM, because hiding an <option> with CSS is unreliable.
@@ -234,7 +239,7 @@
                                 text.textContent = text.getAttribute('data-gbqf-label') + ' (' + (terms[ control.value ] || 0) + ')';
                             }
                             applies = Object.prototype.hasOwnProperty.call( terms, control.value );
-                            empty = !terms[ control.value ];
+                            empty = !stale && !terms[ control.value ];
                             kept = select ? control.selected : (control.checked || control === focused);
                             anyLeft = anyLeft || applies || kept;
                         }
@@ -267,7 +272,24 @@
                 } catch (e) {
                     return;
                 }
+                stale = false;
                 updateOptions();
+                lastState = optionState();
+            }
+
+            // Each counted option's number and availability, to tell whether a refresh changed any.
+            function optionState() {
+                var state = [];
+                filterEl.querySelectorAll('[data-gbqf-taxonomy]').forEach(function (field) {
+                    var select = field.querySelector('select');
+                    var controls = select ? allOptions.get( select ) : field.querySelectorAll('.gbqf-filter-option input');
+                    Array.prototype.forEach.call( controls, function (control) {
+                        state.push( select
+                            ? [ control.textContent, control.parentNode === select ]
+                            : [ control.nextElementSibling.textContent, control.disabled, control.parentNode.hidden ] );
+                    } );
+                });
+                return JSON.stringify( state );
             }
 
             if (targetQueryEl) {
@@ -286,6 +308,112 @@
             // clears every pagination key. Narrow it to this target's key now.
             updateResetUrl();
 
+            // The page's URL with this block's pending form values, on page 1.
+            function pendingUrl() {
+                var formData = new FormData(form);
+                var requestUrl = new URL(window.location.href);
+                // Strip any URL fragment that may have been introduced by double-encoded
+                // ampersands (e.g. &#038; decoded by the browser as a fragment marker).
+                requestUrl.hash = '';
+                var params = new URLSearchParams(requestUrl.search); // Start with EXISTING URL params
+
+                // Remove stale params for THIS filter block only. A previous page-reload
+                // may have left indexed keys (e.g. gbqf[id][tax][foo][0]=31) that differ
+                // from the form's [] keys and would prevent clearing the filter via AJAX.
+                removeOwnGbqfParams( params );
+
+                // A new filter set starts at page 1; a stale page key can point past the
+                // end of the new results and render an empty loop.
+                removePageParams( params );
+                removePagePath( requestUrl );
+
+                // Append fresh form values. Use append (not set) so multiple checkbox
+                // values with the same name are all included. Skip empty strings so
+                // cleared text inputs and "any" select options don't pollute the URL.
+                formData.forEach(function (value, key) {
+                    if (String(value).trim() !== '') {
+                        params.append(key, value);
+                    }
+                });
+
+                requestUrl.search = params.toString();
+
+                return requestUrl;
+            }
+
+            // With an Apply button, each change refreshes the options for the pending
+            // selections. The results, the URL, and Reset wait for Apply, and a failed
+            // refresh only leaves every option selectable: it never submits the form.
+            if (!autoApply && (showCounts || limitOptions) && form && targetQueryEl && window.fetch && window.DOMParser) {
+                var REFRESH_DELAY = 300;
+                var refreshTimer = null;
+                var optionsTimer = null;
+                var refreshController = null;
+                var unannounced = false; // Outlives a message cancelled by the next change.
+                var message = statusEl ? statusEl.getAttribute('data-gbqf-options-updated') : '';
+
+                // Bound before ajaxSubmit, so a submit bumps the sequence before it is read.
+                var cancelRefresh = function () {
+                    optionsSeq++;
+                    clearTimeout( refreshTimer );
+                    clearTimeout( optionsTimer );
+                    if (refreshController) {
+                        refreshController.abort();
+                    }
+                };
+
+                var refresh = function () {
+                    var seq = optionsSeq;
+                    refreshController = window.AbortController ? new AbortController() : null;
+
+                    fetch(pendingUrl().toString(), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: refreshController ? refreshController.signal : undefined
+                    })
+                        .then(function (resp) {
+                            if (!resp.ok) {
+                                throw new Error('GBQF: HTTP ' + resp.status);
+                            }
+                            return resp.text();
+                        })
+                        .then(function (html) {
+                            var fresh = findTarget( new DOMParser().parseFromString(html, 'text/html') );
+                            if (seq !== optionsSeq || !fresh || !fresh.hasAttribute('data-gbqf-counts')) {
+                                return;
+                            }
+                            var before = lastState;
+                            applyCounts( fresh );
+                            unannounced = unannounced || before !== lastState;
+                            if (unannounced && message) {
+                                optionsTimer = setTimeout(function () {
+                                    unannounced = false;
+                                    statusEl.textContent = message;
+                                }, ANNOUNCE_DELAY);
+                            }
+                        })
+                        .catch(function (err) {
+                            if (window.GBQF_DEBUG && err.name !== 'AbortError') {
+                                console.warn('GBQF: options not refreshed.', err);
+                            }
+                        });
+                };
+
+                form.addEventListener('change', function () {
+                    cancelRefresh();
+                    // Emptied first, so the same message is announced again.
+                    if (statusEl && statusEl.textContent === message) {
+                        statusEl.textContent = '';
+                    }
+                    stale = true;
+                    updateOptions();
+                    refreshTimer = setTimeout( refresh, REFRESH_DELAY );
+                });
+                form.addEventListener('submit', function () {
+                    cancelRefresh();
+                    unannounced = false;
+                });
+            }
+
             // If we have a target element and fetch support, use AJAX to swap results.
             if (ajaxEnabled && form && targetQueryEl && window.fetch && window.DOMParser) {
                 ajaxSubmit = function (event) {
@@ -293,33 +421,8 @@
                         event.preventDefault();
                     }
 
-                    var formData = new FormData(form);
-                    var requestUrl = new URL(window.location.href);
-                    // Strip any URL fragment that may have been introduced by double-encoded
-                    // ampersands (e.g. &#038; decoded by the browser as a fragment marker).
-                    requestUrl.hash = '';
-                    var params = new URLSearchParams(requestUrl.search); // Start with EXISTING URL params
-
-                    // Remove stale params for THIS filter block only. A previous page-reload
-                    // may have left indexed keys (e.g. gbqf[id][tax][foo][0]=31) that differ
-                    // from the form's [] keys and would prevent clearing the filter via AJAX.
-                    removeOwnGbqfParams( params );
-
-                    // A new filter set starts at page 1; a stale page key can point past the
-                    // end of the new results and render an empty loop.
-                    removePageParams( params );
-                    removePagePath( requestUrl );
-
-                    // Append fresh form values. Use append (not set) so multiple checkbox
-                    // values with the same name are all included. Skip empty strings so
-                    // cleared text inputs and "any" select options don't pollute the URL.
-                    formData.forEach(function (value, key) {
-                        if (String(value).trim() !== '') {
-                            params.append(key, value);
-                        }
-                    });
-
-                    requestUrl.search = params.toString();
+                    var requestUrl = pendingUrl();
+                    var seq = optionsSeq;
 
                     if (targetQueryEl) {
                         targetQueryEl.classList.add('gbqf-loading');
@@ -371,7 +474,10 @@
                             var focusWasInLoop = !!prevFocus && targetQueryEl.contains(prevFocus);
 
                             targetQueryEl.innerHTML = fresh.innerHTML;
-                            applyCounts( fresh );
+                            // A change made since this submit has its own refresh coming.
+                            if (seq === optionsSeq) {
+                                applyCounts( fresh );
+                            }
 
                             if (window.history && window.history.replaceState) {
                                 window.history.replaceState({}, '', requestUrl.toString());
