@@ -95,7 +95,7 @@ Taxonomy filter options can show how many posts they would return, and an option
 
 Detail home: `.scratch/facet-counts/spec.md`
 
-Progress: Specified in a grilling session on 2026-12-28, which settled v1 as taxonomies only. Not started. Measured on 2026-12-29 on 5,000 posts without a persistent object cache: turning both settings on added a median 115 ms with no filter active (106 ms in an earlier run), 43 ms with one selection, and 56 ms with three; 7 to 10 more queries; no change in peak memory. Grouping the same posts by term only once then brought the unfiltered case to a median 46 ms and 4 more queries (55 ms with one selection, 67 ms with three), under the spec's threshold, so v1 ships without a cache.
+Progress: Specified in a grilling session on 2026-12-28, which settled v1 as taxonomies only. Measured on 2026-12-29 on 5,000 posts without a persistent object cache: turning both settings on added a median 115 ms with no filter active (106 ms in an earlier run), 43 ms with one selection, and 56 ms with three; 7 to 10 more queries; no change in peak memory. Grouping the same posts by term only once then brought the unfiltered case to a median 46 ms and 4 more queries (55 ms with one selection, 67 ms with three), under the spec's threshold, so v1 ships without a cache.
 
 Blocked by: —  •  Interacts with: FW-1 (a wrapped loop's claim must carry the count settings), FW-2 (two blocks on one loop get no special handling here), FW-3 (disabled options and the refresh announcement fall under the accessibility gate), FW-8 (both touch the control renderers), FW-14 (both touch the control renderers), FW-15 (its matching decides which posts are counted), FW-16 (the custom field half)
 
