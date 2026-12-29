@@ -1470,8 +1470,8 @@ cnt "${CNT}" gbqf-loop-cnt-off 'none' 'a block with the setting off writes nothi
 cnt "${CNT}" gbqf-loop-cnt-none 'none' 'an unclaimed loop has no counts'
 
 n=$(count_re "${CNT}" 'data-gbqf-taxonomy="[^"]*"')
-[ "${n}" = "8" ] && ok 'counts: only blocks with the setting on mark their taxonomy fields' \
-    || bad "counts: expected 8 marked taxonomy fields, got ${n}"
+[ "${n}" = "14" ] && ok 'counts: only blocks with a setting on mark their taxonomy fields' \
+    || bad "counts: expected 14 marked taxonomy fields, got ${n}"
 
 CNT=$(fetch "$(cnt_q '%5Bcat%5D%5B%5D' "${DOGS}")" "${CNT_PAGE}")
 cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=2,cnt-dogs=3] gbqf_topic[cnt-north=3,cnt-town=3] post_tag[cnt-blue=2,cnt-red=1]' 'a selection is ignored by its own field and applies to the others'
@@ -1490,6 +1490,22 @@ cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-no
 
 CNT=$(fetch 'query-gbqfcnm0-page=2' "${CNT_PAGE}")
 cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'a later page counts every matching post'
+
+# Options with no results (ticket limitOptions). The loop holds Kilo One (red)
+# and Lima Four (blue): a term emptied by a filter is listed as 0, and one the
+# loop never has (Dogs, Town) is left out.
+LIM='gbqf-loop-cnt-limit'
+lim_q(){ scoped "${LIM}" "${1}" "${2}"; }
+NONE_LEFT='category[cnt-animals=0] gbqf_topic[cnt-north=0] post_tag[cnt-blue=0,cnt-red=0]'
+CNT=$(fetch '' "${CNT_PAGE}")
+cnt "${CNT}" "${LIM}" 'category[cnt-animals=2] gbqf_topic[cnt-north=2] post_tag[cnt-blue=1,cnt-red=1]' 'limit: a term that never applies is left out'
+cnt "${CNT}" gbqf-loop-cnt-empty 'category[] gbqf_topic[] post_tag[]' 'limit: a loop with no posts lists no terms'
+CNT=$(fetch "$(lim_q '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${CNT_PAGE}")
+cnt "${CNT}" "${LIM}" 'category[cnt-animals=1] gbqf_topic[cnt-north=1] post_tag[cnt-blue=0,cnt-red=1]' 'limit: a term emptied by a custom field is listed as 0'
+CNT=$(fetch "$(lim_q '%5Bsearch%5D' 'nomatch')" "${CNT_PAGE}")
+cnt "${CNT}" "${LIM}" "${NONE_LEFT}" 'limit: a search does not change which terms apply'
+CNT=$(fetch "$(lim_q '%5Bcat%5D%5B%5D' "${DOGS}")" "${CNT_PAGE}")
+cnt "${CNT}" "${LIM}" 'category[cnt-animals=2] gbqf_topic[cnt-north=0] post_tag[cnt-blue=0,cnt-red=0]' 'limit: a taxonomy selection does not change which terms apply'
 
 # ---------------------------------------------------------------------------
 # 23. Result counts on an inherited query (FW-10, blueprint v18).

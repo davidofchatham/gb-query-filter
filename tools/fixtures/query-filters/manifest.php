@@ -1004,7 +1004,7 @@ return array(
 
 		/*
 		 * Each loop: `block` is the filter block's taxonomies ([] = no filter
-		 * block at all), `counts` turns showCounts on, `posts` is the loop's own
+		 * block at all), `counts` turns showCounts on, `limit` limitOptions, `posts` is the loop's own
 		 * preset (null = all five), `query` extra loop query args. schema.php
 		 * drops Lima Five from the `late` loop from a hook that runs after GBQF.
 		 */
@@ -1063,6 +1063,38 @@ return array(
 				'counts' => false,
 				'posts'  => null,
 				'query'  => array(),
+			),
+			'limit'  => array(
+				'id'     => 'gbqf-loop-cnt-limit',
+				'uid'    => 'gbqfcnx0',
+				'marker' => 'GBQFX-CNT-LIMIT',
+				'block'  => array(
+					'category'   => 'checkboxes',
+					'post_tag'   => 'select',
+					'gbqf_topic' => 'buttons',
+				),
+				'counts' => false,
+				'limit'  => true,
+				'ajax'   => true,
+				'color'  => true,
+				'posts'  => array( 'gbqf-cnt-1', 'gbqf-cnt-4' ),
+				'query'  => array(),
+			),
+			'empty'  => array(
+				'id'     => 'gbqf-loop-cnt-empty',
+				'uid'    => 'gbqfcne0',
+				'marker' => 'GBQFX-CNT-EMPTY',
+				'block'  => array(
+					'category'   => 'checkboxes',
+					'post_tag'   => 'select',
+					'gbqf_topic' => 'buttons',
+				),
+				'counts' => false,
+				'limit'  => true,
+				'ajax'   => true,
+				'color'  => true,
+				'posts'  => null,
+				'query'  => array( 's' => 'gbqf-matches-nothing' ),
 			),
 			'none'   => array(
 				'id'     => 'gbqf-loop-cnt-none',

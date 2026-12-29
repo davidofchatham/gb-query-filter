@@ -30,6 +30,7 @@ It prints only failures and a total; a case that threw shows the failing line an
 - I: a filter change on page 3 drops the Query's pagination key (FW-5).
 - J: a taxonomy, an ACF field, and a Meta Box field added in the editor sidebar survive save and reload. It logs in as `admin`/`admin`, creates its own draft post, and trashes it even when the case fails.
 - K: result counts show on load and follow an AJAX update in checkboxes, a dropdown, and buttons, with focus left in place.
+- L: with options limited, each control type hides terms that never apply, disables or removes emptied ones, and restores them; selected options stay, and a focused one is not disabled until focus leaves it.
 
 A console error or an uncaught page error in any case fails the run, except that J ignores React development warnings that do not name this plugin.
 

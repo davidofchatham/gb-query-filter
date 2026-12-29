@@ -743,6 +743,9 @@ foreach ( $cnt['loops'] as $spec ) {
 		if ( $spec['counts'] ) {
 			$block_attrs['showCounts'] = true;
 		}
+		if ( ! empty( $spec['limit'] ) ) {
+			$block_attrs['limitOptions'] = true;
+		}
 		if ( ! empty( $spec['color'] ) ) {
 			$block_attrs['enableMetaBoxFilter'] = true;
 			$block_attrs['metaBoxFields']       = array(
