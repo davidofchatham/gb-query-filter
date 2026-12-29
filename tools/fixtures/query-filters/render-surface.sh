@@ -1515,6 +1515,18 @@ cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=4]' 'inherit: a later page cou
 AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${AR_URL}/page/2")
 cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=2]' 'inherit: a filter applies to the counts from a later page'
 
+DEFAULT_CAT=$(bash ./bin/wp.sh "${SITE}" option get default_category </dev/null | tr -d '\r')
+AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bcat%5D%5B%5D' "${DEFAULT_CAT}")" "${AR_URL}")
+expect "${AR}" "${M_INHERIT}" 0 'inherit: a category nothing on the archive has empties the loop'
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=4]' 'inherit: a selection is ignored by its own field'
+
+AR=$(fetch 'gbqfx_constrain=1' "${AR_URL}")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=3]' "inherit: a constraint from pre_get_posts applies to the counts"
+
+AR=$(fetch "gbqfx_constrain=1&$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${AR_URL}")
+expect "${AR}" "${M_INHERIT}" 2 'inherit: replaying a constrained query does not narrow it'
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=2]' 'inherit: counts of a filtered, constrained query'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

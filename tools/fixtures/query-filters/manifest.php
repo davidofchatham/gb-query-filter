@@ -96,6 +96,7 @@ return array(
 	 * v16 adds the apply-mode page (`applymode`, below), for issue #18.
 	 *
 	 * v17 adds the result-counts page (`counts`, below), for FW-10.
+	 * v18 turns result counts on for the archive's claimed block (`archive`).
 	 */
 	'version'       => 18,
 

@@ -269,6 +269,24 @@ function gbqf_fixture_query_filters_archive_per_page( $query ) {
 
 	$manifest = require __DIR__ . '/manifest.php';
 	$query->set( 'posts_per_page', $manifest['archive']['per_page'] );
+
+	// §23: a site's own constraint, on request only. It drops one post, and its
+	// category clause names the default category first, which core then writes
+	// into `query_vars` as `cat`.
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Fixture flag.
+	if ( isset( $_GET['gbqfx_constrain'] ) ) {
+		$dropped = get_page_by_path( 'gbqf-delta', OBJECT, 'post' );
+		$query->set( 'post__not_in', array( $dropped ? $dropped->ID : 0 ) );
+		$query->set(
+			'tax_query',
+			array(
+				array(
+					'taxonomy' => 'category',
+					'terms'    => array( (int) get_option( 'default_category' ), (int) get_category_by_slug( 'gbqf-fixture' )->term_id ),
+				),
+			)
+		);
+	}
 }
 
 /**
