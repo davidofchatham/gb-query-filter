@@ -110,6 +110,7 @@ class Filters {
 				// the hooks above: GenerateBlocks loops over the main query as it
 				// is. This is the one hook on that path.
 				add_filter( 'generateblocks_query_data', array( $this, 'apply_filters_to_inherited_query' ), $priority, 4 );
+				add_action( 'pre_get_posts', array( $this, 'remember_main_query_vars' ), PHP_INT_MAX );
 				add_filter( 'render_block_generateblocks/query', array( $this, 'restore_main_query' ), 10, 3 );
 
 				// The status sentence for the live region, and the result
@@ -331,11 +332,43 @@ class Filters {
 	}
 
 	/**
+	 * Keep the main query's vars as every `pre_get_posts` callback left them.
+	 *
+	 * WP_Query::get_posts() then writes the first queried terms back into
+	 * `query_vars` (`cat`, `tag_id`, `taxonomy`, `term`). Replayed, those would
+	 * narrow the query to that one term.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param \WP_Query $query The query about to run.
+	 */
+	public function remember_main_query_vars( $query ) {
+		if ( $query->is_main_query() ) {
+			$query->gbqf_vars = $query->query_vars;
+		}
+	}
+
+	/**
+	 * The args that run a query again.
+	 *
+	 * The main query's are the snapshot above: its `query` holds only the
+	 * request. Any other query's `query` is what it was built from.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param \WP_Query $query A query that has run.
+	 * @return array
+	 */
+	private function replayable_args( $query ) {
+		return isset( $query->gbqf_vars ) ? $query->gbqf_vars : wp_parse_args( $query->query );
+	}
+
+	/**
 	 * Apply the filters to a Query block that inherits the template's query.
 	 *
-	 * GenerateBlocks takes the main query's `query_vars` as that block's args and
-	 * loops over the main query itself, so no args filter fires and the filters
-	 * had nothing to act on. The same targeting and merge run on those vars. When
+	 * GenerateBlocks loops over the main query itself, so no args filter fires and
+	 * the filters had nothing to act on. The same targeting and merge run on that
+	 * query's args (see replayable_args()). When
 	 * they change, the loop gets a new query built from them, which is also made
 	 * the global `$wp_query` until the block has rendered: GenerateBlocks builds
 	 * the block's page numbers from that global, and a filtered loop beside the
@@ -358,9 +391,7 @@ class Filters {
 
 		global $wp_query;
 
-		$args = isset( $query_data['args'] ) ? $query_data['args'] : array();
-
-		$args = $this->replayable_vars( $args, $wp_query );
+		$args = $this->replayable_args( $wp_query );
 
 		$filtered = $this->apply_filters_to_gb_query( $args, $attributes );
 
@@ -379,30 +410,6 @@ class Filters {
 		$query_data['args']       = $filtered;
 
 		return $query_data;
-	}
-
-	/**
-	 * A query's `query_vars`, safe to run as a new query.
-	 *
-	 * WP_Query::get_posts() writes the first tax_query clause that is not a
-	 * category or tag back into query_vars as `taxonomy` and `term`. Replayed,
-	 * that clause would also apply on its own, outside the OR group it came from,
-	 * and empty a loop another plugin had only widened.
-	 *
-	 * @since Unreleased
-	 *
-	 * @param array     $vars  The query's `query_vars`.
-	 * @param \WP_Query $query The query they came from.
-	 * @return array
-	 */
-	private function replayable_vars( array $vars, $query ) {
-		$requested = is_array( $query->query ) ? $query->query : array();
-		foreach ( array( 'taxonomy', 'term' ) as $derived ) {
-			if ( ! isset( $requested[ $derived ] ) ) {
-				unset( $vars[ $derived ] );
-			}
-		}
-		return $vars;
 	}
 
 	/**
@@ -474,21 +481,7 @@ class Filters {
 			return array();
 		}
 
-		$query = $query_data['data'];
-		$args  = $query->query;
-
-		// An unfiltered inheriting block shows the main query, whose `query` is
-		// only the request. What `pre_get_posts` added is in `query_vars`, which
-		// GenerateBlocks passes as the block's args.
-		if ( ! empty( $attributes['inheritQuery'] ) ) {
-			$args = isset( $query_data['args'] ) ? $this->replayable_vars( $query_data['args'], $query ) : null;
-		}
-
-		if ( ! is_array( $args ) ) {
-			return array();
-		}
-
-		return Counts::for_args( $args, $target->taxonomies() );
+		return Counts::for_args( $this->replayable_args( $query_data['data'] ), $target->taxonomies() );
 	}
 
 	/**
