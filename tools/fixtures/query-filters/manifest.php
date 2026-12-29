@@ -97,8 +97,9 @@ return array(
 	 *
 	 * v17 adds the result-counts page (`counts`, below), for FW-10.
 	 * v18 turns result counts on for the archive's claimed block (`archive`).
+	 * v19 adds the `limit` and `empty` loops to `counts`, for limitOptions (FW-10).
 	 */
-	'version'       => 18,
+	'version'       => 19,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5

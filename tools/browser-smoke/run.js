@@ -384,6 +384,16 @@ async function caseL(page) {
 	await page.goto(emptyUrl.toString());
 	check('L: a selected option keeps its field visible', await page.isVisible(form('empty') + ' [data-gbqf-taxonomy="category"] input:checked'));
 
+	// A dropdown keeps a selected option with no results and drops the other.
+	const tag = lim.replace('cnt-limit', 'cnt-empty') + ' [data-gbqf-taxonomy="post_tag"] select';
+	await page.goto(BASE + '/gbqf-counts/');
+	const red = await page.$eval(form('main') + ' select[name$="[tag][]"]', (el) => [...el.options].find((o) => o.text.startsWith('Cnt Red')).value);
+	const tagUrl = new URL(BASE + '/gbqf-counts/');
+	tagUrl.searchParams.append('gbqf[gbqf-loop-cnt-empty][tag][]', red);
+	await page.goto(tagUrl.toString());
+	const options = await page.$$eval(tag + ' option', (nodes) => nodes.map((n) => n.textContent.trim()).join());
+	check('L: a dropdown keeps only the selected option of those that never apply', options === 'Any,Cnt Red', options);
+
 	await page.goto(BASE + '/gbqf-counts/');
 	await mark(page);
 	const box = field('category') + ' input[value="' + animals + '"]';

@@ -1491,7 +1491,7 @@ cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-no
 CNT=$(fetch 'query-gbqfcnm0-page=2' "${CNT_PAGE}")
 cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'a later page counts every matching post'
 
-# Options with no results (ticket limitOptions). The loop holds Kilo One (red)
+# Options with no results (FW-10, limitOptions). The loop holds Kilo One (red)
 # and Lima Four (blue): a term emptied by a filter is listed as 0, and one the
 # loop never has (Dogs, Town) is left out.
 LIM='gbqf-loop-cnt-limit'
