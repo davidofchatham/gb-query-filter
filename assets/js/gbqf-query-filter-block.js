@@ -429,14 +429,14 @@
                 default: false,
             },
 
-            // Matches the PHP registration. It was false here, so a block with AJAX switched off in
-            // the editor omitted the attribute and the front end rendered AJAX on.
             // Options with no results.
             limitOptions: {
                 type: 'boolean',
                 default: false,
             },
 
+            // Matches the PHP registration. It was false here, so a block with AJAX switched off in
+            // the editor omitted the attribute and the front end rendered AJAX on.
             enableAjax: {
                 type: 'boolean',
                 default: true,
