@@ -494,6 +494,8 @@ async function caseM(page) {
 		await page.selectOption(color, '');
 		await expect('after a failed request', 'Cnt Animals (1),Cnt Dogs (1),Cnt Blue (2),Cnt Red (0)');
 		await said('after a failed request', '');
+		const tags = await page.$$eval(form + ' [data-gbqf-taxonomy="post_tag"] option', (nodes) => nodes.map((n) => n.textContent.trim()).join());
+		check('M ' + loop + ': terms that never apply stay out', tags === 'Any,Cnt Blue (2),Cnt Red (0)', tags);
 		check('M ' + loop + ': no navigation after a failure', await marked(page));
 		await page.unroute(counts);
 
