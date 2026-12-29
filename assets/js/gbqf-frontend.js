@@ -239,7 +239,7 @@
                                 text.textContent = text.getAttribute('data-gbqf-label') + ' (' + (terms[ control.value ] || 0) + ')';
                             }
                             applies = Object.prototype.hasOwnProperty.call( terms, control.value );
-                            empty = !stale && !terms[ control.value ];
+                            empty = !applies || (!stale && !terms[ control.value ]);
                             kept = select ? control.selected : (control.checked || control === focused);
                             anyLeft = anyLeft || applies || kept;
                         }
@@ -362,11 +362,11 @@
                     }
                 };
 
-                var refresh = function () {
+                var refresh = function (url) {
                     var seq = optionsSeq;
                     refreshController = window.AbortController ? new AbortController() : null;
 
-                    fetch(pendingUrl().toString(), {
+                    fetch(url, {
                         headers: { 'X-Requested-With': 'XMLHttpRequest' },
                         signal: refreshController ? refreshController.signal : undefined
                     })
@@ -406,7 +406,8 @@
                     }
                     stale = true;
                     updateOptions();
-                    refreshTimer = setTimeout( refresh, REFRESH_DELAY );
+                    // Read now: text typed during the delay is not committed yet.
+                    refreshTimer = setTimeout( refresh, REFRESH_DELAY, pendingUrl().toString() );
                 });
                 form.addEventListener('submit', function () {
                     cancelRefresh();
