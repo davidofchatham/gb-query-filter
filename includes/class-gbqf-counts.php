@@ -83,7 +83,9 @@ class Counts {
 			$counts[ $taxonomy ] = self::per_term( $ids, $taxonomy );
 
 			if ( null !== $own ) {
-				$counts[ $taxonomy ] += array_fill_keys( array_keys( self::per_term( $own, $taxonomy ) ), 0 );
+				// Unfiltered, both sets are the same posts: don't group them twice.
+				$applying             = $ids === $own ? $counts[ $taxonomy ] : self::per_term( $own, $taxonomy );
+				$counts[ $taxonomy ] += array_fill_keys( array_keys( $applying ), 0 );
 			}
 		}
 
