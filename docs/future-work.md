@@ -63,7 +63,7 @@ Detail home: `.scratch/filtered-query-wrapper/spec.md` and its tickets under `.s
 
 Progress: Specified in a grilling session on 2026-10-14; the tickets are framed and none is started.
 
-Blocked by: —  •  Interacts with: FW-2 (that gap is why v1 allows one filter block per container), FW-3 (the AJAX live region must sit outside the region the wrapper swaps), FW-5 (closed) (starter templates rely on the page-key fix), FW-10 (a wrapped loop is claimed by a new path, which must carry the count settings too)
+Blocked by: —  •  Interacts with: FW-2 (that gap is why v1 allows one filter block per container), FW-3 (the AJAX live region must sit outside the region the wrapper swaps), FW-5 (closed) (starter templates rely on the page-key fix), FW-10 (closed) (a wrapped loop is claimed by a new path, which must carry the count settings too)
 
 #### FW-2 — Two filter blocks on one loop interfere
 
@@ -75,7 +75,7 @@ Progress: Not started. Found 2026-10-14.
 
 Open: Whether two blocks on one loop is a supported configuration at all. If not, the fix is an editor and debug-log warning plus a doc line; if so, per-target field merging and per-block key sets.
 
-Blocked by: decision:whether two filter blocks on one loop are supported  •  Interacts with: FW-1, FW-10
+Blocked by: decision:whether two filter blocks on one loop are supported  •  Interacts with: FW-1, FW-10 (closed)
 
 #### FW-7 — GenerateBlocks style picker for button classes
 
@@ -88,18 +88,6 @@ Progress: Not started. The `row:FW-6` blocker cleared when PR #9 merged.
 Open: Whether GenerateBlocks exposes its global-style class list to the editor in a form a third-party block can read.
 
 Blocked by: —  •  Interacts with: FW-6, FW-11 (closed) (a picker would serve the Search button's classes too)
-
-#### FW-10 — Facet counts and unavailable options for taxonomy filters
-
-Taxonomy filter options can show how many posts they would return, and an option that would return nothing is hidden, disabled, or removed, depending on why it is empty and on the control type. Counts are conditional on the target query and the other fields, unlike today's site-wide `hide_empty` term list.
-
-Detail home: `.scratch/facet-counts/spec.md`
-
-Progress: Specified in a grilling session on 2026-12-28, which settled v1 as taxonomies only. Not started.
-
-Open: The query cost, to be measured on about 5,000 posts before release; the spec sets the threshold for adding a cache.
-
-Blocked by: —  •  Interacts with: FW-1 (a wrapped loop's claim must carry the count settings), FW-2 (two blocks on one loop get no special handling here), FW-3 (disabled options and the refresh announcement fall under the accessibility gate), FW-8 (both touch the control renderers), FW-14 (both touch the control renderers), FW-15 (its matching decides which posts are counted), FW-16 (the custom field half)
 
 #### FW-12 — Untested corners of the inherited-query path
 
@@ -135,7 +123,7 @@ Progress: Not started. Split out of #16 on 2026-12-19; the query side shipped th
 
 Open: Which Meta Box field types map to it (`checkbox_list`, `select` with `multiple`), and the editor control list, renderer, and docs each need the new type.
 
-Blocked by: —  •  Interacts with: FW-10 (both touch the control renderers), FW-16 (a new control type would need counts too)
+Blocked by: —  •  Interacts with: FW-10 (closed) (both touch the control renderers), FW-16 (a new control type would need counts too)
 
 #### FW-15 — Partial matching for custom field text inputs
 
@@ -147,19 +135,19 @@ Progress: Not started. Moved from the README's Roadmap section on 2026-12-28.
 
 Open: Partial only or fuzzy too, and whether it is a per-field setting.
 
-Blocked by: —  •  Interacts with: FW-10 (its matching decides which posts are counted), FW-16 (option counts must match the way values are compared)
+Blocked by: —  •  Interacts with: FW-10 (closed) (its matching decides which posts are counted), FW-16 (option counts must match the way values are compared)
 
 #### FW-16 — Facet counts for custom field options
 
 Extend FW-10's counts and unavailable options to Meta Box and ACF fields with a fixed list of choices. There is no term-count table for them, and ACF can store a list serialized in one row, so counting needs its own method.
 
-Detail home: the scope section of `.scratch/facet-counts/spec.md`, and the query mechanics in `docs/integrations.md`
+Detail home: the scope section of `docs/design-history/result-counts.md`, and the query mechanics in `docs/integrations.md`
 
-Progress: Not started. Split out of FW-10 on 2026-12-28.
+Progress: Not started. Split out of FW-10 on 2026-12-28. The `row:FW-10` blocker cleared when FW-10 closed.
 
 Open: How to count serialized values without one query per choice, and whether the cost is acceptable.
 
-Blocked by: row:FW-10  •  Interacts with: FW-10, FW-14 (a new control type would need counts too), FW-15 (counts must match the way values are compared)
+Blocked by: —  •  Interacts with: FW-10 (closed), FW-14 (a new control type would need counts too), FW-15 (counts must match the way values are compared)
 
 ### Accessibility
 
@@ -173,7 +161,7 @@ Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePres
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 
-Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9 (closed), FW-10, FW-11 (closed)
+Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9 (closed), FW-10 (closed), FW-11 (closed)
 
 ### Code health
 
@@ -185,7 +173,7 @@ Detail home: `.scratch/render-split/spec.md`
 
 Progress: Not started. Found in a whole-repo audit on 2026-12-10.
 
-Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers), FW-10 (counts and disabled state touch the same renderers)
+Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers), FW-10 (closed) (counts and disabled state touch the same renderers)
 
 ## Closed / retired
 
@@ -197,6 +185,7 @@ Append-only ledger. Ids are **permanent**: a retired `FW-N` is never reused or r
 | FW-5 | Reset the Query page key on filter change | Only the AJAX path failed: it kept `query-{id}-page`, so narrowing a filter from page 3 to a one-page result came back empty. Fixed in JS and in the server-rendered Reset URL, with a paging fixture page. | `68cb68f`; `docs/design-history/ajax-page-reset.md` |
 | FW-6 | Button filter control | A `buttons` control type: a labelled group of native radios with a leading "Any", styled by block-wide class boxes for the options, Apply and Reset. The checked look is pure CSS (`:has(input:checked)`), so the planned active-class box and JS toggle were dropped mid-build. The class picker is deferred to FW-7. | PR #9 (`5a5bd5d`); `docs/design-history/button-filters.md` |
 | FW-9 | Browser smoke run for AJAX, front-end JS and the editor | A local Playwright run (`tools/browser-smoke/`) over the AJAX announcer and focus handling, the front-end basics, and saving from the editor sidebar. Not a release gate and not run in CI. | `f38d82a`, `6488848`; `docs/design-history/browser-smoke.md` |
+| FW-10 | Facet counts and unavailable options for taxonomy filters | Optional result counts on taxonomy options, and options with no results hidden, disabled, or removed (on by default), refreshed before Apply. Ships without a cache: on 5,000 posts with no persistent object cache, a median 46 to 67 ms added per uncached render. Custom fields are FW-16. A screen reader run is not recorded. | `a1d0419`, CHANGELOG `[Unreleased]`; `docs/design-history/result-counts.md` |
 | FW-11 | Optional Search button for the search filter | An off-by-default submit button beside the search input, showing a magnifier icon, "Search", or both, with its own class box. A screen reader run was not done. | `69ea74e`, CHANGELOG `[Unreleased]`; `docs/design-history/search-button.md` |
 
 ## Maintenance

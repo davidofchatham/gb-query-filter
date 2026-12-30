@@ -94,8 +94,15 @@ return array(
 	 * v15 adds the search-button page (`searchbutton`, below).
 	 *
 	 * v16 adds the apply-mode page (`applymode`, below), for issue #18.
+	 *
+	 * v17 adds the result-counts page (`counts`, below), for FW-10.
+	 * v18 turns result counts on for the archive's claimed block (`archive`).
+	 * v19 adds the `limit` and `empty` loops to `counts`, for limitOptions (FW-10).
+	 * v20 adds the `apply` and `noajax` loops to `counts`, for the refresh before Apply (FW-10).
+	 * v21 saves the `counts` limitOptions loops without the attribute and the others
+	 * with it off, now that it is on by default (FW-10).
 	 */
-	'version'       => 16,
+	'version'       => 21,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -882,6 +889,8 @@ return array(
 			'marker' => 'GBQFX-INHERIT',
 			'block'  => array(
 				'enableSearch'        => true,
+				'enableCategories'    => true,
+				'showCounts'          => true,
 				'enableMetaBoxFilter' => true,
 				'metaBoxFields'       => array(
 					array(
@@ -952,6 +961,185 @@ return array(
 				'uid'    => 'gbqfbap0',
 				'marker' => 'GBQFX-BASICS-APPLY',
 				'apply'  => true,
+			),
+		),
+	),
+
+	/*
+	 * v17: result counts (render-surface.sh section 22, browser smoke case K).
+	 *
+	 * Its own post type, so no other page's row count moves. Term names are the
+	 * slugs in title case. `dogs` is a child of `animals` and `town` of `north`:
+	 * a category counts its direct posts only (animals 2, where counting
+	 * children gives 5), a custom taxonomy counts children too (north 5, where
+	 * direct posts give 2).
+	 *
+	 * Posts: category / tag / topic / gbqf_color
+	 *   Kilo One    animals / red  / north / red
+	 *   Kilo Two    dogs    / blue / town  / blue
+	 *   Lima Three  dogs    / red  / town  / red
+	 *   Lima Four   animals / blue / north / blue
+	 *   Lima Five   dogs    / blue / town  / red
+	 */
+	'counts'        => array(
+		'page'      => array(
+			'slug'  => 'gbqf-counts',
+			'title' => 'GBQF result counts',
+		),
+		'post_type' => 'gbqf_item',
+		'taxonomy'  => 'gbqf_topic',
+		// Slug => [ taxonomy, name, parent slug ]. Parents come first.
+		'terms'     => array(
+			'cnt-animals' => array( 'category', 'Cnt Animals', '' ),
+			'cnt-dogs'    => array( 'category', 'Cnt Dogs', 'cnt-animals' ),
+			'cnt-red'     => array( 'post_tag', 'Cnt Red', '' ),
+			'cnt-blue'    => array( 'post_tag', 'Cnt Blue', '' ),
+			'cnt-north'   => array( 'gbqf_topic', 'Cnt North', '' ),
+			'cnt-town'    => array( 'gbqf_topic', 'Cnt Town', 'cnt-north' ),
+		),
+		// Slug => [ title, term slugs, color ].
+		'posts'     => array(
+			'gbqf-cnt-1' => array( 'Kilo One', array( 'cnt-animals', 'cnt-red', 'cnt-north' ), 'red' ),
+			'gbqf-cnt-2' => array( 'Kilo Two', array( 'cnt-dogs', 'cnt-blue', 'cnt-town' ), 'blue' ),
+			'gbqf-cnt-3' => array( 'Lima Three', array( 'cnt-dogs', 'cnt-red', 'cnt-town' ), 'red' ),
+			'gbqf-cnt-4' => array( 'Lima Four', array( 'cnt-animals', 'cnt-blue', 'cnt-north' ), 'blue' ),
+			'gbqf-cnt-5' => array( 'Lima Five', array( 'cnt-dogs', 'cnt-blue', 'cnt-town' ), 'red' ),
+		),
+
+		/*
+		 * Each loop: `block` is the filter block's taxonomies ([] = no filter
+		 * block at all), `counts` turns showCounts on, `limit` limitOptions (on by omitting it), `apply` the Apply button, `posts` is the loop's own
+		 * preset (null = all five), `query` extra loop query args. schema.php
+		 * drops Lima Five from the `late` loop from a hook that runs after GBQF.
+		 */
+		'loops'     => array(
+			'main'   => array(
+				'id'     => 'gbqf-loop-cnt-main',
+				'uid'    => 'gbqfcnm0',
+				'marker' => 'GBQFX-CNT-MAIN',
+				'block'  => array(
+					'category'   => 'checkboxes',
+					'post_tag'   => 'select',
+					'gbqf_topic' => 'buttons',
+				),
+				'counts' => true,
+				'ajax'   => true,
+				'color'  => true,
+				'posts'  => null,
+				'query'  => array( 'posts_per_page' => 2 ),
+			),
+			'preset' => array(
+				'id'     => 'gbqf-loop-cnt-preset',
+				'uid'    => 'gbqfcnp0',
+				'marker' => 'GBQFX-CNT-PRESET',
+				'block'  => array( 'category' => 'checkboxes' ),
+				'counts' => true,
+				'posts'  => array( 'gbqf-cnt-1', 'gbqf-cnt-2', 'gbqf-cnt-3' ),
+				'query'  => array(),
+			),
+			'late'   => array(
+				'id'     => 'gbqf-loop-cnt-late',
+				'uid'    => 'gbqfcnl0',
+				'marker' => 'GBQFX-CNT-LATE',
+				'block'  => array(
+					'category'   => 'checkboxes',
+					'post_tag'   => 'checkboxes',
+					'gbqf_topic' => 'checkboxes',
+				),
+				'counts' => true,
+				'posts'  => null,
+				'query'  => array(),
+			),
+			'offset' => array(
+				'id'     => 'gbqf-loop-cnt-offset',
+				'uid'    => 'gbqfcno0',
+				'marker' => 'GBQFX-CNT-OFFSET',
+				'block'  => array( 'category' => 'checkboxes' ),
+				'counts' => true,
+				'posts'  => null,
+				'query'  => array( 'offset' => 1 ),
+			),
+			'off'    => array(
+				'id'     => 'gbqf-loop-cnt-off',
+				'uid'    => 'gbqfcnf0',
+				'marker' => 'GBQFX-CNT-OFF',
+				'block'  => array( 'category' => 'checkboxes' ),
+				'counts' => false,
+				'posts'  => null,
+				'query'  => array(),
+			),
+			'limit'  => array(
+				'id'     => 'gbqf-loop-cnt-limit',
+				'uid'    => 'gbqfcnx0',
+				'marker' => 'GBQFX-CNT-LIMIT',
+				'block'  => array(
+					'category'   => 'checkboxes',
+					'post_tag'   => 'select',
+					'gbqf_topic' => 'buttons',
+				),
+				'counts' => false,
+				'limit'  => true,
+				'ajax'   => true,
+				'color'  => true,
+				'posts'  => array( 'gbqf-cnt-1', 'gbqf-cnt-4' ),
+				'query'  => array(),
+			),
+			'empty'  => array(
+				'id'     => 'gbqf-loop-cnt-empty',
+				'uid'    => 'gbqfcne0',
+				'marker' => 'GBQFX-CNT-EMPTY',
+				'block'  => array(
+					'category'   => 'checkboxes',
+					'post_tag'   => 'select',
+					'gbqf_topic' => 'buttons',
+				),
+				'counts' => false,
+				'limit'  => true,
+				'ajax'   => true,
+				'color'  => true,
+				'posts'  => null,
+				'query'  => array( 's' => 'gbqf-matches-nothing' ),
+			),
+			'apply'  => array(
+				'id'     => 'gbqf-loop-cnt-apply',
+				'uid'    => 'gbqfcna0',
+				'marker' => 'GBQFX-CNT-APPLY',
+				'block'  => array(
+					'category' => 'checkboxes',
+					'post_tag' => 'select',
+				),
+				'counts' => true,
+				'limit'  => true,
+				'ajax'   => true,
+				'apply'  => true,
+				'color'  => true,
+				'posts'  => null,
+				'query'  => array(),
+			),
+			'noajax' => array(
+				'id'     => 'gbqf-loop-cnt-noajax',
+				'uid'    => 'gbqfcnj0',
+				'marker' => 'GBQFX-CNT-NOAJAX',
+				'block'  => array(
+					'category' => 'checkboxes',
+					'post_tag' => 'select',
+				),
+				'counts' => true,
+				'limit'  => true,
+				'ajax'   => false,
+				'apply'  => true,
+				'color'  => true,
+				'posts'  => null,
+				'query'  => array(),
+			),
+			'none'   => array(
+				'id'     => 'gbqf-loop-cnt-none',
+				'uid'    => 'gbqfcnn0',
+				'marker' => 'GBQFX-CNT-NONE',
+				'block'  => array(),
+				'counts' => false,
+				'posts'  => null,
+				'query'  => array(),
 			),
 		),
 	),

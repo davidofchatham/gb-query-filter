@@ -1404,6 +1404,149 @@ expect "${AM}" "${M_ACFMULTI}" 1 'a single "0" filters a field that stores a lis
 AM=$(fetch "$(scoped "${AM_TARGET}" '%5Bmeta%5D%5Bgbqf_size%5D%5B%5D' 'large')" "${AM_PAGE}")
 expect "${AM}" "${M_ACFMULTI}" 2 'an array value filters a single-value field'
 
+# ---------------------------------------------------------------------------
+# 22. Result counts on taxonomy options (FW-10, blueprint v17).
+#
+# The counts travel on the loop's root element. A number is the posts matching
+# the loop's own query and every other active filter, plus that option, ignoring
+# the option's own field. A term with no posts is left out (the script reads it
+# as 0). The table of posts is in manifest.php `counts`.
+# ---------------------------------------------------------------------------
+CNT_PAGE='gbqf-counts'
+CNT_MAIN='gbqf-loop-cnt-main'
+CNT_TERMS=$(bash ./bin/wp.sh "${SITE}" term list category post_tag gbqf_topic --fields=term_id,slug --format=csv </dev/null | tr -d '\r') \
+    || err "could not list the terms for section 22"
+
+echo ""
+echo "22. result counts (page: /${CNT_PAGE}/)"
+
+# term_id <slug>
+term_id(){ printf '%s\n' "${CNT_TERMS}" | awk -F, -v slug="${1}" '$2 == slug { print $1 }'; }
+
+# counts <body> <loop id>  - "none", or "tax[slug=n,...] ..." sorted.
+counts(){
+    printf '%s' "${1}" | TERMS="${CNT_TERMS}" python3 -c '
+import html, json, os, re, sys
+tag = re.search(r"<div\b[^>]*\sid=\"%s\"[^>]*>" % sys.argv[1], sys.stdin.read())
+if not tag:
+    print("no loop")
+    sys.exit()
+attr = re.search(r"data-gbqf-counts=\"([^\"]*)\"", tag.group(0))
+if not attr:
+    print("none")
+    sys.exit()
+names = dict(line.split(",", 1) for line in os.environ["TERMS"].splitlines()[1:])
+data = json.loads(html.unescape(attr.group(1)))
+print(" ".join("%s[%s]" % (tax, ",".join(sorted("%s=%d" % (names[i], n) for i, n in dict(terms).items()))) for tax, terms in sorted(data.items())))
+' "${2}"
+}
+
+# cnt <body> <loop id> <expected> <label>
+cnt(){
+    local got; got=$(counts "${1}" "${2}")
+    if [ "${got}" = "${3}" ]; then
+        ok "counts: ${4}"
+    else
+        bad "counts: ${4} - expected '${3}', got '${got}'"
+    fi
+}
+
+# cnt_q <suffix> <value>  - a scoped param of the main loop.
+cnt_q(){ scoped "${CNT_MAIN}" "${1}" "${2}"; }
+
+DOGS=$(term_id cnt-dogs)
+BLUE=$(term_id cnt-blue)
+[ -n "${DOGS}" ] && [ -n "${BLUE}" ] || err "counts terms missing - reseed (run.sh --seed)"
+
+ALL='category[cnt-animals=2,cnt-dogs=3] gbqf_topic[cnt-north=5,cnt-town=3] post_tag[cnt-blue=3,cnt-red=2]'
+
+CNT=$(fetch '' "${CNT_PAGE}")
+expect "${CNT}" GBQFX-CNT-MAIN 2 'counts precondition: the main loop pages at 2'
+cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'no filters; category counts direct posts, a custom taxonomy counts children'
+cnt "${CNT}" gbqf-loop-cnt-preset 'category[cnt-animals=1,cnt-dogs=2]' "the loop's own preset applies; unowned taxonomies are left out"
+cnt "${CNT}" gbqf-loop-cnt-late 'category[cnt-animals=2,cnt-dogs=2] gbqf_topic[cnt-north=4,cnt-town=2] post_tag[cnt-blue=2,cnt-red=2]' 'a constraint hooked after ours applies'
+cnt "${CNT}" gbqf-loop-cnt-offset 'none' 'an offset loop has no counts'
+cnt "${CNT}" gbqf-loop-cnt-off 'none' 'a block with the setting off writes nothing'
+cnt "${CNT}" gbqf-loop-cnt-none 'none' 'an unclaimed loop has no counts'
+
+n=$(count_re "${CNT}" 'data-gbqf-taxonomy="[^"]*"')
+[ "${n}" = "18" ] && ok 'counts: only blocks with a setting on mark their taxonomy fields' \
+    || bad "counts: expected 18 marked taxonomy fields, got ${n}"
+
+n=$(count_re "${CNT}" 'data-gbqf-options-updated="Filter options updated"')
+[ "${n}" = "5" ] && ok 'counts: each Apply form with a setting on can announce a refresh, AJAX on or off' \
+    || bad "counts: expected the refresh message on 5 status regions, got ${n}"
+
+CNT=$(fetch "$(cnt_q '%5Bcat%5D%5B%5D' "${DOGS}")" "${CNT_PAGE}")
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=2,cnt-dogs=3] gbqf_topic[cnt-north=3,cnt-town=3] post_tag[cnt-blue=2,cnt-red=1]' 'a selection is ignored by its own field and applies to the others'
+
+CNT=$(fetch "$(cnt_q '%5Bcat%5D%5B%5D' "${DOGS}")&$(cnt_q '%5Btag%5D%5B%5D' "${BLUE}")" "${CNT_PAGE}")
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-north=2,cnt-town=2] post_tag[cnt-blue=2,cnt-red=1]' 'two fields together'
+
+CNT=$(fetch "$(cnt_q '%5Bsearch%5D' 'Lima')" "${CNT_PAGE}")
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=2,cnt-red=1]' 'search applies'
+
+CNT=$(fetch "$(cnt_q '%5Bsearch%5D' 'Lima')&$(cnt_q '%5Btax%5D%5Bgbqf_topic%5D%5B%5D' "$(term_id cnt-town)")" "${CNT_PAGE}")
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=1,cnt-red=1]' 'search and a taxonomy'
+
+CNT=$(fetch "$(cnt_q '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${CNT_PAGE}")
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=1,cnt-red=2]' 'a custom field applies'
+
+CNT=$(fetch 'query-gbqfcnm0-page=2' "${CNT_PAGE}")
+cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'a later page counts every matching post'
+
+# Options with no results (FW-10, limitOptions). The loop holds Kilo One (red)
+# and Lima Four (blue): a term emptied by a filter is listed as 0, and one the
+# loop never has (Dogs, Town) is left out.
+LIM='gbqf-loop-cnt-limit'
+lim_q(){ scoped "${LIM}" "${1}" "${2}"; }
+NONE_LEFT='category[cnt-animals=0] gbqf_topic[cnt-north=0] post_tag[cnt-blue=0,cnt-red=0]'
+CNT=$(fetch '' "${CNT_PAGE}")
+cnt "${CNT}" "${LIM}" 'category[cnt-animals=2] gbqf_topic[cnt-north=2] post_tag[cnt-blue=1,cnt-red=1]' 'limit: a term that never applies is left out'
+cnt "${CNT}" gbqf-loop-cnt-empty 'category[] gbqf_topic[] post_tag[]' 'limit: a loop with no posts lists no terms'
+CNT=$(fetch "$(lim_q '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${CNT_PAGE}")
+cnt "${CNT}" "${LIM}" 'category[cnt-animals=1] gbqf_topic[cnt-north=1] post_tag[cnt-blue=0,cnt-red=1]' 'limit: a term emptied by a custom field is listed as 0'
+CNT=$(fetch "$(lim_q '%5Bsearch%5D' 'nomatch')" "${CNT_PAGE}")
+cnt "${CNT}" "${LIM}" "${NONE_LEFT}" 'limit: a search does not change which terms apply'
+CNT=$(fetch "$(lim_q '%5Bcat%5D%5B%5D' "${DOGS}")" "${CNT_PAGE}")
+cnt "${CNT}" "${LIM}" 'category[cnt-animals=2] gbqf_topic[cnt-north=0] post_tag[cnt-blue=0,cnt-red=0]' 'limit: a taxonomy selection does not change which terms apply'
+
+# ---------------------------------------------------------------------------
+# 23. Result counts on an inherited query (FW-10, blueprint v18).
+#
+# The v11 archive's claimed block also owns categories. Its four posts are the
+# only ones in the archive's category, so a count of the whole site shows as
+# other categories or a larger number. Sections 14 and 15 cover the loop, page
+# numbers, and page identity with this counting on.
+# ---------------------------------------------------------------------------
+echo ""
+echo "23. result counts on an inherited query (page: /${AR_URL}/)"
+
+AR=$(fetch '' "${AR_URL}")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=4]' "inherit: counts are the archive's own posts, on every page of it"
+cnt "${AR}" "${AR_CONTROL}" 'none' 'inherit: an unclaimed loop has no counts'
+
+AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bsearch%5D' 'Bravo')" "${AR_URL}")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=1]' 'inherit: a filter applies to the counts'
+
+AR=$(fetch '' "${AR_URL}/page/2")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=4]' 'inherit: a later page counts the same posts'
+
+AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${AR_URL}/page/2")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=2]' 'inherit: a filter applies to the counts from a later page'
+
+DEFAULT_CAT=$(bash ./bin/wp.sh "${SITE}" option get default_category </dev/null | tr -d '\r')
+AR=$(fetch "$(scoped "${AR_TARGET}" '%5Bcat%5D%5B%5D' "${DEFAULT_CAT}")" "${AR_URL}")
+expect "${AR}" "${M_INHERIT}" 0 'inherit: a category nothing on the archive has empties the loop'
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=4]' 'inherit: a selection is ignored by its own field'
+
+AR=$(fetch 'gbqfx_constrain=1' "${AR_URL}")
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=3]' "inherit: a constraint from pre_get_posts applies to the counts"
+
+AR=$(fetch "gbqfx_constrain=1&$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${AR_URL}")
+expect "${AR}" "${M_INHERIT}" 2 'inherit: replaying a constrained query does not narrow it'
+cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=2]' 'inherit: counts of a filtered, constrained query'
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

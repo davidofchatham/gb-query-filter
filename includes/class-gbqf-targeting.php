@@ -52,7 +52,8 @@ class Targeting {
 	 * Filter blocks that have rendered this request, keyed by sanitized target
 	 * ID (empty string for unscoped blocks).
 	 *
-	 * Each value: [ 'scoped' => bool, 'mb_fields' => string[], 'acf_fields' => string[], 'taxonomies' => string[] ]
+	 * Each value: [ 'scoped' => bool, 'mb_fields' => string[], 'acf_fields' => string[], 'taxonomies' => string[],
+	 *               'show_counts' => bool ]
 	 *
 	 * @var array
 	 */
@@ -82,6 +83,7 @@ class Targeting {
 	 * holds no instance — see the class docblock on ordering.
 	 *
 	 * @since 0.6.0 Accepts `taxonomies`.
+	 * @since Unreleased Accepts `show_counts` and `limit_options`.
 	 *
 	 * @param string $target_id HTML ID or class name of the target Query Loop.
 	 *                          Empty string for an unscoped block.
@@ -91,16 +93,20 @@ class Targeting {
 	 *     @type string[] $mb_fields  Meta Box field IDs owned by this block.
 	 *     @type string[] $acf_fields ACF field names owned by this block.
 	 *     @type string[] $taxonomies Taxonomy slugs owned by this block.
+	 *     @type bool     $show_counts Whether this block shows result counts.
+	 *     @type bool     $limit_options Whether it removes or disables options with no results.
 	 * }
 	 */
 	public static function register( $target_id, $args = array() ) {
 		$key = sanitize_key( $target_id );
 
 		self::$registered[ $key ] = array(
-			'scoped'     => ! empty( $args['scoped'] ),
-			'mb_fields'  => isset( $args['mb_fields'] ) ? (array) $args['mb_fields'] : array(),
-			'acf_fields' => isset( $args['acf_fields'] ) ? (array) $args['acf_fields'] : array(),
-			'taxonomies' => isset( $args['taxonomies'] ) ? (array) $args['taxonomies'] : array(),
+			'scoped'        => ! empty( $args['scoped'] ),
+			'mb_fields'     => isset( $args['mb_fields'] ) ? (array) $args['mb_fields'] : array(),
+			'acf_fields'    => isset( $args['acf_fields'] ) ? (array) $args['acf_fields'] : array(),
+			'taxonomies'    => isset( $args['taxonomies'] ) ? (array) $args['taxonomies'] : array(),
+			'show_counts'   => ! empty( $args['show_counts'] ),
+			'limit_options' => ! empty( $args['limit_options'] ),
 		);
 	}
 
@@ -244,15 +250,17 @@ class Targeting {
 		$data = isset( self::$registered[ $key ] )
 			? self::$registered[ $key ]
 			: array(
-				'scoped'     => false,
-				'mb_fields'  => array(),
-				'acf_fields' => array(),
-				'taxonomies' => array(),
+				'scoped'        => false,
+				'mb_fields'     => array(),
+				'acf_fields'    => array(),
+				'taxonomies'    => array(),
+				'show_counts'   => false,
+				'limit_options' => false,
 			);
 
 		$scope_id = ( '' !== $key && ! empty( $data['scoped'] ) ) ? $key : '';
 
-		return new Target( $scope_id, $data['mb_fields'], $data['acf_fields'], $data['taxonomies'] );
+		return new Target( $scope_id, $data['mb_fields'], $data['acf_fields'], $data['taxonomies'], $data['show_counts'], $data['limit_options'] );
 	}
 
 	/**

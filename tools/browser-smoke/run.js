@@ -301,9 +301,235 @@ async function caseJ(page) {
 	}
 }
 
+// Case K: result counts show on load and follow an AJAX update, in every control type.
+async function caseK(page) {
+	await page.goto(BASE + '/gbqf-counts/');
+	const form = '[data-gbqf-target-id="gbqf-loop-cnt-main"]';
+	const texts = (slug) => page.$$eval(
+		form + ' [data-gbqf-taxonomy="' + slug + '"] :is(option, .gbqf-filter-option span)',
+		// Other fixtures' terms are listed too, all with no results here.
+		(nodes) => nodes.map((n) => n.textContent.trim()).filter((t) => /^(Any$|Cnt )/.test(t) || !t.endsWith(' (0)')).join());
+	const expect = async (when, category, tag, topic) => {
+		for (const [slug, want] of [['category', category], ['post_tag', tag], ['gbqf_topic', topic]]) {
+			const got = await texts(slug);
+			check('K: ' + slug + ' ' + when, got === want, got);
+		}
+	};
+	const TAGS = 'Any,Cnt Blue (3),Cnt Red (2)';
+
+	await expect('on load', 'Cnt Animals (2),Cnt Dogs (3)', TAGS, 'Any,Cnt North (5),Cnt Town (3)');
+
+	const categories = await page.textContent(form + ' [data-gbqf-taxonomy="category"]');
+	check('K: a term with no results shows (0)', categories.includes('(0)'), categories);
+
+	await mark(page);
+	await page.focus(form + ' select[name$="[tag][]"]');
+	await page.selectOption(form + ' select[name$="[tag][]"]', { label: 'Cnt Blue (3)' });
+	await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', form + ' ' + STATUS, { timeout: 5000 });
+	await expect('after an update', 'Cnt Animals (1),Cnt Dogs (2)', TAGS, 'Any,Cnt North (3),Cnt Town (2)');
+	check('K: focus stays on the select', await page.evaluate(() => document.activeElement.tagName === 'SELECT'));
+	check('K: no navigation', await marked(page));
+}
+
+// Case L: options with no results are hidden, disabled, or removed (limitOptions).
+async function caseL(page) {
+	const form = (loop) => '[data-gbqf-target-id="gbqf-loop-cnt-' + loop + '"]';
+	const lim = form('limit');
+	const field = (slug) => lim + ' [data-gbqf-taxonomy="' + slug + '"]';
+	const color = lim + ' select[name$="[gbqf_color]"]';
+	// Each option of a field, marked "-" when hidden and "x" when disabled.
+	const state = (slug) => page.$$eval(field(slug) + ' :is(option, .gbqf-filter-option input)', (nodes) => nodes.map((n) => {
+		const box = n.tagName === 'OPTION' ? n : n.parentNode;
+		const mark = box.hidden ? '-' : (n.disabled ? 'x' : '');
+		return mark + (n.tagName === 'OPTION' ? n : n.nextElementSibling).textContent.trim();
+	}).filter((t) => /^[-x]?(Any$|Cnt )/.test(t)).join());
+	const expect = async (when, category, tag, topic) => {
+		for (const [slug, want] of [['category', category], ['post_tag', tag], ['gbqf_topic', topic]]) {
+			const got = await state(slug);
+			check('L: ' + slug + ' ' + when, got === want, got);
+		}
+	};
+	// Changes the color without moving focus, and waits for the swap.
+	const pick = async (value) => {
+		const done = page.waitForResponse((r) => r.url().includes('gbqf-counts'));
+		await page.$eval(color, (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, value);
+		await done;
+		await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', lim + ' ' + STATUS, { timeout: 5000 });
+	};
+
+	await page.goto(BASE + '/gbqf-counts/');
+	const full = ['Cnt Animals,-Cnt Dogs', 'Any,Cnt Blue,Cnt Red', 'Any,Cnt North,-Cnt Town'];
+	await expect('on load', ...full);
+	const shown = await page.$$eval(form('empty') + ' [data-gbqf-taxonomy]', (nodes) => nodes.filter((n) => n.offsetParent).length);
+	check('L: fields with no applicable term are hidden', shown === 0, shown);
+
+	await pick('red');
+	await expect('emptied tag', 'Cnt Animals,-Cnt Dogs', 'Any,Cnt Red', 'Any,Cnt North,-Cnt Town');
+	await pick('');
+	await expect('restored', ...full);
+
+	const animals = await page.$eval(field('category') + ' input:visible', (el) => el.value);
+	const north = await page.$eval(field('gbqf_topic') + ' input:not([value=""])', (el) => el.value);
+	const dogs = await page.$$eval(field('category') + ' label', (labels) => labels.find((l) => l.textContent.trim() === 'Cnt Dogs').querySelector('input').value);
+
+	// Selected options with no results stay usable, one of them never applying.
+	const url = new URL(BASE + '/gbqf-counts/');
+	url.searchParams.append('gbqf[gbqf-loop-cnt-limit][cat][]', dogs);
+	url.searchParams.append('gbqf[gbqf-loop-cnt-limit][tax][gbqf_topic][]', north);
+	await page.goto(url.toString());
+	await expect('with selections', 'Cnt Animals,Cnt Dogs', 'Any', 'Any,Cnt North,-Cnt Town');
+	check('L: "Any" stays enabled', await page.isEnabled(field('gbqf_topic') + ' input[value=""]'));
+	const emptyUrl = new URL(BASE + '/gbqf-counts/');
+	emptyUrl.searchParams.append('gbqf[gbqf-loop-cnt-empty][cat][]', animals);
+	await page.goto(emptyUrl.toString());
+	check('L: a selected option keeps its field visible', await page.isVisible(form('empty') + ' [data-gbqf-taxonomy="category"] input:checked'));
+
+	// A dropdown keeps a selected option with no results and drops the other.
+	const tag = lim.replace('cnt-limit', 'cnt-empty') + ' [data-gbqf-taxonomy="post_tag"] select';
+	await page.goto(BASE + '/gbqf-counts/');
+	const red = await page.$eval(form('main') + ' select[name$="[tag][]"]', (el) => [...el.options].find((o) => o.text.startsWith('Cnt Red')).value);
+	const tagUrl = new URL(BASE + '/gbqf-counts/');
+	tagUrl.searchParams.append('gbqf[gbqf-loop-cnt-empty][tag][]', red);
+	await page.goto(tagUrl.toString());
+	const options = await page.$$eval(tag + ' option', (nodes) => nodes.map((n) => n.textContent.trim()).join());
+	check('L: a dropdown keeps only the selected option of those that never apply', options === 'Any,Cnt Red', options);
+
+	await page.goto(BASE + '/gbqf-counts/');
+	await mark(page);
+	const box = field('category') + ' input[value="' + animals + '"]';
+	await page.focus(box);
+	// Every option empties while the checkbox has focus.
+	const done = page.waitForResponse((r) => r.url().includes('nomatch'));
+	await page.$eval(lim + ' form', (f) => { f.querySelector('input[name$="[search]"]').value = 'nomatch'; f.requestSubmit(); });
+	await done;
+	await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', lim + ' ' + STATUS, { timeout: 5000 });
+	check('L: the focused option is not disabled', await page.isEnabled(box));
+	await page.focus(lim + ' input[name$="[search]"]');
+	await page.waitForFunction((s) => document.querySelector(s).disabled, box, { timeout: 2000 });
+	await expect('emptied by search', 'xCnt Animals,-Cnt Dogs', 'Any', 'Any,xCnt North,-Cnt Town');
+	const cue = await page.$eval(box + ' + span', (el) => getComputedStyle(el).textDecorationLine);
+	check('L: a disabled option is struck through', cue === 'line-through', cue);
+	check('L: no navigation', await marked(page));
+}
+
+// Case M: with an Apply button, each change refreshes the options; the results wait.
+async function caseM(page) {
+	const UPDATED = 'Filter options updated';
+	for (const [loop, ajax] of [['apply', true], ['noajax', false]]) {
+		const form = '[data-gbqf-target-id="gbqf-loop-cnt-' + loop + '"]';
+		const status = form + ' ' + STATUS;
+		const color = form + ' select[name$="[gbqf_color]"]';
+		const search = form + ' input[name$="[search]"]';
+		// Each Cnt option of the form, marked "x" when disabled.
+		const state = () => page.$$eval(form + ' [data-gbqf-taxonomy] :is(option, .gbqf-filter-option input)', (nodes) => nodes
+			.map((n) => (n.disabled ? 'x' : '') + (n.tagName === 'OPTION' ? n : n.nextElementSibling).textContent.trim())
+			.filter((t) => /^x?Cnt /.test(t)).join());
+		const expect = async (when, want) => {
+			await page.waitForTimeout(1500);
+			const got = await state();
+			check('M ' + loop + ': options ' + when, got === want, got);
+		};
+		const said = async (when, want) => {
+			// The message lands a fetch and a delay later.
+			await page.waitForFunction(([sel, text]) => !text || document.querySelector(sel)?.textContent === text, [status, want], { timeout: 5000 }).catch(() => {});
+			const got = await page.textContent(status);
+			check('M ' + loop + ': status ' + when, got === want, got);
+		};
+		const results = () => page.locator('#gbqf-loop-cnt-' + loop + ' li').count();
+		const FULL = 'Cnt Animals (2),Cnt Dogs (3),Cnt Blue (3),Cnt Red (2)';
+		const BLUE = 'Cnt Animals (1),Cnt Dogs (1),Cnt Blue (2)';
+		let requests = 0;
+		const count = (r) => {
+			if (r.url().includes('gbqf-counts') && r.resourceType() === 'fetch') {
+				requests++;
+			}
+		};
+
+		await page.goto(BASE + '/gbqf-counts/');
+		await mark(page);
+		page.on('request', count);
+		check('M ' + loop + ': live region on load', await page.locator(status).count() === 1);
+		await expect('on load', FULL);
+
+		await page.selectOption(color, 'red');
+		await page.selectOption(color, 'blue');
+		await expect('after a burst', BLUE);
+		check('M ' + loop + ': one request per burst', requests === 1, requests);
+		await said('after a burst', UPDATED);
+		check('M ' + loop + ': results before Apply', await results() === 5);
+		check('M ' + loop + ': URL before Apply', new URL(page.url()).search === '', page.url());
+		check('M ' + loop + ': Reset stays hidden', await page.isHidden(form + ' ' + RESET));
+
+		await page.dispatchEvent(color, 'change');
+		await expect('with nothing changed', BLUE);
+		await said('with nothing changed', '');
+
+		await page.selectOption(color, '');
+		await expect('with the color cleared', FULL);
+
+		requests = 0;
+		await page.locator(search).pressSequentially('Lima Four');
+		await page.waitForTimeout(1000);
+		check('M ' + loop + ': no request while typing', requests === 0, requests);
+		await page.press(search, 'Tab');
+		await expect('after the search is committed', 'Cnt Animals (1),xCnt Dogs (0),Cnt Blue (1)');
+
+		// The older request is held: options are selectable meanwhile, and its late answer is ignored.
+		let hold;
+		const held = new Promise((resolve) => { hold = resolve; });
+		const red = (url) => url.href.includes('gbqf_color%5D=red');
+		await page.route(red, (route) => hold(route));
+		await page.selectOption(color, 'red');
+		const first = await held;
+		await expect('while a request runs', 'Cnt Animals (1),Cnt Dogs (0),Cnt Blue (1),Cnt Red (0)');
+		await page.fill(search, '');
+		await page.selectOption(color, 'blue');
+		await expect('after the newer request', BLUE);
+		await first.continue().catch(() => {});
+		await expect('after the older one answers', BLUE);
+		await page.unroute(red);
+
+		const counts = (url) => url.href.includes('gbqf-counts');
+		await page.route(counts, (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><p>no loop</p>' }));
+		await page.selectOption(color, '');
+		await expect('after a failed request', 'Cnt Animals (1),Cnt Dogs (1),Cnt Blue (2),Cnt Red (0)');
+		await said('after a failed request', '');
+		const tags = await page.$$eval(form + ' [data-gbqf-taxonomy="post_tag"] option', (nodes) => nodes.map((n) => n.textContent.trim()).join());
+		check('M ' + loop + ': terms that never apply stay out', tags === 'Any,Cnt Blue (2),Cnt Red (0)', tags);
+		check('M ' + loop + ': no navigation after a failure', await marked(page));
+		await page.unroute(counts);
+
+		// Apply cancels a pending refresh.
+		requests = 0;
+		await page.selectOption(color, 'red');
+		await page.click(form + ' button[type="submit"]');
+		await page.waitForURL(/red/);
+		await expect('after Apply', 'Cnt Animals (1),Cnt Dogs (2),Cnt Blue (1),Cnt Red (2)');
+		check('M ' + loop + ': Apply cancels the refresh', requests === (ajax ? 1 : 0), requests);
+		check('M ' + loop + ': results after Apply', await results() === 3);
+		await said('after Apply', ajax ? 'Showing 3 results' : '');
+		page.off('request', count);
+	}
+
+	// An auto-apply form makes its one request and no announcement of its own.
+	await page.goto(BASE + '/gbqf-counts/');
+	const main = '[data-gbqf-target-id="gbqf-loop-cnt-main"]';
+	let requests = 0;
+	page.on('request', (r) => {
+		if (r.resourceType() === 'fetch') {
+			requests++;
+		}
+	});
+	await page.selectOption(main + ' select[name$="[gbqf_color]"]', 'red');
+	await page.waitForTimeout(2000);
+	check('M auto: one request', requests === 1, requests);
+	const text = await page.textContent(main + ' ' + STATUS);
+	check('M auto: only the results sentence', text === 'Showing 2 of 3 results', text);
+}
+
 (async () => {
 	const browser = await chromium.launch();
-	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ];
+	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ, caseK, caseL, caseM];
 	// `node run.js D J` runs only those cases.
 	const only = process.argv.slice(2).map((letter) => 'case' + letter.toUpperCase());
 	if (only.some((name) => !all.some((c) => c.name === name))) {

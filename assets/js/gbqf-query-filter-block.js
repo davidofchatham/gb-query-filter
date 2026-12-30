@@ -423,6 +423,18 @@
                 default: '',
             },
 
+            // Result counts on taxonomy options.
+            showCounts: {
+                type: 'boolean',
+                default: false,
+            },
+
+            // Options with no results.
+            limitOptions: {
+                type: 'boolean',
+                default: true,
+            },
+
             // Matches the PHP registration. It was false here, so a block with AJAX switched off in
             // the editor omitted the attribute and the front end rendered AJAX on.
             enableAjax: {
@@ -486,6 +498,8 @@
                 categoriesControlType,
                 tagsControlType,
                 extraTaxonomiesControlType,
+                showCounts,
+                limitOptions,
                 enableAjax,
                 enableExtraTaxonomies,
                 enableApplyButton,
@@ -870,6 +884,20 @@
                             placeholder: __( 'Search…', 'gb-query-filter' ),
                             emptyText: __( 'Every public taxonomy is already added', 'gb-query-filter' ),
                             onAdd: ( slug ) => setTaxonomies( [ ...taxonomyList, { slug, controlType: 'checkboxes' } ] ),
+                        } ),
+                        el( ToggleControl, {
+                            __nextHasNoMarginBottom: true,
+                            label: __( 'Show result counts', 'gb-query-filter' ),
+                            checked: !! showCounts,
+                            onChange: ( checked ) => setAttributes( { showCounts: checked } ),
+                            help: __( 'Each option shows how many results match it with your other filters. Needs a target. The editor preview shows no counts.', 'gb-query-filter' ),
+                        } ),
+                        el( ToggleControl, {
+                            __nextHasNoMarginBottom: true,
+                            label: __( 'Remove or disable options with no results', 'gb-query-filter' ),
+                            checked: !! limitOptions,
+                            onChange: ( checked ) => setAttributes( { limitOptions: checked } ),
+                            help: __( 'Dropdowns remove options that would return nothing; checkboxes and buttons disable them. Terms that never apply to the loop are hidden. Needs a target. The editor preview shows none of this because it has no loop to count.', 'gb-query-filter' ),
                         } )
                     ),
 

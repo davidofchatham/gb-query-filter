@@ -121,6 +121,14 @@ The `/gbqf-searchbutton/` page (v15) carries six search blocks and no loop, one 
 
 The `/gbqf-applymode/` page (v16) carries four search blocks and no loop, for issue #18: AJAX off, no target ID, AJAX with a target, and AJAX with a target and the Apply button saved on. §20 reads each block's `data-gbqf-auto-apply` and its Apply button; the expected values are tabled in `manifest.php` `applymode`. The two failing cases of the old rule are the first two blocks, which applied on selection and so reloaded the page. A target ID that no loop on the page carries is not covered: the script finds nothing to swap and reloads on selection.
 
+### Result-counts page (v17, §22)
+
+A page, `/gbqf-counts/`, carries ten loops over five posts of its own post type `gbqf_item` (registered with the hierarchical taxonomy `gbqf_topic` in `schema.php`), so no other page's row count moves. §22 reads `data-gbqf-counts` on each loop root for FW-10's "Show result counts": a `main` loop whose block owns categories, tags, the custom taxonomy, search, and the color field; a loop with its own post list; a loop that a hook after GBQF's narrows; and loops with an offset, with the setting off, and with no filter block, which must carry nothing. Two loops are there for limitOptions (v19), which every `counts` loop using it gets by omitting the attribute, its default, while the others save it off (v21): `limit`, with two posts, so some terms never apply, and `empty`, whose own query matches nothing. Two more (v20) set both options and have the Apply button, `apply` with AJAX on and `noajax` with it off, for the refresh before Apply (case M). The post table and the reason for each number are in `manifest.php` `counts`. The browser smoke run reads the same page's labels (case K).
+
+### Result counts on the inherited-query archive (v18, §23)
+
+The v11 archive's claimed block also owns categories and has "Show result counts" on. §23 reads its counts with no filter, under a search, and from page 2, each scoped to the archive's four posts.
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.
@@ -152,7 +160,7 @@ Sections 1 and 3 pass — scoped targeting works by id, and forged params for an
 
 ## Running it
 
-`run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. Its header gives the form to call it with from Windows Git Bash. The stages by hand, for a full log:
+`run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. From Windows Git Bash, `bash tools/fixtures/query-filters/run.sh` relaunches itself inside WSL. The stages by hand, for a full log:
 
 ```bash
 # from the wp-litespeed env root, in WSL

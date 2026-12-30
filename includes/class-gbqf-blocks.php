@@ -146,6 +146,14 @@ class Blocks {
 						'type'    => 'string',
 						'default' => 'checkboxes',
 					),
+					'showCounts'                 => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+					'limitOptions'               => array(
+						'type'    => 'boolean',
+						'default' => true,
+					),
 					'enableAjax'                 => array(
 						'type'    => 'boolean',
 						'default' => true,
@@ -366,13 +374,6 @@ class Blocks {
 		$wrapper['data-gbqf-auto-apply']  = $auto_apply ? '1' : '0';
 		$wrapper['data-gbqf-enable-ajax'] = $enable_ajax ? '1' : '0';
 
-		$attr_pairs = array();
-		foreach ( $wrapper as $k => $v ) {
-			$attr_pairs[] = sprintf( '%s="%s"', esc_attr( $k ), esc_attr( $v ) );
-		}
-
-		$html = '<div ' . implode( ' ', $attr_pairs ) . '>';
-
 		// -----------------------
 		// CURRENT FILTER VALUES
 		// -----------------------
@@ -491,6 +492,25 @@ class Blocks {
 		// Taxonomies this block renders a control for, and so the only ones it owns.
 		$effective_taxonomies = $this->effective_taxonomies( $attributes );
 
+		// With no target there is no loop to count, and with no taxonomy no option.
+		$can_count     = '' !== $target_id && ! empty( $effective_taxonomies );
+		$show_counts   = $can_count && ! empty( $attributes['showCounts'] );
+		$limit_options = $can_count && ! empty( $attributes['limitOptions'] );
+
+		if ( $show_counts ) {
+			$wrapper['data-gbqf-show-counts'] = '1';
+		}
+		if ( $limit_options ) {
+			$wrapper['data-gbqf-limit-options'] = '1';
+		}
+
+		$attr_pairs = array();
+		foreach ( $wrapper as $k => $v ) {
+			$attr_pairs[] = sprintf( '%s="%s"', esc_attr( $k ), esc_attr( $v ) );
+		}
+
+		$html = '<div ' . implode( ' ', $attr_pairs ) . '>';
+
 		// -----------------------
 		// REGISTER TARGET & FORM FIELD NAME SETUP
 		// -----------------------
@@ -502,10 +522,12 @@ class Blocks {
 		\GBQF\Targeting::register(
 			$target_id,
 			array(
-				'scoped'     => ! empty( $target_id ),
-				'mb_fields'  => $mb_field_ids,
-				'acf_fields' => $acf_field_names,
-				'taxonomies' => array_keys( $effective_taxonomies ),
+				'scoped'        => ! empty( $target_id ),
+				'mb_fields'     => $mb_field_ids,
+				'acf_fields'    => $acf_field_names,
+				'taxonomies'    => array_keys( $effective_taxonomies ),
+				'show_counts'   => $show_counts,
+				'limit_options' => $limit_options,
 			)
 		);
 
@@ -766,7 +788,8 @@ class Blocks {
 				$data['control_type'],
 				$name,
 				$selected,
-				$button_class
+				$button_class,
+				$show_counts || $limit_options ? $slug : ''
 			);
 		}
 
@@ -992,10 +1015,14 @@ class Blocks {
 
 		// The live region sits outside the form and outside the swapped Query Loop, and
 		// is in the DOM from page load: a region added together with its text is often
-		// not announced. The script fills it after an AJAX swap; the attribute is what
-		// it says when the loop supplies no count.
-		if ( $enable_ajax ) {
-			$html .= '<div class="gbqf-status screen-reader-text" role="status" data-gbqf-fallback="' . esc_attr__( 'Results updated', 'gb-query-filter' ) . '"></div>';
+		// not announced. The script fills it after an AJAX swap, or after it refreshes
+		// the options of an Apply form; the attributes are what it says then, the first
+		// only when the loop supplies no count.
+		$can_refresh = $show_apply && ( $show_counts || $limit_options );
+
+		if ( $enable_ajax || $can_refresh ) {
+			$updated = $can_refresh ? ' data-gbqf-options-updated="' . esc_attr__( 'Filter options updated', 'gb-query-filter' ) . '"' : '';
+			$html   .= '<div class="gbqf-status screen-reader-text" role="status" data-gbqf-fallback="' . esc_attr__( 'Results updated', 'gb-query-filter' ) . '"' . $updated . '></div>';
 		}
 
 		$html .= '</div>';
@@ -1169,6 +1196,8 @@ class Blocks {
 	 * (ADR-0003). `$control_id` is the select's id and the stem of every checkbox
 	 * id and of the label id.
 	 *
+	 * @since Unreleased Added `$counted_taxonomy`.
+	 *
 	 * @param string $field_class   Classes after `gbqf-filter-field` on the wrapper.
 	 * @param string $label         Visible label text.
 	 * @param string $control_id    Block-scoped control id, unique per block.
@@ -1177,12 +1206,14 @@ class Blocks {
 	 * @param string $name          Input name.
 	 * @param int[]  $selected_ids  Selected term ids.
 	 * @param string $button_class  Sanitized option class tokens for `buttons`.
+	 * @param string $counted_taxonomy Taxonomy slug whose options the script updates from the loop's counts, or ''.
 	 * @return string Field markup.
 	 */
-	protected function taxonomy_field( $field_class, $label, $control_id, $terms, $control_type, $name, $selected_ids, $button_class ) {
+	protected function taxonomy_field( $field_class, $label, $control_id, $terms, $control_type, $name, $selected_ids, $button_class, $counted_taxonomy = '' ) {
 		$is_select = 'select' === $control_type;
+		$counted   = '' !== $counted_taxonomy ? ' data-gbqf-taxonomy="' . esc_attr( $counted_taxonomy ) . '"' : '';
 
-		$html  = '<div class="' . esc_attr( 'gbqf-filter-field ' . $field_class ) . '">';
+		$html  = '<div class="' . esc_attr( 'gbqf-filter-field ' . $field_class ) . '"' . $counted . '>';
 		$html .= $this->field_label( $label, $control_id, $is_select ? $control_id : '' );
 
 		if ( 'buttons' === $control_type ) {

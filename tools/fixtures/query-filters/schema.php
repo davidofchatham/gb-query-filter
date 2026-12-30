@@ -269,6 +269,24 @@ function gbqf_fixture_query_filters_archive_per_page( $query ) {
 
 	$manifest = require __DIR__ . '/manifest.php';
 	$query->set( 'posts_per_page', $manifest['archive']['per_page'] );
+
+	// §23: a site's own constraint, on request only. It drops one post, and its
+	// category clause names the default category first, which core then writes
+	// into `query_vars` as `cat`.
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Fixture flag.
+	if ( isset( $_GET['gbqfx_constrain'] ) ) {
+		$dropped = get_page_by_path( 'gbqf-delta', OBJECT, 'post' );
+		$query->set( 'post__not_in', array( $dropped ? $dropped->ID : 0 ) );
+		$query->set(
+			'tax_query',
+			array(
+				array(
+					'taxonomy' => 'category',
+					'terms'    => array( (int) get_option( 'default_category' ), (int) get_category_by_slug( 'gbqf-fixture' )->term_id ),
+				),
+			)
+		);
+	}
 }
 
 /**
@@ -287,6 +305,47 @@ function gbqf_fixture_query_filters_archive_render() {
 	if ( $page ) {
 		echo do_blocks( $page->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixture markup seeded by this blueprint.
 	}
+}
+
+/**
+ * The v17 result-counts page's post type and its hierarchical taxonomy.
+ */
+function gbqf_fixture_query_filters_counts_types() {
+	register_post_type(
+		'gbqf_item',
+		array(
+			'public'     => true,
+			'label'      => 'GBQF Items',
+			'taxonomies' => array( 'category', 'post_tag' ),
+		)
+	);
+	register_taxonomy(
+		'gbqf_topic',
+		'gbqf_item',
+		array(
+			'public'       => true,
+			'hierarchical' => true,
+			'label'        => 'GBQF Topics',
+		)
+	);
+}
+
+/**
+ * A v17 constraint added after GBQF's own hook, as another plugin might. The
+ * counts must obey it too.
+ *
+ * @param array $args       WP_Query args.
+ * @param array $attributes Query block attributes.
+ * @return array
+ */
+function gbqf_fixture_query_filters_late_constraint( $args, $attributes ) {
+	if ( isset( $attributes['htmlAttributes']['id'] ) && 'gbqf-loop-cnt-late' === $attributes['htmlAttributes']['id'] ) {
+		$post = get_page_by_path( 'gbqf-cnt-5', OBJECT, 'gbqf_item' );
+		if ( $post ) {
+			$args['post__not_in'] = array( $post->ID );
+		}
+	}
+	return $args;
 }
 
 /**
@@ -323,6 +382,12 @@ function gbqf_fixture_query_filters_register() {
 		gbqf_fixture_query_filters_acf_group();
 	}
 
+	if ( did_action( 'init' ) ) {
+		gbqf_fixture_query_filters_counts_types();
+	} else {
+		add_action( 'init', 'gbqf_fixture_query_filters_counts_types', 5 );
+	}
+	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_late_constraint', 30, 2 );
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_or_presets', 19, 2 );
 	add_filter( 'generateblocks_query_wp_query_args', 'gbqf_fixture_query_filters_probe_search', 21, 2 );
 	add_action( 'wp_footer', 'gbqf_fixture_query_filters_print_probe' );
