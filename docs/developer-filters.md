@@ -44,7 +44,7 @@ The radios are not given the `screen-reader-text` class. One plugin rule hides t
 A filter only narrows what the Query Loop already shows. Existing query arguments stay in force:
 
 - `tax_query` and `meta_query`: the existing query is kept as one nested group with its own relation, and GBQF's clauses are ANDed beside it, never added inside it (inside an OR group they would widen the loop).
-- Categories and tags: added as `tax_query` clauses (`include_children` false), not merged into `category__in` or `tag__in`, whose existing IDs WordPress would OR with the new ones.
+- Categories and tags: added as `tax_query` clauses (a category includes its child categories), not merged into `category__in` or `tag__in`, whose existing IDs WordPress would OR with the new ones.
 - Search (`s`): combined with any existing search term by default (WordPress requires every term). With `gbqf_preserve_search` off, the visitor's search replaces it.
 - Only the taxonomies a filter block renders a control for, and the custom fields it declares, are read from its URL parameters. Any other taxonomy or field in its namespace is ignored.
 

@@ -177,8 +177,7 @@ class Counts {
 	/**
 	 * How many of the posts each term would return.
 	 *
-	 * Matches the filter clauses: categories and tags match directly assigned
-	 * posts only, every other taxonomy includes child terms. Keep in step with
+	 * A parent term includes its children's posts. Keep in step with
 	 * `include_children` in Filters::apply_filters_to_gb_query().
 	 *
 	 * @since Unreleased
@@ -205,15 +204,15 @@ class Counts {
 		);
 		// phpcs:enable
 
-		$direct_only = in_array( $taxonomy, array( 'category', 'post_tag' ), true );
-		$posts       = array(); // Term id => post ids as keys, so a post counts once per term.
+		$branches = array(); // Term id => itself and its ancestors.
+		$posts    = array(); // Term id => post ids as keys, so a post counts once per term.
 
 		foreach ( $rows as $row ) {
-			$term_ids = array( (int) $row->term_id );
-			if ( ! $direct_only ) {
-				$term_ids = array_merge( $term_ids, get_ancestors( (int) $row->term_id, $taxonomy, 'taxonomy' ) );
+			$id = (int) $row->term_id;
+			if ( ! isset( $branches[ $id ] ) ) {
+				$branches[ $id ] = array_merge( array( $id ), get_ancestors( $id, $taxonomy, 'taxonomy' ) );
 			}
-			foreach ( $term_ids as $term_id ) {
+			foreach ( $branches[ $id ] as $term_id ) {
 				$posts[ $term_id ][ $row->object_id ] = true;
 			}
 		}

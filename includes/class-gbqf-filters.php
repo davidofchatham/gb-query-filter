@@ -665,22 +665,21 @@ class Filters {
 		// becomes a tax_query clause, never a merge into category__in or
 		// tag__in, whose existing values WordPress would OR with ours.
 		$owned  = $target->taxonomies();
-		$routes = array(); // Each: taxonomy, term ids, include children.
+		$routes = array(); // Each: taxonomy, term ids.
 		if ( in_array( 'category', $owned, true ) ) {
-			// The cat and tag routes keep category__in semantics: no children.
-			$routes[] = array( 'category', $params->get_cat_ids(), false );
+			$routes[] = array( 'category', $params->get_cat_ids() );
 		}
 		if ( in_array( 'post_tag', $owned, true ) ) {
-			$routes[] = array( 'post_tag', $params->get_tag_ids(), false );
+			$routes[] = array( 'post_tag', $params->get_tag_ids() );
 		}
 		foreach ( $params->get_tax_terms() as $slug => $term_ids ) {
 			if ( in_array( $slug, $owned, true ) ) {
-				$routes[] = array( $slug, $term_ids, true );
+				$routes[] = array( $slug, $term_ids );
 			}
 		}
 
 		$tax_clauses = array();
-		foreach ( $routes as list( $slug, $term_ids, $children ) ) {
+		foreach ( $routes as list( $slug, $term_ids ) ) {
 			if ( ! empty( $term_ids ) ) {
 				$tax_clauses[] = array(
 					Counts::FIELD_KEY  => $slug,
@@ -688,7 +687,7 @@ class Filters {
 					'field'            => 'term_id',
 					'terms'            => $term_ids,
 					'operator'         => 'IN',
-					'include_children' => $children,
+					'include_children' => true,
 				);
 			}
 		}
