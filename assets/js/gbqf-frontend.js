@@ -268,6 +268,9 @@
                     }
 
                     if (limitOptions) {
+                        if (select) { // Only "All" left.
+                            select.disabled = select.options.length === 1 && select !== focused;
+                        }
                         var useful = anyLeft && cannotNarrow.indexOf( taxonomy ) === -1;
                         field.hidden = !useful && !anySelected && !field.contains( focused );
                     }

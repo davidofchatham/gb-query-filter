@@ -188,6 +188,7 @@
     text-decoration: line-through;
 }
 
+.gbqf-query-filter-block select:disabled,
 .gbqf-query-filter-block .gbqf-filter-button:has(input:disabled) {
     border-style: dashed;
 }

@@ -87,7 +87,7 @@ A Query block set to inherit the template's query (an archive, for example) work
 Two settings in the block's Taxonomies panel tell visitors what each taxonomy option would return:
 
 - **Show result counts** (off by default): each option reads like "News (12)", the number of results that match it together with your other filters.
-- **Remove or disable options with no results** (on by default): terms with no posts in the Query Loop are hidden, and a filter left with none of them is hidden too. So is a filter whose every term is on every post in the loop, because choosing one would change nothing; it shows again while it has a selection. Options emptied by your other filters are disabled in checkboxes and buttons and removed from dropdowns. A selected option always stays.
+- **Remove or disable options with no results** (on by default): terms with no posts in the Query Loop are hidden, and a filter left with none of them is hidden too. So is a filter whose every term is on every post in the loop, because choosing one would change nothing; it shows again while it has a selection. Options emptied by your other filters are disabled in checkboxes and buttons and removed from dropdowns, and a dropdown with only "All" left is disabled. A selected option always stays.
 
 In a form with an Apply button, the options update as selections change, while the results wait for Apply.
 

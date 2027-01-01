@@ -37,10 +37,16 @@ Two things need separating, and the original version of this ADR conflated them:
   - It is enforced at render, not by an editor warning, so blocks already saved are covered. A visible "this reloads the page" notice might meet 3.2.2 but would leave the lost place and focus, so it was rejected.
   - Two reloads remain and are accepted: a failed AJAX request falls back to one full submit, and a target ID that matches no element on the page (a setup mistake, logged in debug mode) still reloads on selection.
 
-- **Options with no results (decided 2026-12-28, FW-10).**
-  - An option the other filters have emptied gets native `disabled` in checkboxes and buttons, not `aria-disabled`: the latter needs script to block selection and can trap arrow keys in a radio group. The state has a visual cue beyond color and dimming, on buttons too. Dropdowns remove the option instead.
+- **Options with no results (decided 2026-12-28, FW-10; the dropdown and hidden filter rules 2027-01-01, FW-17).**
+  - An option the other filters have emptied gets native `disabled` in checkboxes and buttons, not `aria-disabled`: the latter needs script to block selection and can trap arrow keys in a radio group. The state has a visual cue beyond color and dimming, on buttons too. Dropdowns remove the option instead, and a dropdown with only "All" left is natively disabled, with a dashed border as the cue.
   - A selected option stays usable whatever its count. The option or field that has focus is never disabled or hidden until focus leaves it.
+  - A filter that cannot narrow the loop, because every term it offers is on every post, is hidden with its label unless it has a selection.
   - After a refresh before Apply, the live region says "Filter options updated", only if some option's number or availability changed since the last completed update, on the same delay as the results sentence. Re-enabling options while the request runs does not count. After an AJAX results update only the results sentence is spoken.
+
+- **Child terms (decided 2027-01-01, FW-17).**
+  - Checkboxes and dropdown options are indented under their parent. An indent is visual only (1.3.1), so a child checkbox also carries hidden text naming its direct parent: "Dogs, in Animals".
+  - Known limit: a dropdown conveys the parent by order and indent alone. An `<option>` holds no hidden text, an `<optgroup>` would make the parent unselectable, and visible "Animals: Dogs" labels were rejected as noise.
+  - A button row wraps, so it has the tree order and no indent, and shows no relationship that assistive technology would miss.
 
 **The existing codebase is unaudited.** No formal WCAG audit has been run against the current plugin. Compliance of code we have not touched is *unverified* — do not assume it conforms, and do not state in docs or release notes that the plugin "is WCAG 2.2 AA compliant." A full baseline audit is a separate, open task (track it as an issue under `.scratch/` per the issue-tracker convention).
 
