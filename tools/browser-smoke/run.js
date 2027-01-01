@@ -527,9 +527,55 @@ async function caseM(page) {
 	check('M auto: only the results sentence', text === 'Showing 2 of 3 results', text);
 }
 
+// Case N: a taxonomy filter that cannot narrow its loop is hidden (FW-17).
+async function caseN(page) {
+	const form = (loop) => '[data-gbqf-target-id="gbqf-loop-cnt-' + loop + '"]';
+	const idle = form('idle');
+	const field = (slug) => idle + ' [data-gbqf-taxonomy="' + slug + '"]';
+	const visible = (root) => page.$$eval(root + ' [data-gbqf-taxonomy]', (nodes) => nodes.filter((n) => n.offsetParent).map((n) => n.getAttribute('data-gbqf-taxonomy')).join());
+	const expect = async (when, root, want) => {
+		const got = await visible(root);
+		check('N: fields ' + when, got === want, got);
+	};
+	const pick = async (root, value) => {
+		await page.$eval(root + ' select[name$="[gbqf_color]"]', (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, value);
+		await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', root + ' ' + STATUS, { timeout: 5000 });
+	};
+	const id = (slug, name) => page.$$eval(field(slug) + ' :is(option, input)', (nodes, text) => nodes.find((n) => (n.tagName === 'OPTION' ? n : n.nextElementSibling).textContent.trim().startsWith(text)).value, name);
+
+	await page.goto(BASE + '/gbqf-counts/');
+	await expect('on load', idle, 'post_tag');
+	await expect('with a lone term that only some posts have', form('limit'), 'category,post_tag,gbqf_topic');
+	const dogs = await id('category', 'Cnt Dogs');
+	const town = await id('gbqf_topic', 'Cnt Town');
+
+	// The posts before any filter decide, so filtering neither hides nor shows a field.
+	await pick(idle, 'blue');
+	await expect('after a filter', idle, 'post_tag');
+	await pick(form('limit'), 'red');
+	await expect('when a filter leaves only posts with the lone term', form('limit'), 'category,post_tag,gbqf_topic');
+
+	const url = new URL(BASE + '/gbqf-counts/');
+	url.searchParams.append('gbqf[gbqf-loop-cnt-idle][cat][]', dogs);
+	url.searchParams.append('gbqf[gbqf-loop-cnt-idle][tax][gbqf_topic][]', town);
+	await page.goto(url.toString());
+	await expect('with a selection', idle, 'category,post_tag,gbqf_topic');
+	const box = field('category') + ' input[value="' + dogs + '"]';
+	const text = await page.textContent(box + ' + span');
+	check('N: a selected option keeps its count', text === 'Cnt Dogs (3)', text);
+
+	await page.uncheck(box);
+	await page.waitForURL((u) => !u.search.includes('cat'), { timeout: 5000 });
+	await page.waitForTimeout(300);
+	await expect('while the cleared field has focus', idle, 'category,post_tag,gbqf_topic');
+	await page.focus(idle + ' input[name$="[search]"]');
+	await page.waitForTimeout(300);
+	await expect('once focus has left', idle, 'post_tag,gbqf_topic');
+}
+
 (async () => {
 	const browser = await chromium.launch();
-	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ, caseK, caseL, caseM];
+	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ, caseK, caseL, caseM, caseN];
 	// `node run.js D J` runs only those cases.
 	const only = process.argv.slice(2).map((letter) => 'case' + letter.toUpperCase());
 	if (only.some((name) => !all.some((c) => c.name === name))) {

@@ -33,6 +33,7 @@ It prints only failures and a total; a case that threw shows the failing line an
 - K: result counts show on load and follow an AJAX update in checkboxes, a dropdown, and buttons, with focus left in place.
 - L: with options limited, each control type hides terms that never apply, disables or removes emptied ones, and restores them; selected options stay, and a focused one is not disabled until focus leaves it.
 - M: with an Apply button, AJAX on and off, each change refreshes the options while the results, URL, and Reset wait; a burst makes one request and one announcement, out-of-order and failed refreshes are ignored, Apply cancels a pending one, and an auto-apply form makes no extra request.
+- N: a filter whose every term is on every post is hidden, label included, and stays visible while it has a selection or focus; filtering the loop does not change which filters those are.
 
 A console error or an uncaught page error in any case fails the run, except that J ignores React development warnings that do not name this plugin.
 
