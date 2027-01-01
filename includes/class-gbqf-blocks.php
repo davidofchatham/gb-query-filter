@@ -499,10 +499,6 @@ class Blocks {
 		// Custom fields: one UI group per field.
 		foreach ( $fields as $field ) {
 			$is_acf = $field instanceof ACF_Field;
-			// With ACF inactive its fields render nothing; a Meta Box field falls back to a text input.
-			if ( $is_acf && ! function_exists( 'acf_get_field' ) ) {
-				continue;
-			}
 			$source = $is_acf ? 'acf' : 'metabox';
 			$html  .= $this->meta_field(
 				'gbqf-filter-' . $source . ' gbqf-filter-' . $source . '-' . $field->id(),

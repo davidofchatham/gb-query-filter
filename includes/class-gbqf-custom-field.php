@@ -144,7 +144,9 @@ abstract class Custom_Field {
 	}
 
 	/**
-	 * The fields a filter block lists, Meta Box before ACF, each in its saved order.
+	 * The available fields a filter block lists, Meta Box before ACF, each in its
+	 * saved order. A field is available only when its plugin is active and its
+	 * integration is on. A name listed in both integrations is the Meta Box field.
 	 *
 	 * @since Unreleased
 	 *
@@ -153,14 +155,20 @@ abstract class Custom_Field {
 	 */
 	public static function from_attributes( array $attributes ) {
 		$fields = array();
-		foreach ( self::listed( $attributes, 'enableMetaBoxFilter', 'metaBoxFields', 'metaBoxFieldId' ) as $id => $control_type ) {
-			$fields[] = new Meta_Box_Field( $id, $control_type );
+		if ( Meta_Box_Field::is_available() ) {
+			foreach ( self::listed( $attributes, 'enableMetaBoxFilter', 'metaBoxFields', 'metaBoxFieldId' ) as $id => $control_type ) {
+				$fields[ $id ] = new Meta_Box_Field( $id, $control_type );
+			}
 		}
-		foreach ( self::listed( $attributes, 'enableAcfFilter', 'acfFields', 'acfFieldId' ) as $id => $control_type ) {
-			$fields[] = new ACF_Field( $id, $control_type );
+		if ( ACF_Field::is_available() ) {
+			foreach ( self::listed( $attributes, 'enableAcfFilter', 'acfFields', 'acfFieldId' ) as $id => $control_type ) {
+				if ( ! isset( $fields[ $id ] ) ) {
+					$fields[ $id ] = new ACF_Field( $id, $control_type );
+				}
+			}
 		}
 
-		return $fields;
+		return array_values( $fields );
 	}
 
 	/**

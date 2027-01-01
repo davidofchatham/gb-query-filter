@@ -19,6 +19,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Meta_Box_Field extends Custom_Field {
 
 	/**
+	 * Whether Meta Box is active and its integration is on.
+	 *
+	 * @since Unreleased
+	 *
+	 * @return bool
+	 */
+	public static function is_available() {
+		return Settings::is_metabox_enabled() && function_exists( 'rwmb_get_registry' );
+	}
+
+	/**
 	 * Read a Meta Box field's label and choices.
 	 *
 	 * @since Unreleased
@@ -77,10 +88,6 @@ final class Meta_Box_Field extends Custom_Field {
 	 * @return array|null
 	 */
 	public function clause( array $raw_meta ) {
-		if ( ! Settings::is_metabox_enabled() ) {
-			return null;
-		}
-
 		$values = $this->ticked( $raw_meta );
 		if ( empty( $values ) ) {
 			return null;
@@ -109,7 +116,7 @@ final class Meta_Box_Field extends Custom_Field {
 	 */
 	public static function editor_fields() {
 		$fields = array();
-		if ( Settings::is_metabox_enabled() && function_exists( 'rwmb_get_registry' ) ) {
+		if ( self::is_available() ) {
 			$registry = \rwmb_get_registry( 'meta_box' );
 			if ( $registry && method_exists( $registry, 'all' ) ) {
 				foreach ( $registry->all() as $box ) {

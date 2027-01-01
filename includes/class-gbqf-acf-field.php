@@ -19,6 +19,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class ACF_Field extends Custom_Field {
 
 	/**
+	 * Whether ACF is active and its integration is on.
+	 *
+	 * @since Unreleased
+	 *
+	 * @return bool
+	 */
+	public static function is_available() {
+		return Settings::is_acf_enabled() && function_exists( 'acf_get_field' );
+	}
+
+	/**
 	 * Read an ACF field's label and choices, and settle its control type.
 	 *
 	 * A true/false field is a Yes/No choice, shown as buttons or else as radios.
@@ -30,7 +41,7 @@ final class ACF_Field extends Custom_Field {
 	 * @return array See Custom_Field::definition().
 	 */
 	protected function definition( $id, $control_type ) {
-		$field        = function_exists( 'acf_get_field' ) ? acf_get_field( $id ) : false;
+		$field        = acf_get_field( $id );
 		$control_type = $this->effective_control_type( $field, $control_type );
 		$choices      = isset( $field['choices'] ) && is_array( $field['choices'] ) ? $field['choices'] : array();
 
@@ -64,10 +75,6 @@ final class ACF_Field extends Custom_Field {
 	 * @return array|null
 	 */
 	public function clause( array $raw_meta ) {
-		if ( ! Settings::is_acf_enabled() ) {
-			return null;
-		}
-
 		$group = array( 'relation' => 'OR' );
 		foreach ( $this->ticked( $raw_meta ) as $value ) {
 			$group[] = array(
@@ -94,7 +101,7 @@ final class ACF_Field extends Custom_Field {
 	 */
 	public static function editor_fields() {
 		$fields = array();
-		if ( Settings::is_acf_enabled() && function_exists( 'acf_get_field_groups' ) ) {
+		if ( self::is_available() && function_exists( 'acf_get_field_groups' ) ) {
 			$field_groups = acf_get_field_groups();
 			foreach ( is_array( $field_groups ) ? $field_groups : array() as $group ) {
 				if ( empty( $group['key'] ) ) {

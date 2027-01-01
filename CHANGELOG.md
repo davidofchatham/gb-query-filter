@@ -17,6 +17,8 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 - **The choice that clears a filter now says "All" instead of "Any"**, in every dropdown, radio list, and button row, custom fields included. A translation of "Any" no longer applies to it.
 
 ### Fixed
+- **Turning the Meta Box or ACF integration off left its filter controls on the page.** Choosing a value then did nothing. Those controls are now hidden, as they are when the plugin is deactivated, and come back when the integration does.
+- **A field name chosen under both Meta Box and ACF showed two controls.** They shared one URL value. One control now shows, the Meta Box one.
 - **The editor sidebar's "Add custom field" picker listed no Meta Box fields.** Fields from registered Meta Box groups now appear. Filters already saved on a block were not affected.
 - **Some ACF filters returned no results.** A Select field with **Select multiple values** on found nothing with its automatic dropdown, as did a checkbox field set to a select, radio, button, or text control, and a single-value field set to checkboxes. All of these now match.
 - **An ACF filter could be active while its control showed nothing selected.** This happened when a link's value did not fit the control, such as an old link to a checkbox field that is now a dropdown; a text input showed the word "Array". Each control now shows the value from the link, or the first of several where it can hold only one.

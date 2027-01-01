@@ -1,6 +1,6 @@
 # Meta Box & ACF Integrations
 
-Both integrations are optional, enabled per-plugin via the admin settings page, and surface custom fields as filter controls. Selected values flow through the unified `gbqf_meta[field_name]=value` URL namespace regardless of source — the field's source (Meta Box vs ACF) is determined internally from the block configuration.
+Both integrations are optional, enabled per-plugin via the admin settings page, and surface custom fields as filter controls. A field is available only when its plugin is active and its integration is on: otherwise a saved block renders no control for it and does not filter on it, and it keeps its field list for when the integration returns. Selected values flow through the unified `gbqf_meta[field_name]=value` URL namespace regardless of source — the field's source (Meta Box vs ACF) is determined internally from the block configuration.
 
 ## Meta Box
 
@@ -35,4 +35,4 @@ Auto-detection:
 
 ## Edge case
 
-If the same field name is configured in both integrations on one block, both code paths process it. This is not specially handled — avoid configuring a field name in both.
+A field name configured in both integrations on one block is one filter: the Meta Box field is used, or the ACF field when the Meta Box integration is unavailable.
