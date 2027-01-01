@@ -162,7 +162,7 @@ Detail home: the list above is the whole scope; the reasons are in the maintaine
 
 Progress: Not started. The gaps were read from source on 2027-01-01 at `84416d0`, not run.
 
-Blocked by: —  •  Interacts with: FW-8 (both touch the control renderers)
+Blocked by: —  •  Interacts with: FW-8 (closed) (both touch the control renderers)
 
 ### Accessibility
 
@@ -176,19 +176,11 @@ Progress: An agent pass ran 2026-10-15 against 0.4.0 (`61715a8`) on GeneratePres
 
 Open: The human pass over the rows the agent pass marked needs-AT or needs-judgment.
 
-Blocked by: —  •  Interacts with: FW-1, FW-8, FW-9 (closed), FW-10 (closed), FW-11 (closed)
+Blocked by: —  •  Interacts with: FW-1, FW-8 (closed), FW-9 (closed), FW-10 (closed), FW-11 (closed)
 
 ### Code health
 
-#### FW-8 — Split the filter block render function
-
-`Blocks::render_query_filter_block()` resolves fields, registers the Target, loads field definitions and renders every control in one function, with three near-copy radio-group renderers and two near-copy field-list parsers. Split it by job and reuse `button_group()`, with no markup change.
-
-Detail home: `.scratch/render-split/spec.md`
-
-Progress: Not started. Found in a whole-repo audit on 2026-12-10.
-
-Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers), FW-10 (closed) (counts and disabled state touch the same renderers), FW-17 (its wording and indentation changes touch the same renderers)
+Nothing open.
 
 ## Closed / retired
 
@@ -199,6 +191,7 @@ Append-only ledger. Ids are **permanent**: a retired `FW-N` is never reused or r
 | FW-4 | Targeting module follow-ups | Three follow-ups to the 0.4.0 targeting module: the deprecated `Filters::register_target()` shim dropped, a repo-wide WPCS pass with a blocking phpcs workflow, and field labels built from the rendered control instead of a predicate that re-derived the render cascade. | `2b06351`, PR #3 (`7583ae2`), `61715a8`; `docs/design-history/targeting-module.md` |
 | FW-5 | Reset the Query page key on filter change | Only the AJAX path failed: it kept `query-{id}-page`, so narrowing a filter from page 3 to a one-page result came back empty. Fixed in JS and in the server-rendered Reset URL, with a paging fixture page. | `68cb68f`; `docs/design-history/ajax-page-reset.md` |
 | FW-6 | Button filter control | A `buttons` control type: a labelled group of native radios with a leading "Any", styled by block-wide class boxes for the options, Apply and Reset. The checked look is pure CSS (`:has(input:checked)`), so the planned active-class box and JS toggle were dropped mid-build. The class picker is deferred to FW-7. | PR #9 (`5a5bd5d`); `docs/design-history/button-filters.md` |
+| FW-8 | Split the filter block render function | Meta Box and ACF fields share one renderer, and every radio group and dropdown, taxonomies included, comes from one helper each. The form markup did not change. Two display bugs found on the way were fixed first, and a fixture page now renders every custom field control. | `3ef26db`, `5954331`, `c6c6cf5`, CHANGELOG `[Unreleased]`; `docs/design-history/render-split.md` |
 | FW-9 | Browser smoke run for AJAX, front-end JS and the editor | A local Playwright run (`tools/browser-smoke/`) over the AJAX announcer and focus handling, the front-end basics, and saving from the editor sidebar. Not a release gate and not run in CI. | `f38d82a`, `6488848`; `docs/design-history/browser-smoke.md` |
 | FW-10 | Facet counts and unavailable options for taxonomy filters | Optional result counts on taxonomy options, and options with no results hidden, disabled, or removed (on by default), refreshed before Apply. Ships without a cache: on 5,000 posts with no persistent object cache, a median 46 to 67 ms added per uncached render. Custom fields are FW-16. A screen reader run is not recorded. | `a1d0419`, CHANGELOG `[Unreleased]`; `docs/design-history/result-counts.md` |
 | FW-11 | Optional Search button for the search filter | An off-by-default submit button beside the search input, showing a magnifier icon, "Search", or both, with its own class box. A screen reader run was not done. | `69ea74e`, CHANGELOG `[Unreleased]`; `docs/design-history/search-button.md` |
