@@ -552,6 +552,7 @@
 
             // A block saved before `taxonomies` existed shows its legacy settings as the list;
             // the first edit writes `taxonomies`, which then wins on the server.
+            // Must agree with Blocks::effective_taxonomies().
             const legacyTaxonomies = () => {
                 const list = [];
                 if ( enableCategories ) {
@@ -565,6 +566,8 @@
                         .split( ',' )
                         .map( ( v ) => v.trim().toLowerCase() )
                         .filter( Boolean )
+                        // Categories and tags have their own legacy toggles; they were never extras.
+                        .filter( ( slug ) => slug !== 'category' && slug !== 'post_tag' )
                         .forEach( ( slug ) => list.push( { slug, controlType: extraTaxonomiesControlType } ) );
                 }
                 return list.filter( ( t, i ) => list.findIndex( ( u ) => u.slug === t.slug ) === i );

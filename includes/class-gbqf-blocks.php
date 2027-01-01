@@ -613,6 +613,7 @@ class Blocks {
 			if ( ! empty( $attributes['enableExtraTaxonomies'] ) && ! empty( $attributes['extraTaxonomies'] ) ) {
 				foreach ( explode( ',', (string) $attributes['extraTaxonomies'] ) as $slug ) {
 					// Categories and tags have their own legacy toggles; they were never extras.
+					// legacyTaxonomies() in the editor script must agree.
 					if ( in_array( trim( strtolower( $slug ) ), array( 'category', 'post_tag' ), true ) ) {
 						continue;
 					}

@@ -23,6 +23,7 @@ All notable changes to GB Query Filter are documented here. Format follows [Keep
 - **Some ACF filters returned no results.** A Select field with **Select multiple values** on found nothing with its automatic dropdown, as did a checkbox field set to a select, radio, button, or text control, and a single-value field set to checkboxes. All of these now match.
 - **An ACF filter could be active while its control showed nothing selected.** This happened when a link's value did not fit the control, such as an old link to a checkbox field that is now a dropdown; a text input showed the word "Array". Each control now shows the value from the link, or the first of several where it can hold only one.
 - **A custom field with its own empty choice, such as "Select a color", listed it as an option that filtered nothing.** Dropdowns and radio buttons showed it beside "Any", and checkboxes showed an extra box. They now leave it out, as buttons already did.
+- **The editor could list a Categories or Tags filter that the page did not show**, on a block saved with either one among its additional taxonomies. The next change to the block's taxonomies then added that filter to the page. The editor now leaves them out, as the page does.
 
 ## [0.7.0] - 2026-12-22
 
