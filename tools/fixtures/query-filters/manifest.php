@@ -451,8 +451,8 @@ return array(
 	 * field, and neither owns the other's. The disjointness is the test: both
 	 * fields live in the same `[meta]` namespace within a block's own scope, so
 	 * the ONLY thing that can stop `gbqf[gbqf-loop-scoped][meta][gbqf_size]`
-	 * from filtering is the ownership check in `Filters::get_meta_filters()` /
-	 * `get_acf_filters()`. If those lists were dropped, ignored, or taken off
+	 * from filtering is that `Filters` asks only the Target's fields for a
+	 * clause. If those lists were dropped, ignored, or taken off
 	 * the wrong target, an unowned field would filter and the harness sees it.
 	 *
 	 * Splitting them MB-vs-ACF rather than giving each block a different MB

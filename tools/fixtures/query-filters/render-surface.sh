@@ -675,7 +675,7 @@ check_refs "${SL}" 'search-label page'
 # what makes it unmistakable.
 #
 # This is the first assertion that a Target carries anything BEYOND a scope: the
-# field list travels with the matched target, and get_meta_filters() is handed
+# field list travels with the matched target, and Filters is handed
 # it rather than deriving one.
 # ---------------------------------------------------------------------------
 echo ""
@@ -732,8 +732,8 @@ expect "${ACF}" "${M_LEGACY}"   4 'legacy loop untouched by an ACF field filter'
 #     (blueprint v3)
 #
 # The ownership rule, and the reason it is not merely tidiness: a filter block
-# declares which fields it filters on, and `Filters::get_meta_filters()` /
-# `get_acf_filters()` skip any key not in that list. Without it, ANY meta key
+# declares which fields it filters on, and `Filters` asks only those
+# fields for a clause, so any other key is ignored. Without it, ANY meta key
 # becomes filterable by anyone who can write a URL — including keys the site
 # never meant to expose, on a loop the block legitimately owns. That is a
 # narrower leak than invariant 2 but the same family, and it is the thing these
@@ -1162,7 +1162,7 @@ fi
 # ---------------------------------------------------------------------------
 # 16. Several values on one custom field (blueprint v12, issue #16).
 #
-# Meta Box: Filters::get_meta_filters() read an array value with reset(), so of
+# Meta Box: the query side read an array value with reset(), so of
 # several ticked values only the first filtered. They are now ORed, as the ACF
 # values in section 12 are. No Meta Box control emits an array, so the request is
 # built by hand.

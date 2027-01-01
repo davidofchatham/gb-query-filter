@@ -83,8 +83,8 @@ if ( 'targeted' !== $scope ) {
 // own settings, and they are separate failure modes:
 //
 // plugin missing  -> the field never registers, the control renders empty
-// GBQF toggle off -> Filters::get_meta_filters() returns [] before it looks
-// at anything, so the field filter silently does nothing
+// GBQF toggle off -> Custom_Field::from_attributes() lists none of that
+// integration's fields, so no control renders and nothing filters
 //
 // Either one turns sections 7-9 into assertions that "the unowned field did not
 // filter" — which passes, loudly and wrongly, because NO field filtered.
