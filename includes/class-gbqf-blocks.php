@@ -809,7 +809,7 @@ class Blocks {
 	protected function mb_definition( $field_id, $control_type ) {
 		$field = null;
 
-		// 1) Try Meta Box field registry first (your Meta Box expects at least 2 args).
+		// 1) Try the Meta Box field registry first; its get() also takes an object type.
 		if ( function_exists( 'rwmb_get_registry' ) ) {
 			$registry = \rwmb_get_registry( 'field' );
 			if ( $registry && is_object( $registry ) && method_exists( $registry, 'get' ) ) {
