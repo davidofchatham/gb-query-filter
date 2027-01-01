@@ -335,12 +335,6 @@ class Blocks {
 		$hide_search_label = ! empty( $attributes['hideSearchLabel'] );
 		$enable_ajax       = array_key_exists( 'enableAjax', $attributes ) ? (bool) $attributes['enableAjax'] : true;
 		$enable_apply      = array_key_exists( 'enableApplyButton', $attributes ) ? (bool) $attributes['enableApplyButton'] : false;
-		$enable_mb_filter  = array_key_exists( 'enableMetaBoxFilter', $attributes ) ? (bool) $attributes['enableMetaBoxFilter'] : false;
-		$mb_field_ids_raw  = isset( $attributes['metaBoxFieldId'] ) ? (string) $attributes['metaBoxFieldId'] : '';
-		$mb_fields_attr    = ( isset( $attributes['metaBoxFields'] ) && is_array( $attributes['metaBoxFields'] ) ) ? $attributes['metaBoxFields'] : array();
-		$enable_acf_filter = array_key_exists( 'enableAcfFilter', $attributes ) ? (bool) $attributes['enableAcfFilter'] : false;
-		$acf_field_ids_raw = isset( $attributes['acfFieldId'] ) ? (string) $attributes['acfFieldId'] : '';
-		$acf_fields_attr   = ( isset( $attributes['acfFields'] ) && is_array( $attributes['acfFields'] ) ) ? $attributes['acfFields'] : array();
 
 		// Without AJAX, applying on selection reloads the page on every change (WCAG 3.2.2),
 		// and AJAX needs a target to swap. Otherwise the block always gets the Apply button.
@@ -386,42 +380,8 @@ class Blocks {
 		// -----------------------
 		// META BOX FIELD IDS & VALUES (multiple)
 		// -----------------------
-		// Effective fields: prefer metaBoxFields (with controlType), else fallback to metaBoxFieldId CSV (auto control).
-		$effective_mb_fields = array();
-
-		if ( $enable_mb_filter && ! empty( $mb_fields_attr ) ) {
-			foreach ( $mb_fields_attr as $entry ) {
-				if ( empty( $entry['id'] ) ) {
-					continue;
-				}
-				$effective_mb_fields[] = array(
-					'id'          => (string) $entry['id'],
-					'controlType' => isset( $entry['controlType'] ) ? (string) $entry['controlType'] : 'auto',
-				);
-			}
-		}
-
-		if ( $enable_mb_filter && empty( $effective_mb_fields ) && '' !== trim( $mb_field_ids_raw ) ) {
-			$parts = explode( ',', $mb_field_ids_raw );
-			foreach ( $parts as $field_id ) {
-				$field_id = trim( $field_id );
-				if ( '' === $field_id ) {
-					continue;
-				}
-				$effective_mb_fields[] = array(
-					'id'          => $field_id,
-					'controlType' => 'auto',
-				);
-			}
-		}
-
-		// Maintain legacy CSV for consistency.
-		$mb_field_ids = array();
-		foreach ( $effective_mb_fields as $entry ) {
-			if ( ! in_array( $entry['id'], $mb_field_ids, true ) ) {
-				$mb_field_ids[] = $entry['id'];
-			}
-		}
+		$mb_fields    = $this->effective_fields( $attributes, 'enableMetaBoxFilter', 'metaBoxFields', 'metaBoxFieldId' );
+		$mb_field_ids = array_map( 'strval', array_keys( $mb_fields ) );
 
 		// Selected values for each Meta Box field.
 		$selected_mb_values = array();
@@ -438,42 +398,8 @@ class Blocks {
 		// -----------------------
 		// ACF FIELD NAMES & VALUES (multiple)
 		// -----------------------
-		// Effective fields: prefer acfFields (with controlType), else fallback to acfFieldId CSV (auto control).
-		$effective_acf_fields = array();
-
-		if ( $enable_acf_filter && ! empty( $acf_fields_attr ) ) {
-			foreach ( $acf_fields_attr as $entry ) {
-				if ( empty( $entry['id'] ) ) {
-					continue;
-				}
-				$effective_acf_fields[] = array(
-					'id'          => (string) $entry['id'],
-					'controlType' => isset( $entry['controlType'] ) ? (string) $entry['controlType'] : 'auto',
-				);
-			}
-		}
-
-		if ( $enable_acf_filter && empty( $effective_acf_fields ) && '' !== trim( $acf_field_ids_raw ) ) {
-			$parts = explode( ',', $acf_field_ids_raw );
-			foreach ( $parts as $field_name ) {
-				$field_name = trim( $field_name );
-				if ( '' === $field_name ) {
-					continue;
-				}
-				$effective_acf_fields[] = array(
-					'id'          => $field_name,
-					'controlType' => 'auto',
-				);
-			}
-		}
-
-		// Maintain legacy CSV for consistency.
-		$acf_field_names = array();
-		foreach ( $effective_acf_fields as $entry ) {
-			if ( ! in_array( $entry['id'], $acf_field_names, true ) ) {
-				$acf_field_names[] = $entry['id'];
-			}
-		}
+		$acf_fields      = $this->effective_fields( $attributes, 'enableAcfFilter', 'acfFields', 'acfFieldId' );
+		$acf_field_names = array_map( 'strval', array_keys( $acf_fields ) );
 
 		// Selected values for each ACF field (reads from unified $raw_meta_arr).
 		$selected_acf_values = array();
@@ -598,126 +524,6 @@ class Blocks {
 		}
 
 		// -----------------------
-		// LOAD META BOX FIELD DEFINITIONS (registry + fallback)
-		// -----------------------
-		$mb_fields_data = array(); // Keyed by field ID: label, has_options, options, selected, control_type.
-
-		if ( $enable_mb_filter && ! empty( $effective_mb_fields ) ) {
-
-			foreach ( $effective_mb_fields as $entry ) {
-				$field_id    = $entry['id'];
-				$control_sel = isset( $entry['controlType'] ) ? $entry['controlType'] : 'auto';
-				$label       = $field_id;
-				$has_options = false;
-				$options     = array();
-				$field       = null;
-
-				// 1) Try Meta Box field registry first (your Meta Box expects at least 2 args).
-				if ( function_exists( 'rwmb_get_registry' ) ) {
-					$registry = \rwmb_get_registry( 'field' );
-					if ( $registry && is_object( $registry ) && method_exists( $registry, 'get' ) ) {
-						// Most common object type is "post". If your fields are on terms/users/etc.,
-						// this can be adjusted later.
-						try {
-							$field = $registry->get( $field_id, 'post' );
-						} catch ( \Throwable $e ) {
-							// Silently fail over to rwmb_get_field_settings().
-							$field = null;
-						}
-					}
-				}
-
-				// 2) Fallback to rwmb_get_field_settings if registry gave us nothing useful.
-				if ( ! is_array( $field ) && function_exists( 'rwmb_get_field_settings' ) ) {
-					$field = \rwmb_get_field_settings( $field_id, array(), null );
-				}
-
-				if ( is_array( $field ) ) {
-					if ( ! empty( $field['name'] ) ) {
-						$label = $field['name'];
-					}
-					if ( ! empty( $field['options'] ) && is_array( $field['options'] ) ) {
-						// An empty choice filters nothing, and the control adds its own.
-						$options = $field['options'];
-						unset( $options[''] );
-						$has_options = ! empty( $options );
-					}
-				}
-
-				$selected = isset( $selected_mb_values[ $field_id ] )
-				? (string) $selected_mb_values[ $field_id ]
-				: '';
-
-				$mb_fields_data[ $field_id ] = array(
-					'label'        => $label,
-					'has_options'  => $has_options,
-					'options'      => $options,
-					'selected'     => $selected,
-					'control_type' => $control_sel,
-				);
-			}
-		}
-
-		// -----------------------
-		// LOAD ACF FIELD DEFINITIONS
-		// -----------------------
-		$acf_fields_data = array(); // Keyed by field name: label, has_choices, choices, selected, control_type, field_type, is_multi.
-
-		if ( $enable_acf_filter && ! empty( $effective_acf_fields ) && function_exists( 'acf_get_field' ) ) {
-
-			foreach ( $effective_acf_fields as $entry ) {
-				$field_name  = $entry['id'];
-				$control_sel = isset( $entry['controlType'] ) ? $entry['controlType'] : 'auto';
-				$label       = $field_name;
-				$has_choices = false;
-				$choices     = array();
-				$field_type  = '';
-				$is_multi    = false;
-
-				// Get ACF field definition by field name.
-				$field = acf_get_field( $field_name );
-
-				if ( is_array( $field ) ) {
-					if ( ! empty( $field['label'] ) ) {
-						$label = $field['label'];
-					}
-					if ( ! empty( $field['type'] ) ) {
-						$field_type = $field['type'];
-					}
-					if ( ! empty( $field['choices'] ) && is_array( $field['choices'] ) ) {
-						// As for Meta Box: the control adds the one empty choice.
-						$choices = $field['choices'];
-						unset( $choices[''] );
-						$has_choices = ! empty( $choices );
-					}
-
-					// Determine if this is a multi-select field type.
-					if ( 'checkbox' === $field_type ) {
-						$is_multi = true;
-					}
-				}
-
-				// Auto-detect control type based on field type.
-				$effective_control_type = $this->determine_acf_control_type( $field, $control_sel );
-
-				// Get selected value(s) for this field.
-				$selected = isset( $selected_acf_values[ $field_name ] )
-					? $selected_acf_values[ $field_name ]
-					: '';
-
-				$acf_fields_data[ $field_name ] = array(
-					'label'        => $label,
-					'has_choices'  => $has_choices,
-					'choices'      => $choices,
-					'selected'     => $selected,
-					'control_type' => $effective_control_type,
-					'field_type'   => $field_type,
-					'is_multi'     => $is_multi,
-				);
-			}
-		}
-
-		// -----------------------
 		// FORM START
 		// -----------------------
 
@@ -797,202 +603,30 @@ class Blocks {
 			);
 		}
 
-		// Meta Box fields: one UI group per field.
-		if ( $enable_mb_filter && ! empty( $mb_fields_data ) ) {
-			foreach ( $mb_fields_data as $field_id => $field_data ) {
-				$label       = $field_data['label'];
-				$has_options = $field_data['has_options'];
-				$options     = $field_data['options'];
-				$selected    = $field_data['selected'];
-
-				$control_type = ! empty( $field_data['control_type'] ) ? $field_data['control_type'] : 'auto';
-
-				// The control is rendered first and reports whether it carries a
-				// single id: only the branch that emits `id="$control_id"` sets
-				// `$label_for`, so the label below cannot promise an id that no
-				// control has. A group branch leaves it empty and the label gets an
-				// `id` of its own, which the group's `aria-labelledby` points back
-				// at (ADR-0003). A single-control branch must set it, or its control
-				// is left unnamed; a group branch must not. Either slip is caught by
-				// render-surface.sh section 6, never a silent dangling `for`.
-				$control_id = $cid . 'mb_' . $field_id;
-				$label_for  = '';
-				$control    = '';
-
-				if ( $has_options && ! empty( $options ) ) {
-
-					if ( 'buttons' === $control_type ) {
-						$choices = array();
-						foreach ( $options as $opt_value => $opt_label ) {
-							$choices[ (string) $opt_value ] = is_array( $opt_label ) && isset( $opt_label['label'] ) ? $opt_label['label'] : $opt_label;
-						}
-						$control .= $this->button_group( $control_id, sprintf( $name_meta_fmt, $field_id ), $choices, (string) $selected, $button_class );
-					} elseif ( 'radio' === $control_type ) {
-						$control .= '<div class="gbqf-filter-options" role="group" aria-labelledby="' . esc_attr( $control_id . '_label' ) . '">';
-						$control .= '<label class="gbqf-filter-option">';
-						$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_id ) ) . '" value="" ' . checked( $selected, '', false ) . ' />';
-						$control .= '<span>' . esc_html__( 'Any', 'gb-query-filter' ) . '</span>';
-						$control .= '</label>';
-
-						foreach ( $options as $opt_value => $opt_label ) {
-							$opt_value = (string) $opt_value;
-							$opt_label = is_array( $opt_label ) && isset( $opt_label['label'] ) ? $opt_label['label'] : $opt_label;
-							$control  .= '<label class="gbqf-filter-option">';
-							$control  .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_id ) ) . '" value="' . esc_attr( $opt_value ) . '" ' . checked( $selected, $opt_value, false ) . ' />';
-							$control  .= '<span>' . esc_html( $opt_label ) . '</span>';
-							$control  .= '</label>';
-						}
-
-						$control .= '</div>';
-					} elseif ( 'text' === $control_type ) {
-						$label_for = $control_id;
-						$control  .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_id ) ) . '" value="' . esc_attr( $selected ) . '" />';
-					} else {
-						$label_for = $control_id;
-						$control  .= '<select id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_id ) ) . '">';
-						$control  .= '<option value="">' . esc_html__( 'Any', 'gb-query-filter' ) . '</option>';
-
-						foreach ( $options as $opt_value => $opt_label ) {
-							$opt_value     = (string) $opt_value;
-							$opt_label     = is_array( $opt_label ) && isset( $opt_label['label'] ) ? $opt_label['label'] : $opt_label;
-							$selected_attr = selected( $selected, $opt_value, false );
-							$control      .= '<option value="' . esc_attr( $opt_value ) . '" ' . $selected_attr . '>' . esc_html( $opt_label ) . '</option>';
-						}
-
-						$control .= '</select>';
-					}
-				} else {
-					// Fallback: plain text input for this meta key.
-					$label_for = $control_id;
-					$control  .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_id ) ) . '" value="' . esc_attr( $selected ) . '" />';
-				}
-
-				$html .= '<div class="gbqf-filter-field gbqf-filter-metabox gbqf-filter-metabox-' . esc_attr( $field_id ) . '">';
-				$html .= $this->field_label( $label, $control_id, $label_for );
-				$html .= $control;
-				$html .= '</div>';
-			}
+		// Custom fields: one UI group per field.
+		foreach ( $mb_fields as $field_id => $control_type ) {
+			$html .= $this->meta_field(
+				'gbqf-filter-metabox gbqf-filter-metabox-' . $field_id,
+				$cid . 'mb_' . $field_id,
+				$this->mb_definition( $field_id, $control_type ),
+				sprintf( $name_meta_fmt, $field_id ),
+				sprintf( $name_meta_arr_fmt, $field_id ),
+				isset( $selected_mb_values[ $field_id ] ) ? $selected_mb_values[ $field_id ] : '',
+				$button_class
+			);
 		}
 
-		// ACF fields: one UI group per field.
-		if ( $enable_acf_filter && ! empty( $acf_fields_data ) ) {
-			foreach ( $acf_fields_data as $field_name => $field_data ) {
-				$label        = $field_data['label'];
-				$has_choices  = $field_data['has_choices'];
-				$choices      = $field_data['choices'];
-				$selected     = $field_data['selected'];
-				$control_type = ! empty( $field_data['control_type'] ) ? $field_data['control_type'] : 'auto';
-				$field_type   = $field_data['field_type'];
-				$is_multi     = $field_data['is_multi'];
-
-				// Same rule as the Meta Box branch above: only a branch that emits
-				// the single id sets `$label_for`. true_false, checkboxes and radio
-				// render groups and leave it empty (ADR-0003).
-				$control_id = $cid . 'acf_' . $field_name;
-				$label_for  = '';
-				$control    = '';
-
-				// Every group branch below opens with this. Built once so the
-				// three cannot drift apart.
-				$group_open = '<div class="gbqf-filter-options" role="group" aria-labelledby="'
-					. esc_attr( $control_id . '_label' ) . '">';
-
-				// The URL may hold a list whatever the control; one that takes a single value shows the first.
-				$selected_one = is_array( $selected ) ? (string) reset( $selected ) : (string) $selected;
-
-				// Handle true/false field with Yes/No options.
-				if ( 'true_false' === $field_type && 'buttons' === $control_type ) {
-					$control .= $this->button_group(
-						$control_id,
-						sprintf( $name_meta_fmt, $field_name ),
-						array(
-							'1' => __( 'Yes', 'gb-query-filter' ),
-							'0' => __( 'No', 'gb-query-filter' ),
-						),
-						$selected_one,
-						$button_class
-					);
-				} elseif ( 'true_false' === $field_type ) {
-					$control .= $group_open;
-					$control .= '<label class="gbqf-filter-option">';
-					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="" ' . checked( $selected_one, '', false ) . ' />';
-					$control .= '<span>' . esc_html__( 'Any', 'gb-query-filter' ) . '</span>';
-					$control .= '</label>';
-					$control .= '<label class="gbqf-filter-option">';
-					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="1" ' . checked( $selected_one, '1', false ) . ' />';
-					$control .= '<span>' . esc_html__( 'Yes', 'gb-query-filter' ) . '</span>';
-					$control .= '</label>';
-					$control .= '<label class="gbqf-filter-option">';
-					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="0" ' . checked( $selected_one, '0', false ) . ' />';
-					$control .= '<span>' . esc_html__( 'No', 'gb-query-filter' ) . '</span>';
-					$control .= '</label>';
-					$control .= '</div>';
-				} elseif ( $has_choices && ! empty( $choices ) ) {
-					// Field has predefined choices.
-
-					if ( 'buttons' === $control_type ) {
-						$control .= $this->button_group( $control_id, sprintf( $name_meta_fmt, $field_name ), array_map( 'strval', $choices ), $selected_one, $button_class );
-					} elseif ( 'checkboxes' === $control_type ) {
-						// Multiple checkbox selections.
-						$selected_array = (array) $selected;
-						$control       .= $group_open;
-
-						foreach ( $choices as $choice_value => $choice_label ) {
-							$choice_value = (string) $choice_value;
-							$is_checked   = in_array( $choice_value, $selected_array, true );
-							$control     .= '<label class="gbqf-filter-option">';
-							$control     .= '<input type="checkbox" name="' . esc_attr( sprintf( $name_meta_arr_fmt, $field_name ) ) . '" value="' . esc_attr( $choice_value ) . '" ' . checked( $is_checked, true, false ) . ' />';
-							$control     .= '<span>' . esc_html( $choice_label ) . '</span>';
-							$control     .= '</label>';
-						}
-
-						$control .= '</div>';
-					} elseif ( 'radio' === $control_type ) {
-						// Radio button group.
-						$control .= $group_open;
-						$control .= '<label class="gbqf-filter-option">';
-						$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="" ' . checked( $selected_one, '', false ) . ' />';
-						$control .= '<span>' . esc_html__( 'Any', 'gb-query-filter' ) . '</span>';
-						$control .= '</label>';
-
-						foreach ( $choices as $choice_value => $choice_label ) {
-							$choice_value = (string) $choice_value;
-							$control     .= '<label class="gbqf-filter-option">';
-							$control     .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $choice_value ) . '" ' . checked( $selected_one, $choice_value, false ) . ' />';
-							$control     .= '<span>' . esc_html( $choice_label ) . '</span>';
-							$control     .= '</label>';
-						}
-
-						$control .= '</div>';
-					} elseif ( 'text' === $control_type ) {
-						// Text input (user choice override).
-						$label_for = $control_id;
-						$control  .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $selected_one ) . '" />';
-					} else {
-						// Default: select dropdown.
-						$label_for = $control_id;
-						$control  .= '<select id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '">';
-						$control  .= '<option value="">' . esc_html__( 'Any', 'gb-query-filter' ) . '</option>';
-
-						foreach ( $choices as $choice_value => $choice_label ) {
-							$choice_value  = (string) $choice_value;
-							$selected_attr = selected( $selected_one, $choice_value, false );
-							$control      .= '<option value="' . esc_attr( $choice_value ) . '" ' . $selected_attr . '>' . esc_html( $choice_label ) . '</option>';
-						}
-
-						$control .= '</select>';
-					}
-				} else {
-					// No choices: fallback to text input.
-					$label_for = $control_id;
-					$control  .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $selected_one ) . '" />';
-				}
-
-				$html .= '<div class="gbqf-filter-field gbqf-filter-acf gbqf-filter-acf-' . esc_attr( $field_name ) . '">';
-				$html .= $this->field_label( $label, $control_id, $label_for );
-				$html .= $control;
-				$html .= '</div>';
-			}
+		// With ACF inactive its fields render nothing; a Meta Box field falls back to a text input.
+		foreach ( function_exists( 'acf_get_field' ) ? $acf_fields : array() as $field_name => $control_type ) {
+			$html .= $this->meta_field(
+				'gbqf-filter-acf gbqf-filter-acf-' . $field_name,
+				$cid . 'acf_' . $field_name,
+				$this->acf_definition( $field_name, $control_type ),
+				sprintf( $name_meta_fmt, $field_name ),
+				sprintf( $name_meta_arr_fmt, $field_name ),
+				isset( $selected_acf_values[ $field_name ] ) ? $selected_acf_values[ $field_name ] : '',
+				$button_class
+			);
 		}
 
 		// Actions.
@@ -1123,6 +757,127 @@ class Blocks {
 	}
 
 	/**
+	 * Resolve one integration's field filters to field id => control type, in display order.
+	 *
+	 * Prefers the list attribute; a block saved before it existed has only the
+	 * comma-separated one, whose fields get the automatic control. A field listed
+	 * twice keeps its first position and its last control type.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param array  $attributes   Block attributes.
+	 * @param string $enabled_attr Name of the integration's on/off attribute.
+	 * @param string $list_attr    Name of the `[ { id, controlType } ]` attribute.
+	 * @param string $csv_attr     Name of the legacy comma-separated attribute.
+	 * @return string[] Field id => control type. PHP makes a numeric id an int key.
+	 */
+	protected function effective_fields( $attributes, $enabled_attr, $list_attr, $csv_attr ) {
+		if ( empty( $attributes[ $enabled_attr ] ) ) {
+			return array();
+		}
+
+		$fields = array();
+		if ( isset( $attributes[ $list_attr ] ) && is_array( $attributes[ $list_attr ] ) ) {
+			foreach ( $attributes[ $list_attr ] as $entry ) {
+				if ( ! empty( $entry['id'] ) ) {
+					$fields[ (string) $entry['id'] ] = isset( $entry['controlType'] ) ? (string) $entry['controlType'] : 'auto';
+				}
+			}
+		}
+
+		if ( empty( $fields ) && isset( $attributes[ $csv_attr ] ) ) {
+			foreach ( explode( ',', (string) $attributes[ $csv_attr ] ) as $field_id ) {
+				$field_id = trim( $field_id );
+				if ( '' !== $field_id ) {
+					$fields[ $field_id ] = 'auto';
+				}
+			}
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * Read a Meta Box field's label and choices.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param string $field_id     Field id.
+	 * @param string $control_type Saved control type.
+	 * @return array `label`, `choices` (value => label, without an empty one), and `control_type`, as meta_field() takes them.
+	 */
+	protected function mb_definition( $field_id, $control_type ) {
+		$field = null;
+
+		// 1) Try Meta Box field registry first (your Meta Box expects at least 2 args).
+		if ( function_exists( 'rwmb_get_registry' ) ) {
+			$registry = \rwmb_get_registry( 'field' );
+			if ( $registry && is_object( $registry ) && method_exists( $registry, 'get' ) ) {
+				// Most common object type is "post". If your fields are on terms/users/etc.,
+				// this can be adjusted later.
+				try {
+					$field = $registry->get( $field_id, 'post' );
+				} catch ( \Throwable $e ) {
+					// Silently fail over to rwmb_get_field_settings().
+					$field = null;
+				}
+			}
+		}
+
+		// 2) Fallback to rwmb_get_field_settings if registry gave us nothing useful.
+		if ( ! is_array( $field ) && function_exists( 'rwmb_get_field_settings' ) ) {
+			$field = \rwmb_get_field_settings( $field_id, array(), null );
+		}
+
+		$choices = array();
+		foreach ( isset( $field['options'] ) && is_array( $field['options'] ) ? $field['options'] : array() as $value => $label ) {
+			$choices[ $value ] = is_array( $label ) && isset( $label['label'] ) ? $label['label'] : $label;
+		}
+		// An empty choice filters nothing, and the control adds its own.
+		unset( $choices[''] );
+
+		return array(
+			'label'        => ! empty( $field['name'] ) ? $field['name'] : $field_id,
+			'choices'      => $choices,
+			// The editor offers no checkboxes for a Meta Box field (FW-14).
+			'control_type' => 'checkboxes' === $control_type ? 'select' : $control_type,
+		);
+	}
+
+	/**
+	 * Read an ACF field's label and choices, and settle its control type.
+	 *
+	 * A true/false field is a Yes/No choice, shown as buttons or else as radios.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param string $field_name   Field name.
+	 * @param string $control_type Saved control type.
+	 * @return array `label`, `choices` (value => label, without an empty one), and `control_type`, as meta_field() takes them.
+	 */
+	protected function acf_definition( $field_name, $control_type ) {
+		$field        = acf_get_field( $field_name );
+		$control_type = $this->determine_acf_control_type( $field, $control_type );
+		$choices      = isset( $field['choices'] ) && is_array( $field['choices'] ) ? $field['choices'] : array();
+
+		if ( isset( $field['type'] ) && 'true_false' === $field['type'] ) {
+			$control_type = 'buttons' === $control_type ? 'buttons' : 'radio';
+			$choices      = array(
+				'1' => __( 'Yes', 'gb-query-filter' ),
+				'0' => __( 'No', 'gb-query-filter' ),
+			);
+		}
+		// As for Meta Box: the control adds the one empty choice.
+		unset( $choices[''] );
+
+		return array(
+			'label'        => ! empty( $field['label'] ) ? $field['label'] : $field_name,
+			'choices'      => $choices,
+			'control_type' => $control_type,
+		);
+	}
+
+	/**
 	 * Build a field label: `for` when a single control carries the id, else an id of its own.
 	 *
 	 * @param string $label      Visible label text.
@@ -1160,32 +915,106 @@ class Blocks {
 	}
 
 	/**
-	 * Render a single-select group of styled radios, with a leading "Any".
+	 * Render a single-select group of radios, with a leading "Any".
 	 *
 	 * Native radios inside labels (not `aria-pressed` buttons), so keyboard,
 	 * labelling and the no-JS submit come for free (ADR-0003). The group is named
-	 * by the field label whose id is `$control_id . '_label'`. The option class goes
-	 * on every label; the selected look is CSS only (`:has(input:checked)`).
+	 * by the field label whose id is `$control_id . '_label'`. For the `buttons`
+	 * control the option class goes on every label; the selected look is CSS only
+	 * (`:has(input:checked)`).
 	 *
-	 * @param string   $control_id Block-scoped control id; the label id derives from it.
-	 * @param string   $name       Input name.
-	 * @param string[] $choices    Option value => label, without "Any".
-	 * @param string   $selected   Selected value; '' selects "Any".
-	 * @param string   $button_class Sanitized option class tokens.
+	 * @since Unreleased Renamed from `button_group()`; a null `$button_class` gives plain radios.
+	 *
+	 * @param string      $control_id   Block-scoped control id; the label id derives from it.
+	 * @param string      $name         Input name.
+	 * @param string[]    $choices      Option value => label, without "Any".
+	 * @param string      $selected     Selected value; '' selects "Any".
+	 * @param string|null $button_class Sanitized option class tokens for `buttons`, or null for plain radios.
 	 * @return string Group markup.
 	 */
-	protected function button_group( $control_id, $name, $choices, $selected, $button_class ) {
-		$html = '<div class="gbqf-filter-buttons" role="group" aria-labelledby="' . esc_attr( $control_id . '_label' ) . '">';
+	protected function radio_group( $control_id, $name, $choices, $selected, $button_class = null ) {
+		$is_buttons = null !== $button_class;
+		$classes    = $is_buttons ? trim( 'gbqf-filter-option gbqf-filter-button ' . $button_class ) : 'gbqf-filter-option';
+
+		$html = '<div class="' . ( $is_buttons ? 'gbqf-filter-buttons' : 'gbqf-filter-options' ) . '" role="group" aria-labelledby="' . esc_attr( $control_id . '_label' ) . '">';
 
 		$choices = array( '' => __( 'Any', 'gb-query-filter' ) ) + $choices;
 		foreach ( $choices as $value => $text ) {
-			$is_checked = (string) $value === $selected;
-			$classes    = trim( 'gbqf-filter-option gbqf-filter-button ' . $button_class );
-
 			$html .= '<label class="' . esc_attr( $classes ) . '">';
-			$html .= '<input type="radio" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" ' . checked( $is_checked, true, false ) . ' />';
+			$html .= '<input type="radio" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" ' . checked( (string) $value, $selected, false ) . ' />';
 			$html .= '<span>' . esc_html( $text ) . '</span>';
 			$html .= '</label>';
+		}
+
+		return $html . '</div>';
+	}
+
+	/**
+	 * Render a dropdown with a leading "Any".
+	 *
+	 * @since Unreleased
+	 *
+	 * @param string   $control_id Block-scoped control id, which the field label points at.
+	 * @param string   $name       Select name.
+	 * @param string[] $choices    Option value => label, without "Any".
+	 * @param string[] $selected   Selected values.
+	 * @return string Select markup.
+	 */
+	protected function select_control( $control_id, $name, $choices, $selected ) {
+		$html  = '<select id="' . esc_attr( $control_id ) . '" name="' . esc_attr( $name ) . '">';
+		$html .= '<option value="">' . esc_html__( 'Any', 'gb-query-filter' ) . '</option>';
+		foreach ( $choices as $value => $text ) {
+			$html .= '<option value="' . esc_attr( $value ) . '" ' . selected( in_array( (string) $value, $selected, true ), true, false ) . '>' . esc_html( $text ) . '</option>';
+		}
+
+		return $html . '</select>';
+	}
+
+	/**
+	 * Render one custom field, Meta Box or ACF.
+	 *
+	 * A field without choices is a text input whatever its control type. Only a
+	 * dropdown or text input carries `$control_id` itself, so only those get a
+	 * `<label for>`; the others are groups named by the label's own id (ADR-0003).
+	 *
+	 * @since Unreleased
+	 *
+	 * @param string          $field_class  Classes after `gbqf-filter-field` on the wrapper.
+	 * @param string          $control_id   Block-scoped control id, unique per block.
+	 * @param array           $definition   From mb_definition() or acf_definition().
+	 * @param string          $name         Input name for a control that sends one value.
+	 * @param string          $list_name    Input name for a control that sends several.
+	 * @param string|string[] $selected     Value or values from the URL. A control that takes one shows the first.
+	 * @param string          $button_class Sanitized option class tokens for `buttons`.
+	 * @return string Field markup.
+	 */
+	protected function meta_field( $field_class, $control_id, $definition, $name, $list_name, $selected, $button_class ) {
+		$choices      = $definition['choices'];
+		$control_type = empty( $choices ) ? 'text' : $definition['control_type'];
+		$selected     = (array) $selected;
+		$first        = (string) reset( $selected );
+		$is_group     = in_array( $control_type, array( 'buttons', 'radio', 'checkboxes' ), true );
+
+		$html  = '<div class="' . esc_attr( 'gbqf-filter-field ' . $field_class ) . '">';
+		$html .= $this->field_label( $definition['label'], $control_id, $is_group ? '' : $control_id );
+
+		if ( 'buttons' === $control_type ) {
+			$html .= $this->radio_group( $control_id, $name, $choices, $first, $button_class );
+		} elseif ( 'radio' === $control_type ) {
+			$html .= $this->radio_group( $control_id, $name, $choices, $first );
+		} elseif ( 'checkboxes' === $control_type ) {
+			$html .= '<div class="gbqf-filter-options" role="group" aria-labelledby="' . esc_attr( $control_id . '_label' ) . '">';
+			foreach ( $choices as $value => $text ) {
+				$html .= '<label class="gbqf-filter-option">';
+				$html .= '<input type="checkbox" name="' . esc_attr( $list_name ) . '" value="' . esc_attr( $value ) . '" ' . checked( in_array( (string) $value, $selected, true ), true, false ) . ' />';
+				$html .= '<span>' . esc_html( $text ) . '</span>';
+				$html .= '</label>';
+			}
+			$html .= '</div>';
+		} elseif ( 'text' === $control_type ) {
+			$html .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $first ) . '" />';
+		} else {
+			$html .= $this->select_control( $control_id, $name, $choices, array( $first ) );
 		}
 
 		return $html . '</div>';
@@ -1222,20 +1051,9 @@ class Blocks {
 
 		if ( 'buttons' === $control_type ) {
 			// Single-select: the first id in the URL is the one shown as active.
-			$choices = array();
-			foreach ( $terms as $term ) {
-				$choices[ (string) (int) $term->term_id ] = $term->name;
-			}
-			$html .= $this->button_group( $control_id, $name, $choices, empty( $selected_ids ) ? '' : (string) reset( $selected_ids ), $button_class );
+			$html .= $this->radio_group( $control_id, $name, wp_list_pluck( $terms, 'name', 'term_id' ), empty( $selected_ids ) ? '' : (string) reset( $selected_ids ), $button_class );
 		} elseif ( $is_select ) {
-			$html .= '<select id="' . esc_attr( $control_id ) . '" name="' . esc_attr( $name ) . '">';
-			$html .= '<option value="">' . esc_html__( 'Any', 'gb-query-filter' ) . '</option>';
-			foreach ( $terms as $term ) {
-				$term_id  = (int) $term->term_id;
-				$selected = in_array( $term_id, $selected_ids, true ) ? 'selected' : '';
-				$html    .= '<option value="' . esc_attr( $term_id ) . '" ' . $selected . '>' . esc_html( $term->name ) . '</option>';
-			}
-			$html .= '</select>';
+			$html .= $this->select_control( $control_id, $name, wp_list_pluck( $terms, 'name', 'term_id' ), array_map( 'strval', $selected_ids ) );
 		} else {
 			$html .= '<div class="gbqf-filter-options" role="group" aria-labelledby="' . esc_attr( $control_id . '_label' ) . '">';
 			foreach ( $terms as $term ) {
