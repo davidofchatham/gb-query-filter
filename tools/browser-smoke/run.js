@@ -448,7 +448,12 @@ async function caseM(page) {
 			.filter((t) => /^x?Cnt /.test(t)).join());
 		const expect = async (when, want) => {
 			await page.waitForTimeout(1500);
-			const got = await state();
+			let got = await state();
+			// An uncached render can take longer than that.
+			for (let i = 0; got !== want && i < 10; i++) {
+				await page.waitForTimeout(500);
+				got = await state();
+			}
 			check('M ' + loop + ': options ' + when, got === want, got);
 		};
 		const said = async (when, want) => {
@@ -515,8 +520,8 @@ async function caseM(page) {
 		const tagSelect = form + ' [data-gbqf-taxonomy="post_tag"] select';
 		await page.fill(search, 'nomatch');
 		await page.press(search, 'Tab');
-		await page.waitForTimeout(1500);
-		check('M ' + loop + ': an emptied dropdown is disabled', await page.isDisabled(tagSelect));
+		const disabled = await page.waitForFunction((s) => document.querySelector(s).disabled, tagSelect, { timeout: 5000 }).then(() => true, () => false);
+		check('M ' + loop + ': an emptied dropdown is disabled', disabled);
 		await page.fill(search, '');
 		await page.dispatchEvent(search, 'change');
 		check('M ' + loop + ': it is usable while a request runs', await page.isEnabled(tagSelect));
