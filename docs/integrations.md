@@ -26,7 +26,7 @@ Auto-detection:
 | `select`, `button_group` | `select` if it has choices, else `text` |
 | `checkbox` | `checkboxes` if it has choices, else `text` |
 | `radio` | `radio` if it has choices, else `text` |
-| `true_false` | `radio` with Yes/No/Any |
+| `true_false` | `radio` with All/Yes/No |
 | `taxonomy`, `post_object`, `relationship`, `user` | `select` |
 | `date_picker`, `number`, `text` | `text` |
 

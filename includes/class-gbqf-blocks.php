@@ -915,7 +915,7 @@ class Blocks {
 	}
 
 	/**
-	 * Render a single-select group of radios, with a leading "Any".
+	 * Render a single-select group of radios, with a leading "All".
 	 *
 	 * Native radios inside labels (not `aria-pressed` buttons), so keyboard,
 	 * labelling and the no-JS submit come for free (ADR-0003). The group is named
@@ -927,8 +927,8 @@ class Blocks {
 	 *
 	 * @param string      $control_id   Block-scoped control id; the label id derives from it.
 	 * @param string      $name         Input name.
-	 * @param string[]    $choices      Option value => label, without "Any".
-	 * @param string      $selected     Selected value; '' selects "Any".
+	 * @param string[]    $choices      Option value => label, without "All".
+	 * @param string      $selected     Selected value; '' selects "All".
 	 * @param string|null $button_class Sanitized option class tokens for `buttons`, or null for plain radios.
 	 * @return string Group markup.
 	 */
@@ -938,7 +938,7 @@ class Blocks {
 
 		$html = '<div class="' . ( $is_buttons ? 'gbqf-filter-buttons' : 'gbqf-filter-options' ) . '" role="group" aria-labelledby="' . esc_attr( $control_id . '_label' ) . '">';
 
-		$choices = array( '' => __( 'Any', 'gb-query-filter' ) ) + $choices;
+		$choices = array( '' => __( 'All', 'gb-query-filter' ) ) + $choices;
 		foreach ( $choices as $value => $text ) {
 			$html .= '<label class="' . esc_attr( $classes ) . '">';
 			$html .= '<input type="radio" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" ' . checked( (string) $value, $selected, false ) . ' />';
@@ -950,19 +950,19 @@ class Blocks {
 	}
 
 	/**
-	 * Render a dropdown with a leading "Any".
+	 * Render a dropdown with a leading "All".
 	 *
 	 * @since Unreleased
 	 *
 	 * @param string   $control_id Block-scoped control id, which the field label points at.
 	 * @param string   $name       Select name.
-	 * @param string[] $choices    Option value => label, without "Any".
+	 * @param string[] $choices    Option value => label, without "All".
 	 * @param string[] $selected   Selected values.
 	 * @return string Select markup.
 	 */
 	protected function select_control( $control_id, $name, $choices, $selected ) {
 		$html  = '<select id="' . esc_attr( $control_id ) . '" name="' . esc_attr( $name ) . '">';
-		$html .= '<option value="">' . esc_html__( 'Any', 'gb-query-filter' ) . '</option>';
+		$html .= '<option value="">' . esc_html__( 'All', 'gb-query-filter' ) . '</option>';
 		foreach ( $choices as $value => $text ) {
 			$html .= '<option value="' . esc_attr( $value ) . '" ' . selected( in_array( (string) $value, $selected, true ), true, false ) . '>' . esc_html( $text ) . '</option>';
 		}

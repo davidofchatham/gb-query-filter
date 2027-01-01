@@ -22,7 +22,7 @@ Query Loop blocks can override global settings (Query Loop block → Advanced �
 
 ## Button Controls and Style Classes
 
-The `buttons` control type renders a single-select group of styled buttons with a leading "Any" (`value=""`) that clears the field. It is offered for Categories, Tags and extra taxonomies, and in the per-field control override for Meta Box and ACF fields that have choices (an ACF true/false field renders Yes/No). The markup is a `role="group"` of `<label class="gbqf-filter-option gbqf-filter-button …">` elements (plus the `buttonClass` tokens) wrapping native radios, so the form values and URL parameters match the `select` control.
+The `buttons` control type renders a single-select group of styled buttons with a leading "All" (`value=""`) that clears the field. It is offered for Categories, Tags and extra taxonomies, and in the per-field control override for Meta Box and ACF fields that have choices (an ACF true/false field renders Yes/No). The markup is a `role="group"` of `<label class="gbqf-filter-option gbqf-filter-button …">` elements (plus the `buttonClass` tokens) wrapping native radios, so the form values and URL parameters match the `select` control.
 
 Block attributes, shared by every control in the block, take space-separated class names (any CSS classes, for example GenerateBlocks global styles):
 

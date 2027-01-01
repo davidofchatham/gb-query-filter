@@ -230,7 +230,7 @@
                         var empty = false;
                         var kept = true; // Selected or focused: stays usable.
 
-                        if (control.value) { // Not "Any".
+                        if (control.value) { // Not "All".
                             var text = select ? control : control.nextElementSibling;
                             if (showCounts) {
                                 if (!text.hasAttribute('data-gbqf-label')) {
@@ -329,7 +329,7 @@
 
                 // Append fresh form values. Use append (not set) so multiple checkbox
                 // values with the same name are all included. Skip empty strings so
-                // cleared text inputs and "any" select options don't pollute the URL.
+                // cleared text inputs and "All" select options don't pollute the URL.
                 formData.forEach(function (value, key) {
                     if (String(value).trim() !== '') {
                         params.append(key, value);
