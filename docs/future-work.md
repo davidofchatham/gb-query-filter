@@ -149,6 +149,21 @@ Open: How to count serialized values without one query per choice, and whether t
 
 Blocked by: —  •  Interacts with: FW-10 (closed), FW-14 (a new control type would need counts too), FW-15 (counts must match the way values are compared)
 
+#### FW-17 — Bring the filter controls in line with the shared filter rules
+
+The maintainer's plugins share one set of rules for how a front-end filter behaves. These are the places this plugin differs:
+
+- The unfiltered choice says "Any"; it becomes "All" in every control, custom fields included.
+- A dropdown left with only its unfiltered choice stays live. It becomes disabled, except while it has focus.
+- A filter that cannot narrow the loop still shows when its only term is on every post. It becomes hidden, label included, unless it has a selection. A lone term that only some posts have keeps its filter.
+- Child terms are listed flat. They become indented under their parent.
+
+Detail home: the list above is the whole scope; the reasons are in the maintainer's private shared reference, `practices/filter-controls.md`
+
+Progress: Not started. The gaps were read from source on 2027-01-01 at `84416d0`, not run.
+
+Blocked by: —  •  Interacts with: FW-8 (both touch the control renderers)
+
 ### Accessibility
 
 #### FW-3 — WCAG 2.2 AA baseline and its follow-ups
@@ -173,7 +188,7 @@ Detail home: `.scratch/render-split/spec.md`
 
 Progress: Not started. Found in a whole-repo audit on 2026-12-10.
 
-Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers), FW-10 (closed) (counts and disabled state touch the same renderers)
+Blocked by: —  •  Interacts with: FW-3 (its accessibility follow-ups touch the same renderers), FW-10 (closed) (counts and disabled state touch the same renderers), FW-17 (its wording and indentation changes touch the same renderers)
 
 ## Closed / retired
 
