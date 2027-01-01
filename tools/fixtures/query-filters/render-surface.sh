@@ -1610,6 +1610,13 @@ kinds "${CTL}" text       'text text text text text text radio text'
 kinds "${CTL}" legacy     'select none select none checkbox none radio none'
 kinds "${CTL}" dup        'text none radio none none none none none'
 
+# Without [] PHP keeps only the last ticked value; with it a single value arrives as a list.
+n=$(count_re "${CTL}" '<input type="checkbox" name="gbqf\[ctl-[a-z]+\]\[meta\]\[gbqf_[a-z]+\]"')
+m=$(count_re "${CTL}" '(<input type="(radio|text)"|<select)[^>]* name="gbqf\[ctl-[a-z]+\]\[meta\]\[gbqf_[a-z]+\]\[\]"')
+[ "${n}" = 0 ] && [ "${m}" = 0 ] \
+    && ok 'controls: only checkbox names end in []' \
+    || bad "controls: ${n} checkbox name(s) lack [], ${m} single-value name(s) have it"
+
 check_refs "${CTL}" 'controls page'
 
 # A group named by nothing has no reference for check_refs to find, so count them.
