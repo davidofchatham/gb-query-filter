@@ -1029,7 +1029,11 @@ class Blocks {
 	 * (ADR-0003). `$control_id` is the select's id and the stem of every checkbox
 	 * id and of the label id.
 	 *
-	 * @since Unreleased Added `$counted_taxonomy`.
+	 * Terms are listed in tree order. Checkboxes and dropdown options are indented
+	 * by depth; a button row wraps, so it is not. An indent is visual only, so a
+	 * child checkbox also names its parent in hidden text, which an option cannot hold.
+	 *
+	 * @since Unreleased Added `$counted_taxonomy`, and lists terms as a tree.
 	 *
 	 * @param string $field_class   Classes after `gbqf-filter-field` on the wrapper.
 	 * @param string $label         Visible label text.
@@ -1046,29 +1050,68 @@ class Blocks {
 		$is_select = 'select' === $control_type;
 		$counted   = '' !== $counted_taxonomy ? ' data-gbqf-taxonomy="' . esc_attr( $counted_taxonomy ) . '"' : '';
 
+		$terms   = $this->in_tree_order( $terms );
+		$choices = array();
+		foreach ( $terms as list( $term, $depth ) ) {
+			$choices[ $term->term_id ] = ( $is_select ? str_repeat( "\u{00A0}", 3 * $depth ) : '' ) . $term->name;
+		}
+
 		$html  = '<div class="' . esc_attr( 'gbqf-filter-field ' . $field_class ) . '"' . $counted . '>';
 		$html .= $this->field_label( $label, $control_id, $is_select ? $control_id : '' );
 
 		if ( 'buttons' === $control_type ) {
 			// Single-select: the first id in the URL is the one shown as active.
-			$html .= $this->radio_group( $control_id, $name, wp_list_pluck( $terms, 'name', 'term_id' ), empty( $selected_ids ) ? '' : (string) reset( $selected_ids ), $button_class );
+			$html .= $this->radio_group( $control_id, $name, $choices, empty( $selected_ids ) ? '' : (string) reset( $selected_ids ), $button_class );
 		} elseif ( $is_select ) {
-			$html .= $this->select_control( $control_id, $name, wp_list_pluck( $terms, 'name', 'term_id' ), array_map( 'strval', $selected_ids ) );
+			$html .= $this->select_control( $control_id, $name, $choices, array_map( 'strval', $selected_ids ) );
 		} else {
 			$html .= '<div class="gbqf-filter-options" role="group" aria-labelledby="' . esc_attr( $control_id . '_label' ) . '">';
-			foreach ( $terms as $term ) {
+			foreach ( $terms as list( $term, $depth ) ) {
 				$term_id  = (int) $term->term_id;
 				$field_id = $control_id . '_' . $term_id;
 
-				$html .= '<label for="' . esc_attr( $field_id ) . '" class="gbqf-filter-option">';
+				$html .= '<label for="' . esc_attr( $field_id ) . '" class="gbqf-filter-option"' . ( $depth ? ' style="--gbqf-depth: ' . (int) $depth . '"' : '' ) . '>';
 				$html .= '<input type="checkbox" id="' . esc_attr( $field_id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $term_id ) . '" ' . checked( in_array( $term_id, $selected_ids, true ), true, false ) . ' />';
 				$html .= '<span>' . esc_html( $term->name ) . '</span>';
+				if ( $depth ) {
+					/* translators: %s: parent term name. Read by screen readers after the child term's name. */
+					$html .= '<span class="screen-reader-text">' . esc_html( sprintf( __( ', in %s', 'gb-query-filter' ), $choices[ $term->parent ] ) ) . '</span>';
+				}
 				$html .= '</label>';
 			}
 			$html .= '</div>';
 		}
 
 		return $html . '</div>';
+	}
+
+	/**
+	 * Order terms as a tree: each child after its parent, siblings as given.
+	 *
+	 * A term whose parent is not in the list sits at the top level.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param \WP_Term[] $terms Terms of one taxonomy.
+	 * @return array[] `[ WP_Term, depth ]` pairs, depth 0 at the top level.
+	 */
+	protected function in_tree_order( $terms ) {
+		$listed   = array_flip( wp_list_pluck( $terms, 'term_id' ) );
+		$children = array();
+		foreach ( $terms as $term ) {
+			$children[ isset( $listed[ $term->parent ] ) ? $term->parent : 0 ][] = $term;
+		}
+
+		$ordered = array();
+		$walk    = static function ( $parent_id, $depth ) use ( &$walk, &$ordered, $children ) {
+			foreach ( isset( $children[ $parent_id ] ) ? $children[ $parent_id ] : array() as $term ) {
+				$ordered[] = array( $term, $depth );
+				$walk( $term->term_id, $depth + 1 );
+			}
+		};
+		$walk( 0, 0 );
+
+		return $ordered;
 	}
 
 	/**

@@ -96,6 +96,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
+    /* Set on a child term's checkbox; the whole label moves, so a wrapped name stays under its first line. */
+    margin-inline-start: calc(var(--gbqf-depth, 0) * 1.25em);
 }
 
 /*
