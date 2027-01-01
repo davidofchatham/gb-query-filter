@@ -637,8 +637,10 @@ class Blocks {
 						$label = $field['name'];
 					}
 					if ( ! empty( $field['options'] ) && is_array( $field['options'] ) ) {
-						$has_options = true;
-						$options     = $field['options'];
+						// An empty choice filters nothing, and the control adds its own.
+						$options = $field['options'];
+						unset( $options[''] );
+						$has_options = ! empty( $options );
 					}
 				}
 
@@ -683,8 +685,10 @@ class Blocks {
 						$field_type = $field['type'];
 					}
 					if ( ! empty( $field['choices'] ) && is_array( $field['choices'] ) ) {
-						$has_choices = true;
-						$choices     = $field['choices'];
+						// As for Meta Box: the control adds the one empty choice.
+						$choices = $field['choices'];
+						unset( $choices[''] );
+						$has_choices = ! empty( $choices );
 					}
 
 					// Determine if this is a multi-select field type.
@@ -893,7 +897,7 @@ class Blocks {
 				$group_open = '<div class="gbqf-filter-options" role="group" aria-labelledby="'
 					. esc_attr( $control_id . '_label' ) . '">';
 
-				// The group renderers take one string; a checkboxes-type field's array value shows its first value.
+				// The URL may hold a list whatever the control; one that takes a single value shows the first.
 				$selected_one = is_array( $selected ) ? (string) reset( $selected ) : (string) $selected;
 
 				// Handle true/false field with Yes/No options.
@@ -911,15 +915,15 @@ class Blocks {
 				} elseif ( 'true_false' === $field_type ) {
 					$control .= $group_open;
 					$control .= '<label class="gbqf-filter-option">';
-					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="" ' . checked( $selected, '', false ) . ' />';
+					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="" ' . checked( $selected_one, '', false ) . ' />';
 					$control .= '<span>' . esc_html__( 'Any', 'gb-query-filter' ) . '</span>';
 					$control .= '</label>';
 					$control .= '<label class="gbqf-filter-option">';
-					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="1" ' . checked( $selected, '1', false ) . ' />';
+					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="1" ' . checked( $selected_one, '1', false ) . ' />';
 					$control .= '<span>' . esc_html__( 'Yes', 'gb-query-filter' ) . '</span>';
 					$control .= '</label>';
 					$control .= '<label class="gbqf-filter-option">';
-					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="0" ' . checked( $selected, '0', false ) . ' />';
+					$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="0" ' . checked( $selected_one, '0', false ) . ' />';
 					$control .= '<span>' . esc_html__( 'No', 'gb-query-filter' ) . '</span>';
 					$control .= '</label>';
 					$control .= '</div>';
@@ -930,7 +934,7 @@ class Blocks {
 						$control .= $this->button_group( $control_id, sprintf( $name_meta_fmt, $field_name ), array_map( 'strval', $choices ), $selected_one, $button_class );
 					} elseif ( 'checkboxes' === $control_type ) {
 						// Multiple checkbox selections.
-						$selected_array = is_array( $selected ) ? $selected : array();
+						$selected_array = (array) $selected;
 						$control       .= $group_open;
 
 						foreach ( $choices as $choice_value => $choice_label ) {
@@ -947,14 +951,14 @@ class Blocks {
 						// Radio button group.
 						$control .= $group_open;
 						$control .= '<label class="gbqf-filter-option">';
-						$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="" ' . checked( $selected, '', false ) . ' />';
+						$control .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="" ' . checked( $selected_one, '', false ) . ' />';
 						$control .= '<span>' . esc_html__( 'Any', 'gb-query-filter' ) . '</span>';
 						$control .= '</label>';
 
 						foreach ( $choices as $choice_value => $choice_label ) {
 							$choice_value = (string) $choice_value;
 							$control     .= '<label class="gbqf-filter-option">';
-							$control     .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $choice_value ) . '" ' . checked( $selected, $choice_value, false ) . ' />';
+							$control     .= '<input type="radio" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $choice_value ) . '" ' . checked( $selected_one, $choice_value, false ) . ' />';
 							$control     .= '<span>' . esc_html( $choice_label ) . '</span>';
 							$control     .= '</label>';
 						}
@@ -963,7 +967,7 @@ class Blocks {
 					} elseif ( 'text' === $control_type ) {
 						// Text input (user choice override).
 						$label_for = $control_id;
-						$control  .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $selected ) . '" />';
+						$control  .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $selected_one ) . '" />';
 					} else {
 						// Default: select dropdown.
 						$label_for = $control_id;
@@ -972,7 +976,7 @@ class Blocks {
 
 						foreach ( $choices as $choice_value => $choice_label ) {
 							$choice_value  = (string) $choice_value;
-							$selected_attr = selected( $selected, $choice_value, false );
+							$selected_attr = selected( $selected_one, $choice_value, false );
 							$control      .= '<option value="' . esc_attr( $choice_value ) . '" ' . $selected_attr . '>' . esc_html( $choice_label ) . '</option>';
 						}
 
@@ -981,7 +985,7 @@ class Blocks {
 				} else {
 					// No choices: fallback to text input.
 					$label_for = $control_id;
-					$control  .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $selected ) . '" />';
+					$control  .= '<input type="text" id="' . esc_attr( $control_id ) . '" name="' . esc_attr( sprintf( $name_meta_fmt, $field_name ) ) . '" value="' . esc_attr( $selected_one ) . '" />';
 				}
 
 				$html .= '<div class="gbqf-filter-field gbqf-filter-acf gbqf-filter-acf-' . esc_attr( $field_name ) . '">';
