@@ -191,6 +191,8 @@
             var showCounts = filterEl.getAttribute('data-gbqf-show-counts') === '1';
             var limitOptions = filterEl.getAttribute('data-gbqf-limit-options') === '1';
             var counts = null;
+            // Taxonomies whose every term is on every post of the unfiltered loop.
+            var cannotNarrow = [];
             // True while the counts lag the pending selections, so no option is emptied by them.
             var stale = false;
             var lastState = '';
@@ -207,20 +209,23 @@
             // Applies the loop's counts to the options, without re-rendering the
             // form, so focus and pending input survive. A field whose taxonomy the
             // loop does not count is left alone. With limitOptions, a listed term
-            // at 0 is emptied by the filters and an omitted one never applies.
+            // at 0 is emptied by the filters and an omitted one never applies. A
+            // field that cannot narrow the loop shows only while it has a selection.
             function updateOptions() {
                 if (!counts) {
                     return;
                 }
                 var focused = document.activeElement;
                 filterEl.querySelectorAll('[data-gbqf-taxonomy]').forEach(function (field) {
-                    var terms = counts[ field.getAttribute('data-gbqf-taxonomy') ];
+                    var taxonomy = field.getAttribute('data-gbqf-taxonomy');
+                    var terms = counts[ taxonomy ];
                     if (!terms) {
                         return;
                     }
                     var select = field.querySelector('select');
                     var controls = select ? allOptions.get( select ) : field.querySelectorAll('.gbqf-filter-option input');
                     var anyLeft = false;
+                    var anySelected = false;
                     var next = null;
 
                     // Backwards, so a restored option goes in before the one after it.
@@ -240,7 +245,9 @@
                             }
                             applies = Object.prototype.hasOwnProperty.call( terms, control.value );
                             empty = !applies || (!stale && !terms[ control.value ]);
-                            kept = select ? control.selected : (control.checked || control === focused);
+                            var selected = select ? control.selected : control.checked;
+                            kept = selected || control === focused;
+                            anySelected = anySelected || selected;
                             anyLeft = anyLeft || applies || kept;
                         }
 
@@ -261,7 +268,8 @@
                     }
 
                     if (limitOptions) {
-                        field.hidden = !anyLeft && !field.contains( focused );
+                        var useful = anyLeft && cannotNarrow.indexOf( taxonomy ) === -1;
+                        field.hidden = !useful && !anySelected && !field.contains( focused );
                     }
                 });
             }
@@ -272,6 +280,7 @@
                 } catch (e) {
                     return;
                 }
+                cannotNarrow = ( loop.getAttribute('data-gbqf-cannot-narrow') || '' ).split( ' ' );
                 stale = false;
                 updateOptions();
                 lastState = optionState();

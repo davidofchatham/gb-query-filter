@@ -897,7 +897,7 @@
                             label: __( 'Remove or disable options with no results', 'gb-query-filter' ),
                             checked: !! limitOptions,
                             onChange: ( checked ) => setAttributes( { limitOptions: checked } ),
-                            help: __( 'Dropdowns remove options that would return nothing; checkboxes and buttons disable them. Terms that never apply to the loop are hidden. Needs a target. The editor preview shows none of this because it has no loop to count.', 'gb-query-filter' ),
+                            help: __( 'Dropdowns remove options that would return nothing; checkboxes and buttons disable them. Terms that never apply to the loop are hidden, and so is a filter whose every term is on every post. Needs a target. The editor preview shows none of this because it has no loop to count.', 'gb-query-filter' ),
                         } )
                     ),
 

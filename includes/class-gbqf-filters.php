@@ -451,10 +451,13 @@ class Filters {
 		}
 
 		$values = array( 'data-gbqf-status' => $status );
-		$counts = $this->result_counts( $query_data, $attributes, $target );
+		$result = $this->result_counts( $query_data, $attributes, $target );
 
-		if ( $counts ) {
-			$values['data-gbqf-counts'] = wp_json_encode( $counts );
+		if ( ! empty( $result['counts'] ) ) {
+			$values['data-gbqf-counts'] = wp_json_encode( $result['counts'] );
+		}
+		if ( ! empty( $result['cannot_narrow'] ) ) {
+			$values['data-gbqf-cannot-narrow'] = implode( ' ', $result['cannot_narrow'] );
 		}
 
 		$this->root_attributes[ spl_object_id( $block ) ] = $values;

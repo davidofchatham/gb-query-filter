@@ -50,12 +50,17 @@ class Counts {
 	 * @param string[] $taxonomies    Taxonomy slugs the filter block owns.
 	 * @param bool     $mark_emptied  Also list, as 0, each term the loop's own query
 	 *                                has posts for, so an absent term never applies.
-	 * @return array Taxonomy slug => [ term id => count ]. Other terms with no posts are absent.
+	 * @return array {
+	 *     @type array    $counts        Taxonomy slug => [ term id => count ]. Other terms with no posts are absent.
+	 *     @type string[] $cannot_narrow With $mark_emptied, the taxonomies whose every term is on
+	 *                                   every post of the loop's own query, so choosing one changes nothing.
+	 * }
 	 */
 	public static function for_args( array $args, array $taxonomies, $mark_emptied = false ) {
-		$counts = array();
-		$all    = null; // Posts matching every filter, shared by the fields with no selection.
-		$own    = null; // Posts of the loop's own query, before any visitor filter.
+		$counts        = array();
+		$cannot_narrow = array();
+		$all           = null; // Posts matching every filter, shared by the fields with no selection.
+		$own           = null; // Posts of the loop's own query, before any visitor filter.
 
 		if ( $mark_emptied ) {
 			$bare = self::without_filters( $args );
@@ -86,10 +91,13 @@ class Counts {
 				// Unfiltered, both sets are the same posts: don't group them twice.
 				$applying             = $ids === $own ? $counts[ $taxonomy ] : self::per_term( $own, $taxonomy );
 				$counts[ $taxonomy ] += array_fill_keys( array_keys( $applying ), 0 );
+				if ( $applying && min( $applying ) === count( $own ) ) {
+					$cannot_narrow[] = $taxonomy;
+				}
 			}
 		}
 
-		return $counts;
+		return compact( 'counts', 'cannot_narrow' );
 	}
 
 	/**
