@@ -648,7 +648,8 @@ async function caseO(page) {
 	} finally {
 		const teardown = await page.context().newPage();
 		await teardown.goto(BASE + '/wp-admin/admin-ajax.php?action=rest-nonce');
-		await restCall(teardown, 'DELETE', 'posts/' + id);
+		const trashed = await restCall(teardown, 'DELETE', 'posts/' + id);
+		check('O: throwaway post is trashed', trashed.status === 'trash', trashed.status);
 	}
 }
 
