@@ -241,10 +241,7 @@ async function addFromPicker(page, label, term, option) {
 	await page.getByRole('button', { name: label }).click();
 }
 
-// Case J: what is configured in the editor sidebar survives save and reload.
-async function caseJ(page) {
-	// The editor on this env loads hundreds of scripts, and has taken well over a minute.
-	page.context().setDefaultTimeout(180000);
+async function login(page) {
 	// Land on a light screen: the Dashboard's widgets keep the env's PHP workers busy.
 	await page.goto(BASE + '/wp-login.php?redirect_to=' + encodeURIComponent(BASE + '/wp-admin/profile.php'));
 	// The login page moves focus here shortly after load; filling before that can lose the password.
@@ -253,6 +250,13 @@ async function caseJ(page) {
 	await page.fill('#user_pass', 'admin');
 	await page.click('#wp-submit');
 	await page.waitForURL(/profile\.php$/);
+}
+
+// Case J: what is configured in the editor sidebar survives save and reload.
+async function caseJ(page) {
+	// The editor on this env loads hundreds of scripts, and has taken well over a minute.
+	page.context().setDefaultTimeout(180000);
+	await login(page);
 
 	// Created over REST so teardown knows the id from the start, with no auto-draft left over.
 	const { id } = await restCall(page, 'POST', 'posts', { title: 'GBQF smoke throwaway', status: 'draft' });
@@ -611,9 +615,46 @@ async function caseN(page) {
 	await expect('once focus has left', idle, 'post_tag,gbqf_topic');
 }
 
+// Case O: PHP's attribute list reaches the editor, and an old block's extra taxonomies list
+// neither Categories nor Tags, as the front end renders it (#24).
+async function caseO(page) {
+	page.context().setDefaultTimeout(180000);
+	await login(page);
+	const { id } = await restCall(page, 'POST', 'posts', {
+		title: 'GBQF smoke throwaway',
+		status: 'draft',
+		content: '<!-- wp:gbqf/query-filter {"enableExtraTaxonomies":true,"extraTaxonomies":"category, Post_Tag, gbqf_topic"} /-->',
+	});
+	try {
+		await page.goto(BASE + '/wp-admin/post.php?action=edit&post=' + id);
+		await editorReady(page);
+		await page.waitForFunction(() => wp.data.select('core/block-editor').getBlocks().length > 0);
+		await page.evaluate(() => {
+			wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false);
+			wp.data.dispatch('core/block-editor').selectBlock(wp.data.select('core/block-editor').getBlocks()[0].clientId);
+			wp.data.dispatch('core/edit-post').openGeneralSidebar('edit-post/block');
+		});
+		const defaults = await page.evaluate(() => {
+			const a = wp.blocks.getBlockType('gbqf/query-filter').attributes;
+			return [a.enableSearch?.default, a.enableAjax?.default, a.limitOptions?.default, a.taxonomies?.type];
+		});
+		check('O: registered defaults', JSON.stringify(defaults) === '[true,true,true,"array"]', defaults);
+
+		// The Taxonomies panel starts open when the block has a taxonomy filter.
+		const rows = page.getByRole('button', { name: /^Remove .* filter$/ });
+		await rows.first().waitFor({ timeout: 5000 });
+		const names = await rows.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')));
+		check('O: one taxonomy row', names.length === 1 && !/Categories|Tags/.test(names[0]), names);
+	} finally {
+		const teardown = await page.context().newPage();
+		await teardown.goto(BASE + '/wp-admin/admin-ajax.php?action=rest-nonce');
+		await restCall(teardown, 'DELETE', 'posts/' + id);
+	}
+}
+
 (async () => {
 	const browser = await chromium.launch();
-	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ, caseK, caseL, caseM, caseN];
+	const all = [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH, caseI, caseJ, caseK, caseL, caseM, caseN, caseO];
 	// `node run.js D J` runs only those cases.
 	const only = process.argv.slice(2).map((letter) => 'case' + letter.toUpperCase());
 	if (only.some((name) => !all.some((c) => c.name === name))) {
@@ -626,7 +667,7 @@ async function caseN(page) {
 		const page = await context.newPage();
 		page.on('console', (m) => {
 			// The editor logs React development warnings for other plugins' blocks; in J, count only those naming this plugin.
-			const foreign = c === caseJ && m.text().startsWith('Warning: ') && !m.text().includes('gb-query-filter');
+			const foreign = (c === caseJ || c === caseO) && m.text().startsWith('Warning: ') && !m.text().includes('gb-query-filter');
 			if (m.type() === 'error' && !foreign) {
 				failures.push(c.name + ' console error: ' + m.text() + ' ' + m.location().url);
 			}
