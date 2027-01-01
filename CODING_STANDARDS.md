@@ -56,6 +56,10 @@ Follow a changed helper, constant, or config key into each function that reads i
 
 Name each route the input takes to the changed code and check them all: flat and scoped URL params, full page load and AJAX, Meta Box and ACF fields, the GB 1.x and 2.0+ query hooks, and the no-JavaScript form submit. The usual miss is AJAX, which no fixture covers.
 
+### A change the browser runs is smoke-tested
+
+A change to `assets/js/`, or to the data PHP hands the editor script (its inline `window.GBQF_*` values), records a run of `tools/browser-smoke/` and its result. The PHP harness sees neither. The run's setup and page-cache step are in `tools/browser-smoke/README.md`.
+
 ### A claim about runtime behavior rests on a measurement or an assertion
 
 Each sentence the diff adds about what the code does at runtime (in the CHANGELOG, a doc, a PHPDoc, or a test) traces to a run in the change's own record or to a harness assertion. A consequence that only follows from reading the code is flagged: say it was not measured, measure it, or drop it. A known false proof: under wp-cli every "this loop was not filtered" check passes vacuously.

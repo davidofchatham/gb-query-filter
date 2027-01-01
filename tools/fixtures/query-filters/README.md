@@ -183,6 +183,8 @@ Preconditions the seed asserts rather than assumes: gb-query-filter active, Gene
 
 If the field controls render without options, the mu-plugin stub is missing — `seed.php` warns rather than fails when it cannot write it (wp-cli often runs as a different uid than the docroot owner). Installing it by hand is the normal fix.
 
+To show that a refactor left the markup alone, run `bash tools/fixtures/query-filters/markup-diff.sh save` before the change and `... compare` after it.
+
 ## Known gaps
 
 - **AJAX is off** on every fixture filter block except the v4 paging page and the v14 basics page. The AJAX path re-derives targeting in JS (`assets/js/gbqf-frontend.js`), and the targeting page measures the PHP rule; leaving it on would let a JS-side decision color a PHP-side result. This harness does not test the JS rule. The paging page (`/gbqf-paging/`, blueprint v4) has AJAX on but only pins the server-rendered Reset href; the JS half of the pagination-key fix is a manual browser check (`docs/design-history/ajax-page-reset.md`).
