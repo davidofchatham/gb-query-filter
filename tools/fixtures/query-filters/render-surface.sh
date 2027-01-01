@@ -675,7 +675,7 @@ check_refs "${SL}" 'search-label page'
 # what makes it unmistakable.
 #
 # This is the first assertion that a Target carries anything BEYOND a scope: the
-# field list travels with the matched target, and get_meta_filters() is handed
+# field list travels with the matched target, and Filters is handed
 # it rather than deriving one.
 # ---------------------------------------------------------------------------
 echo ""
@@ -699,7 +699,7 @@ expect "${MB}" "${M_CLASSMATCH}" 4 'classmatch loop untouched by another target 
 # Section 5 proved the SCOPE is taken from the target key. This proves the FIELD
 # LISTS are too. They are separate reads off the same Target, and a fix that
 # corrected one and not the other would pass section 5 and fail here: the loop
-# would read the right namespace but be handed an empty acf_fields list, so
+# would read the right namespace but be handed a Target with no ACF field, so
 # gbqf_size would be skipped as unowned and the count would come back 4.
 #
 # gbqf_size splits the posts 2/2 as well, but across a DIFFERENT pair than
@@ -717,7 +717,7 @@ elif [ "${n_acf}" = "4" ]; then
     bad 'class-matched loop NOT filtered by its owned ACF field (4 rows)'
     note 'section 5 passing while this fails means the scope travels off the matched'
     note 'target key but the FIELD LISTS do not — look at what builds the Target and'
-    note 'at what Filters passes to get_acf_filters().'
+    note 'at the fields the filter block registers.'
 else
     bad "class-matched loop rendered ${n_acf} rows — expected 2 (works) or 4 (field list not carried)"
 fi
@@ -732,8 +732,8 @@ expect "${ACF}" "${M_LEGACY}"   4 'legacy loop untouched by an ACF field filter'
 #     (blueprint v3)
 #
 # The ownership rule, and the reason it is not merely tidiness: a filter block
-# declares which fields it filters on, and `Filters::get_meta_filters()` /
-# `get_acf_filters()` skip any key not in that list. Without it, ANY meta key
+# declares which fields it filters on, and `Filters` asks only those
+# fields for a clause, so any other key is ignored. Without it, ANY meta key
 # becomes filterable by anyone who can write a URL — including keys the site
 # never meant to expose, on a loop the block legitimately owns. That is a
 # narrower leak than invariant 2 but the same family, and it is the thing these
@@ -814,7 +814,7 @@ elif [ "${n_hit}" != "${n_miss}" ]; then
     bad "VALUE ORACLE: correct value gave ${n_hit} rows, wrong value gave ${n_miss}"
     note 'the row count discloses whether a post carries this meta value, to a'
     note 'visitor who cannot read the meta. Security invariant 1 in CONTEXT.md.'
-    note 'the membership test in get_meta_filters() is not rejecting undeclared keys.'
+    note 'Filters asked for a clause from something other than the fields on the Target.'
 else
     bad "undeclared key changed the result set (${n_hit} rows for both values, expected 4)"
 fi
@@ -1162,7 +1162,7 @@ fi
 # ---------------------------------------------------------------------------
 # 16. Several values on one custom field (blueprint v12, issue #16).
 #
-# Meta Box: Filters::get_meta_filters() read an array value with reset(), so of
+# Meta Box: the query side read an array value with reset(), so of
 # several ticked values only the first filtered. They are now ORed, as the ACF
 # values in section 12 are. No Meta Box control emits an array, so the request is
 # built by hand.
@@ -1715,6 +1715,30 @@ for t in select radio buttons; do
         && ok "controls: Meta Box '${t}' offers one empty choice for a field that defines its own" \
         || bad "controls: Meta Box '${t}' offers ${n} empty choices, expected 1"
 done
+
+# ---------------------------------------------------------------------------
+# 25. An integration turned off in Settings (FW-18).
+#
+# Its controls do not render and its fields cannot filter; the other
+# integration is unaffected. schema.php turns one off for a single request.
+# ---------------------------------------------------------------------------
+echo ""
+echo "25. integration turned off (pages: /${CTL_PAGE}/, /${PAGE}/)"
+
+for pair in 'metabox metabox acf' 'acf acf metabox'; do
+    read -r off gone kept <<<"${pair}"
+    OFF=$(fetch "gbqfx_off=${off}" "${CTL_PAGE}")
+    n=$(count_re "${OFF}" "gbqf-filter-field gbqf-filter-${gone} ")
+    m=$(count_re "${OFF}" "gbqf-filter-field gbqf-filter-${kept} ")
+    { [ "${n}" = 0 ] && [ "${m}" -gt 0 ]; } \
+        && ok "off: '${off}' renders none of its fields, and ${m} of the other's" \
+        || bad "off: '${off}' renders ${n} of its fields (expected 0) and ${m} of the other's"
+done
+
+OFF=$(fetch 'gbqfx_off=metabox&gbqf%5Bgbqf-loop-scoped%5D%5Bmeta%5D%5Bgbqf_color%5D=red')
+expect "${OFF}" "${M_SCOPED}" 4 'off: a Meta Box value filters nothing'
+OFF=$(fetch 'gbqfx_off=acf&gbqf%5Bgbqf-alias%5D%5Bmeta%5D%5Bgbqf_size%5D=large')
+expect "${OFF}" "${M_CLASSMATCH}" 4 'off: an ACF value filters nothing'
 
 echo ""
 if [ "${FAIL}" -gt 0 ]; then

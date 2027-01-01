@@ -123,7 +123,7 @@ Progress: Not started. Split out of #16 on 2026-12-19; the query side shipped th
 
 Open: Which Meta Box field types map to it (`checkbox_list`, `select` with `multiple`), and the editor control list, renderer, and docs each need the new type.
 
-Blocked by: —  •  Interacts with: FW-10 (closed) (both touch the control renderers), FW-16 (a new control type would need counts too)
+Blocked by: —  •  Interacts with: FW-10 (closed) (both touch the control renderers), FW-16 (a new control type would need counts too), FW-18
 
 #### FW-15 — Partial matching for custom field text inputs
 
@@ -135,7 +135,7 @@ Progress: Not started. Moved from the README's Roadmap section on 2026-12-28.
 
 Open: Partial only or fuzzy too, and whether it is a per-field setting.
 
-Blocked by: —  •  Interacts with: FW-10 (closed) (its matching decides which posts are counted), FW-16 (option counts must match the way values are compared)
+Blocked by: —  •  Interacts with: FW-10 (closed) (its matching decides which posts are counted), FW-16 (option counts must match the way values are compared), FW-18
 
 #### FW-16 — Facet counts for custom field options
 
@@ -147,7 +147,7 @@ Progress: Not started. Split out of FW-10 on 2026-12-28. The `row:FW-10` blocker
 
 Open: How to count serialized values without one query per choice, and whether the cost is acceptable. Once counted, these fields also take the two taxonomy rules from FW-17: a filter that cannot narrow the loop is hidden, and a dropdown with only "All" left is disabled.
 
-Blocked by: —  •  Interacts with: FW-10 (closed), FW-14 (a new control type would need counts too), FW-15 (counts must match the way values are compared), FW-17 (closed)
+Blocked by: —  •  Interacts with: FW-10 (closed), FW-14 (a new control type would need counts too), FW-15 (counts must match the way values are compared), FW-17 (closed), FW-18
 
 ### Accessibility
 
@@ -165,7 +165,15 @@ Blocked by: —  •  Interacts with: FW-1, FW-8 (closed), FW-9 (closed), FW-10 
 
 ### Code health
 
-Nothing open.
+#### FW-18 — One module for custom fields
+
+Gather what a Meta Box or ACF field is (label, choices, control type, selected values, and match rule) in one module with an adapter for each plugin, so rendering and querying ask the same place. A field is available only when its plugin is active and its integration is on.
+
+Detail home: this item and the "Custom field" entry in `CONTEXT.md`
+
+Progress: Being built on `feature/custom-fields`.
+
+Blocked by: —  •  Interacts with: FW-14, FW-15, FW-16
 
 ## Closed / retired
 

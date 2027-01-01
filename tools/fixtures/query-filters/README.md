@@ -162,6 +162,12 @@ Every defect below was committed here as a **failing** test before being fixed, 
 
 Sections 1 and 3 pass — scoped targeting works by id, and forged params for an unregistered target are ignored — which is what kept §4 and §5 attributable to the targeting rule rather than to the plugin being broken generally.
 
+### Integration turned off (§25)
+
+`gbqfx_off=metabox` or `gbqfx_off=acf` turns that integration off for one request (`schema.php`), so the shared site's settings are never changed. §25 asks the controls page for the fields that must disappear and the targeting page for a value that must no longer filter. `verify.php` checks each match rule directly: a filter block's attributes and a submitted value in, the `meta_query` clause out.
+
+A deactivated Meta Box or ACF plugin is not automated, because switching a plugin off affects everyone on the site.
+
 ## Running it
 
 `run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. From Windows Git Bash, `bash tools/fixtures/query-filters/run.sh` relaunches itself inside WSL. The stages by hand, for a full log:
@@ -176,6 +182,8 @@ tools/fixtures/query-filters/render-surface.sh --site testbed
 Preconditions the seed asserts rather than assumes: gb-query-filter active, GenerateBlocks 2.0+, the `gbqf/query-filter` block registered, filter scope `targeted`, Meta Box and ACF active, and GBQF's own Meta Box and ACF toggles enabled. Each one, if wrong, turns the whole run green for the wrong reason — the integration toggles especially, since §9 asserts that a field does *not* filter, which passes trivially when no field filtering happens at all.
 
 If the field controls render without options, the mu-plugin stub is missing — `seed.php` warns rather than fails when it cannot write it (wp-cli often runs as a different uid than the docroot owner). Installing it by hand is the normal fix.
+
+To show that a refactor left the markup alone, run `bash tools/fixtures/query-filters/markup-diff.sh save` before the change and `... compare` after it.
 
 ## Known gaps
 

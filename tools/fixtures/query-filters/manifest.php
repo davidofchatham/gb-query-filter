@@ -51,8 +51,7 @@ return array(
 	 * "owns" — so they could not see the second half of what a Target carries.
 	 *
 	 * A Target is a claimed loop PLUS the field lists that block owns
-	 * (`mb_fields()`, `acf_fields()`), and `Filters::get_meta_filters()` /
-	 * `get_acf_filters()` skip any key not in those lists. That skip is an
+	 * (`fields()`), and `Filters` asks only those fields for a query clause. That skip is an
 	 * ownership rule in the same family as the targeting rule: block A's
 	 * namespace must not become a way to filter on a field block A never
 	 * declared. Nothing exercised it until v3.
@@ -452,8 +451,8 @@ return array(
 	 * field, and neither owns the other's. The disjointness is the test: both
 	 * fields live in the same `[meta]` namespace within a block's own scope, so
 	 * the ONLY thing that can stop `gbqf[gbqf-loop-scoped][meta][gbqf_size]`
-	 * from filtering is the ownership check in `Filters::get_meta_filters()` /
-	 * `get_acf_filters()`. If those lists were dropped, ignored, or taken off
+	 * from filtering is that `Filters` asks only the Target's fields for a
+	 * clause. If those lists were dropped, ignored, or taken off
 	 * the wrong target, an unowned field would filter and the harness sees it.
 	 *
 	 * Splitting them MB-vs-ACF rather than giving each block a different MB

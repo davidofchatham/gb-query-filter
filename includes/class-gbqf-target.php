@@ -48,18 +48,11 @@ final class Target {
 	private $scope_id;
 
 	/**
-	 * Meta Box field IDs owned by the matching filter block.
+	 * Custom fields owned by the matching filter block.
 	 *
-	 * @var string[]
+	 * @var Custom_Field[]
 	 */
-	private $mb_fields;
-
-	/**
-	 * ACF field names owned by the matching filter block.
-	 *
-	 * @var string[]
-	 */
-	private $acf_fields;
+	private $fields;
 
 	/**
 	 * Taxonomy slugs owned by the matching filter block.
@@ -86,19 +79,17 @@ final class Target {
 	 * Build a Target. Called by Targeting only.
 	 *
 	 * @since 0.6.0 Added `$taxonomies`.
-	 * @since Unreleased Added `$show_counts` and `$limit_options`.
+	 * @since Unreleased Added `$show_counts` and `$limit_options`; `$fields` replaces `$mb_fields` and `$acf_fields`.
 	 *
-	 * @param string   $scope_id   Registered target key, or '' for flat mode.
-	 * @param string[] $mb_fields  Meta Box field IDs owned by the filter block.
-	 * @param string[] $acf_fields ACF field names owned by the filter block.
-	 * @param string[] $taxonomies Taxonomy slugs owned by the filter block.
-	 * @param bool     $show_counts Whether the filter block shows result counts.
-	 * @param bool     $limit_options Whether it removes or disables options with no results.
+	 * @param string         $scope_id   Registered target key, or '' for flat mode.
+	 * @param Custom_Field[] $fields Custom fields owned by the filter block.
+	 * @param string[]       $taxonomies Taxonomy slugs owned by the filter block.
+	 * @param bool           $show_counts Whether the filter block shows result counts.
+	 * @param bool           $limit_options Whether it removes or disables options with no results.
 	 */
-	public function __construct( $scope_id, array $mb_fields = array(), array $acf_fields = array(), array $taxonomies = array(), $show_counts = false, $limit_options = false ) {
+	public function __construct( $scope_id, array $fields = array(), array $taxonomies = array(), $show_counts = false, $limit_options = false ) {
 		$this->scope_id      = (string) $scope_id;
-		$this->mb_fields     = $mb_fields;
-		$this->acf_fields    = $acf_fields;
+		$this->fields        = $fields;
 		$this->taxonomies    = $taxonomies;
 		$this->show_counts   = (bool) $show_counts;
 		$this->limit_options = (bool) $limit_options;
@@ -116,30 +107,20 @@ final class Target {
 	}
 
 	/**
-	 * Meta Box field IDs the matching filter block owns.
+	 * The custom fields this block owns, and so the only ones it may filter on.
+	 * Empty means none, never every field (security invariant 3).
 	 *
-	 * Empty means the block owns none, so none is filterable (security
-	 * invariant 3 in CONTEXT.md).
+	 * @since Unreleased
 	 *
-	 * @return string[]
+	 * @return Custom_Field[]
 	 */
-	public function mb_fields() {
-		return $this->mb_fields;
-	}
-
-	/**
-	 * ACF field names the matching filter block owns. Empty means none; see
-	 * {@see mb_fields()}.
-	 *
-	 * @return string[]
-	 */
-	public function acf_fields() {
-		return $this->acf_fields;
+	public function fields() {
+		return $this->fields;
 	}
 
 	/**
 	 * Taxonomy slugs the matching filter block owns: the taxonomies it renders a
-	 * control for. Empty means none; see {@see mb_fields()}.
+	 * control for. Empty means none; see {@see fields()}.
 	 *
 	 * @since 0.6.0
 	 *

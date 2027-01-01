@@ -250,71 +250,16 @@ class Blocks {
 	public function enqueue_editor_assets() {
 		wp_enqueue_style( 'gbqf-editor' );
 
-		// Provide Meta Box fields to the editor, if Meta Box is active.
-		$mb_fields_for_editor = array();
-		$meta_box_enabled     = Settings::is_metabox_enabled();
-
-		if ( $meta_box_enabled && function_exists( 'rwmb_get_registry' ) ) {
-			$registry = rwmb_get_registry( 'meta_box' );
-			if ( $registry && method_exists( $registry, 'all' ) ) {
-				foreach ( $registry->all() as $box ) {
-					// Not $box->fields: RW_Meta_Box has __get but no __isset, so empty() is always true.
-					foreach ( $box->meta_box['fields'] ?? array() as $field ) {
-						// Layout-only fields hold no value to filter on.
-						if ( empty( $field['id'] ) || in_array( $field['type'] ?? '', array( 'heading', 'divider', 'custom_html', 'button' ), true ) ) {
-							continue;
-						}
-						$id                     = (string) $field['id'];
-						$mb_fields_for_editor[] = array(
-							'id'   => $id,
-							'name' => ! empty( $field['name'] ) ? $field['name'] : $id,
-							'type' => $field['type'] ?? '',
-						);
-					}
-				}
-			}
-		}
-
+		// Provide Meta Box and ACF fields to the editor.
 		wp_add_inline_script(
 			'gbqf-query-filter-block',
-			// A field name used in two groups is one meta key; the picker lists it once.
-			'window.GBQF_META_FIELDS = ' . wp_json_encode( array_values( array_column( $mb_fields_for_editor, null, 'id' ) ) ) . ';',
+			'window.GBQF_META_FIELDS = ' . wp_json_encode( Meta_Box_Field::editor_fields() ) . ';',
 			'before'
 		);
 
-		// Provide ACF fields to the editor, if ACF is active.
-		$acf_fields_for_editor = array();
-		$acf_enabled           = Settings::is_acf_enabled();
-
-		if ( $acf_enabled && function_exists( 'acf_get_field_groups' ) ) {
-			$field_groups = acf_get_field_groups();
-			if ( is_array( $field_groups ) ) {
-				foreach ( $field_groups as $group ) {
-					if ( empty( $group['key'] ) ) {
-						continue;
-					}
-					$fields = acf_get_fields( $group['key'] );
-					if ( is_array( $fields ) && ! empty( $fields ) ) {
-						foreach ( $fields as $field ) {
-							// Layout-only fields hold no value to filter on.
-							if ( empty( $field['name'] ) || in_array( $field['type'] ?? '', array( 'tab', 'message', 'accordion' ), true ) ) {
-								continue;
-							}
-							$acf_fields_for_editor[] = array(
-								'name'    => $field['name'],
-								'label'   => isset( $field['label'] ) ? $field['label'] : $field['name'],
-								'type'    => isset( $field['type'] ) ? $field['type'] : '',
-								'choices' => isset( $field['choices'] ) ? $field['choices'] : null,
-							);
-						}
-					}
-				}
-			}
-		}
-
 		wp_add_inline_script(
 			'gbqf-query-filter-block',
-			'window.GBQF_ACF_FIELDS = ' . wp_json_encode( array_values( array_column( $acf_fields_for_editor, null, 'name' ) ) ) . ';',
+			'window.GBQF_ACF_FIELDS = ' . wp_json_encode( ACF_Field::editor_fields() ) . ';',
 			'before'
 		);
 	}
@@ -377,43 +322,7 @@ class Blocks {
 		$selected_extra = $params->get_tax_terms();
 		$raw_meta_arr   = $params->get_meta();
 
-		// -----------------------
-		// META BOX FIELD IDS & VALUES (multiple)
-		// -----------------------
-		$mb_fields    = $this->effective_fields( $attributes, 'enableMetaBoxFilter', 'metaBoxFields', 'metaBoxFieldId' );
-		$mb_field_ids = array_map( 'strval', array_keys( $mb_fields ) );
-
-		// Selected values for each Meta Box field.
-		$selected_mb_values = array();
-		foreach ( $mb_field_ids as $field_id ) {
-			if ( isset( $raw_meta_arr[ $field_id ] ) ) {
-				$selected_mb_values[ $field_id ] = sanitize_text_field(
-					is_array( $raw_meta_arr[ $field_id ] )
-						? reset( $raw_meta_arr[ $field_id ] )
-						: $raw_meta_arr[ $field_id ]
-				);
-			}
-		}
-
-		// -----------------------
-		// ACF FIELD NAMES & VALUES (multiple)
-		// -----------------------
-		$acf_fields      = $this->effective_fields( $attributes, 'enableAcfFilter', 'acfFields', 'acfFieldId' );
-		$acf_field_names = array_map( 'strval', array_keys( $acf_fields ) );
-
-		// Selected values for each ACF field (reads from unified $raw_meta_arr).
-		$selected_acf_values = array();
-		foreach ( $acf_field_names as $field_name ) {
-			if ( isset( $raw_meta_arr[ $field_name ] ) ) {
-				if ( is_array( $raw_meta_arr[ $field_name ] ) ) {
-					// For checkboxes with multiple selections.
-					$selected_acf_values[ $field_name ] = array_map( 'sanitize_text_field', $raw_meta_arr[ $field_name ] );
-				} else {
-					// Single value for select/radio/text.
-					$selected_acf_values[ $field_name ] = sanitize_text_field( $raw_meta_arr[ $field_name ] );
-				}
-			}
-		}
+		$fields = Custom_Field::from_attributes( $attributes );
 
 		// Taxonomies this block renders a control for, and so the only ones it owns.
 		$effective_taxonomies = $this->effective_taxonomies( $attributes );
@@ -449,8 +358,7 @@ class Blocks {
 			$target_id,
 			array(
 				'scoped'        => ! empty( $target_id ),
-				'mb_fields'     => $mb_field_ids,
-				'acf_fields'    => $acf_field_names,
+				'fields'        => $fields,
 				'taxonomies'    => array_keys( $effective_taxonomies ),
 				'show_counts'   => $show_counts,
 				'limit_options' => $limit_options,
@@ -470,24 +378,10 @@ class Blocks {
 		// -----------------------
 		$reset_url = $params->get_reset_url();
 
-		$has_mb_filter_value = false;
-		foreach ( $selected_mb_values as $val ) {
-			if ( '' !== $val ) {
-				$has_mb_filter_value = true;
-				break;
-			}
-		}
-
-		$has_acf_filter_value = false;
-		foreach ( $selected_acf_values as $val ) {
-			if ( is_array( $val ) ) {
-				// For checkboxes.
-				if ( ! empty( $val ) ) {
-					$has_acf_filter_value = true;
-					break;
-				}
-			} elseif ( '' !== $val ) {
-				$has_acf_filter_value = true;
+		$has_field_value = false;
+		foreach ( $fields as $field ) {
+			if ( $field->ticked( $raw_meta_arr ) ) {
+				$has_field_value = true;
 				break;
 			}
 		}
@@ -497,8 +391,7 @@ class Blocks {
 			! empty( $selected_cats ) ||
 			! empty( $selected_tags ) ||
 			! empty( $selected_extra ) ||
-			$has_mb_filter_value ||
-			$has_acf_filter_value;
+			$has_field_value;
 
 		// -----------------------
 		// TAXONOMY TERMS
@@ -604,27 +497,16 @@ class Blocks {
 		}
 
 		// Custom fields: one UI group per field.
-		foreach ( $mb_fields as $field_id => $control_type ) {
-			$html .= $this->meta_field(
-				'gbqf-filter-metabox gbqf-filter-metabox-' . $field_id,
-				$cid . 'mb_' . $field_id,
-				$this->mb_definition( $field_id, $control_type ),
-				sprintf( $name_meta_fmt, $field_id ),
-				sprintf( $name_meta_arr_fmt, $field_id ),
-				isset( $selected_mb_values[ $field_id ] ) ? $selected_mb_values[ $field_id ] : '',
-				$button_class
-			);
-		}
-
-		// With ACF inactive its fields render nothing; a Meta Box field falls back to a text input.
-		foreach ( function_exists( 'acf_get_field' ) ? $acf_fields : array() as $field_name => $control_type ) {
-			$html .= $this->meta_field(
-				'gbqf-filter-acf gbqf-filter-acf-' . $field_name,
-				$cid . 'acf_' . $field_name,
-				$this->acf_definition( $field_name, $control_type ),
-				sprintf( $name_meta_fmt, $field_name ),
-				sprintf( $name_meta_arr_fmt, $field_name ),
-				isset( $selected_acf_values[ $field_name ] ) ? $selected_acf_values[ $field_name ] : '',
+		foreach ( $fields as $field ) {
+			$is_acf = $field instanceof ACF_Field;
+			$source = $is_acf ? 'acf' : 'metabox';
+			$html  .= $this->meta_field(
+				'gbqf-filter-' . $source . ' gbqf-filter-' . $source . '-' . $field->id(),
+				$cid . ( $is_acf ? 'acf_' : 'mb_' ) . $field->id(),
+				$field,
+				sprintf( $name_meta_fmt, $field->id() ),
+				sprintf( $name_meta_arr_fmt, $field->id() ),
+				$field->selected( $raw_meta_arr ),
 				$button_class
 			);
 		}
@@ -757,127 +639,6 @@ class Blocks {
 	}
 
 	/**
-	 * Resolve one integration's field filters to field id => control type, in display order.
-	 *
-	 * Prefers the list attribute; a block saved before it existed has only the
-	 * comma-separated one, whose fields get the automatic control. A field listed
-	 * twice keeps its first position and its last control type.
-	 *
-	 * @since Unreleased
-	 *
-	 * @param array  $attributes   Block attributes.
-	 * @param string $enabled_attr Name of the integration's on/off attribute.
-	 * @param string $list_attr    Name of the `[ { id, controlType } ]` attribute.
-	 * @param string $csv_attr     Name of the legacy comma-separated attribute.
-	 * @return string[] Field id => control type. PHP makes a numeric id an int key.
-	 */
-	protected function effective_fields( $attributes, $enabled_attr, $list_attr, $csv_attr ) {
-		if ( empty( $attributes[ $enabled_attr ] ) ) {
-			return array();
-		}
-
-		$fields = array();
-		if ( isset( $attributes[ $list_attr ] ) && is_array( $attributes[ $list_attr ] ) ) {
-			foreach ( $attributes[ $list_attr ] as $entry ) {
-				if ( ! empty( $entry['id'] ) ) {
-					$fields[ (string) $entry['id'] ] = isset( $entry['controlType'] ) ? (string) $entry['controlType'] : 'auto';
-				}
-			}
-		}
-
-		if ( empty( $fields ) && isset( $attributes[ $csv_attr ] ) ) {
-			foreach ( explode( ',', (string) $attributes[ $csv_attr ] ) as $field_id ) {
-				$field_id = trim( $field_id );
-				if ( '' !== $field_id ) {
-					$fields[ $field_id ] = 'auto';
-				}
-			}
-		}
-
-		return $fields;
-	}
-
-	/**
-	 * Read a Meta Box field's label and choices.
-	 *
-	 * @since Unreleased
-	 *
-	 * @param string $field_id     Field id.
-	 * @param string $control_type Saved control type.
-	 * @return array `label`, `choices` (value => label, without an empty one), and `control_type`, as meta_field() takes them.
-	 */
-	protected function mb_definition( $field_id, $control_type ) {
-		$field = null;
-
-		// 1) Try the Meta Box field registry first; its get() also takes an object type.
-		if ( function_exists( 'rwmb_get_registry' ) ) {
-			$registry = \rwmb_get_registry( 'field' );
-			if ( $registry && is_object( $registry ) && method_exists( $registry, 'get' ) ) {
-				// Most common object type is "post". If your fields are on terms/users/etc.,
-				// this can be adjusted later.
-				try {
-					$field = $registry->get( $field_id, 'post' );
-				} catch ( \Throwable $e ) {
-					// Silently fail over to rwmb_get_field_settings().
-					$field = null;
-				}
-			}
-		}
-
-		// 2) Fallback to rwmb_get_field_settings if registry gave us nothing useful.
-		if ( ! is_array( $field ) && function_exists( 'rwmb_get_field_settings' ) ) {
-			$field = \rwmb_get_field_settings( $field_id, array(), null );
-		}
-
-		$choices = array();
-		foreach ( isset( $field['options'] ) && is_array( $field['options'] ) ? $field['options'] : array() as $value => $label ) {
-			$choices[ $value ] = is_array( $label ) && isset( $label['label'] ) ? $label['label'] : $label;
-		}
-		// An empty choice filters nothing, and the control adds its own.
-		unset( $choices[''] );
-
-		return array(
-			'label'        => ! empty( $field['name'] ) ? $field['name'] : $field_id,
-			'choices'      => $choices,
-			// The editor offers no checkboxes for a Meta Box field (FW-14).
-			'control_type' => 'checkboxes' === $control_type ? 'select' : $control_type,
-		);
-	}
-
-	/**
-	 * Read an ACF field's label and choices, and settle its control type.
-	 *
-	 * A true/false field is a Yes/No choice, shown as buttons or else as radios.
-	 *
-	 * @since Unreleased
-	 *
-	 * @param string $field_name   Field name.
-	 * @param string $control_type Saved control type.
-	 * @return array `label`, `choices` (value => label, without an empty one), and `control_type`, as meta_field() takes them.
-	 */
-	protected function acf_definition( $field_name, $control_type ) {
-		$field        = acf_get_field( $field_name );
-		$control_type = $this->determine_acf_control_type( $field, $control_type );
-		$choices      = isset( $field['choices'] ) && is_array( $field['choices'] ) ? $field['choices'] : array();
-
-		if ( isset( $field['type'] ) && 'true_false' === $field['type'] ) {
-			$control_type = 'buttons' === $control_type ? 'buttons' : 'radio';
-			$choices      = array(
-				'1' => __( 'Yes', 'gb-query-filter' ),
-				'0' => __( 'No', 'gb-query-filter' ),
-			);
-		}
-		// As for Meta Box: the control adds the one empty choice.
-		unset( $choices[''] );
-
-		return array(
-			'label'        => ! empty( $field['label'] ) ? $field['label'] : $field_name,
-			'choices'      => $choices,
-			'control_type' => $control_type,
-		);
-	}
-
-	/**
 	 * Build a field label: `for` when a single control carries the id, else an id of its own.
 	 *
 	 * @param string $label      Visible label text.
@@ -973,30 +734,28 @@ class Blocks {
 	/**
 	 * Render one custom field, Meta Box or ACF.
 	 *
-	 * A field without choices is a text input whatever its control type. Only a
-	 * dropdown or text input carries `$control_id` itself, so only those get a
+	 * Only a dropdown or text input carries `$control_id` itself, so only those get a
 	 * `<label for>`; the others are groups named by the label's own id (ADR-0003).
 	 *
 	 * @since Unreleased
 	 *
-	 * @param string          $field_class  Classes after `gbqf-filter-field` on the wrapper.
-	 * @param string          $control_id   Block-scoped control id, unique per block.
-	 * @param array           $definition   From mb_definition() or acf_definition().
-	 * @param string          $name         Input name for a control that sends one value.
-	 * @param string          $list_name    Input name for a control that sends several.
-	 * @param string|string[] $selected     Value or values from the URL. A control that takes one shows the first.
-	 * @param string          $button_class Sanitized option class tokens for `buttons`.
+	 * @param string       $field_class  Classes after `gbqf-filter-field` on the wrapper.
+	 * @param string       $control_id   Block-scoped control id, unique per block.
+	 * @param Custom_Field $field        The field.
+	 * @param string       $name         Input name for a control that sends one value.
+	 * @param string       $list_name    Input name for a control that sends several.
+	 * @param string[]     $selected     Values from the URL. A control that takes one shows the first.
+	 * @param string       $button_class Sanitized option class tokens for `buttons`.
 	 * @return string Field markup.
 	 */
-	protected function meta_field( $field_class, $control_id, $definition, $name, $list_name, $selected, $button_class ) {
-		$choices      = $definition['choices'];
-		$control_type = empty( $choices ) ? 'text' : $definition['control_type'];
-		$selected     = (array) $selected;
+	protected function meta_field( $field_class, $control_id, Custom_Field $field, $name, $list_name, $selected, $button_class ) {
+		$choices      = $field->choices();
+		$control_type = $field->control_type();
 		$first        = (string) reset( $selected );
 		$is_group     = in_array( $control_type, array( 'buttons', 'radio', 'checkboxes' ), true );
 
 		$html  = '<div class="' . esc_attr( 'gbqf-filter-field ' . $field_class ) . '">';
-		$html .= $this->field_label( $definition['label'], $control_id, $is_group ? '' : $control_id );
+		$html .= $this->field_label( $field->label(), $control_id, $is_group ? '' : $control_id );
 
 		if ( 'buttons' === $control_type ) {
 			$html .= $this->radio_group( $control_id, $name, $choices, $first, $button_class );
@@ -1112,59 +871,5 @@ class Blocks {
 		$walk( 0, 0 );
 
 		return $ordered;
-	}
-
-	/**
-	 * Determine the effective control type for an ACF field.
-	 *
-	 * @param array|null $field ACF field array.
-	 * @param string     $control_sel User-selected control type ('auto', 'select', 'radio', 'checkboxes', 'text').
-	 * @return string Effective control type to use.
-	 */
-	protected function determine_acf_control_type( $field, $control_sel ) {
-		// If not auto, return the user's choice.
-		if ( 'auto' !== $control_sel ) {
-			return $control_sel;
-		}
-
-		// Auto-detect based on ACF field type.
-		if ( ! is_array( $field ) || empty( $field['type'] ) ) {
-			return 'text';
-		}
-
-		$field_type  = $field['type'];
-		$has_choices = ! empty( $field['choices'] ) && is_array( $field['choices'] );
-
-		switch ( $field_type ) {
-			case 'select':
-			case 'button_group':
-				return $has_choices ? 'select' : 'text';
-
-			case 'checkbox':
-				return $has_choices ? 'checkboxes' : 'text';
-
-			case 'radio':
-			case 'true_false':
-				return $has_choices ? 'radio' : 'text';
-
-			case 'taxonomy':
-			case 'post_object':
-			case 'relationship':
-			case 'user':
-				return 'select';
-
-			case 'date_picker':
-			case 'date_time_picker':
-			case 'time_picker':
-			case 'number':
-			case 'range':
-			case 'text':
-			case 'textarea':
-			case 'email':
-			case 'url':
-			case 'password':
-			default:
-				return 'text';
-		}
 	}
 }

@@ -24,20 +24,6 @@ class Filters {
 	protected $targeting;
 
 	/**
-	 * Whether Meta Box integration is enabled from settings.
-	 *
-	 * @var bool
-	 */
-	protected $meta_box_enabled;
-
-	/**
-	 * Whether ACF integration is enabled from settings.
-	 *
-	 * @var bool
-	 */
-	protected $acf_enabled;
-
-	/**
 	 * Main queries replaced while an inheriting Query block renders, keyed by the
 	 * block's object id.
 	 *
@@ -79,8 +65,6 @@ class Filters {
 	 * Read integration settings and hook the query filters.
 	 */
 	public function __construct() {
-		$this->meta_box_enabled = Settings::is_metabox_enabled();
-		$this->acf_enabled      = Settings::is_acf_enabled();
 		// No scope argument: Targeting resolves it per loop, at render time.
 		// Passing Settings::get_filter_scope() here would freeze the
 		// `gbqf_filter_scope` filter at plugins_loaded, before themes and
@@ -121,188 +105,6 @@ class Filters {
 				add_filter( 'render_block_generateblocks/query', array( $this, 'add_status_attribute' ), 11, 3 );
 			}
 		);
-	}
-
-	/**
-	 * Get Meta Box meta filters from the unified meta parameter array.
-	 *
-	 * Both Meta Box and ACF fields share the gbqf_meta namespace (scoped or flat).
-	 * This method only processes keys that belong to configured Meta Box fields.
-	 *
-	 * A multi-value field stores one meta row per value (a field stored as one
-	 * serialized array, such as a cloneable one, is not matched). The values ticked in one
-	 * field are ORed (a post with any of them shows), as for ACF checkboxes and
-	 * taxonomy checkboxes; different fields are ANDed.
-	 *
-	 * Format (flat, single):   gbqf_meta[meta_key]=value
-	 * Format (flat, multi):    gbqf_meta[meta_key][]=value1&gbqf_meta[meta_key][]=value2
-	 * Format (scoped, single): gbqf[target][meta][meta_key]=value
-	 * Format (scoped, multi):  gbqf[target][meta][meta_key][]=value1&...
-	 *
-	 * @param string[] $allowed_field_names Meta Box field IDs owned by this block.
-	 *                                      EMPTY MEANS OWNS NOTHING — see below.
-	 * @param array    $raw_meta            Pre-fetched raw meta array (from Params::get_meta()).
-	 * @return array[] One clause per field: [ 'key' => string, 'value' => string ], or for a
-	 *                 multi-value field [ 'key' => string, 'value' => string[], 'compare' => 'IN' ].
-	 */
-	protected function get_meta_filters( $allowed_field_names = array(), $raw_meta = array() ) {
-		if ( ! $this->meta_box_enabled ) {
-			return array();
-		}
-
-		if ( empty( $raw_meta ) ) {
-			return array();
-		}
-
-		// An empty ownership list means the block declared NO Meta Box fields,
-		// so it filters on none. This used to fall through to "process every
-		// key" (documented as legacy behaviour), which made any meta key in the
-		// URL filterable through a loop the block legitimately claimed —
-		// including protected `_`-prefixed keys the site never exposed. A
-		// correct guess narrowed the loop and a wrong one emptied it, which is a
-		// value oracle over arbitrary post meta and breaks security invariant 1
-		// in CONTEXT.md.
-		//
-		// The default filter block enables no custom-field filtering at all, so
-		// the vulnerable list was the DEFAULT one, not an edge case.
-		//
-		// Covered by render-surface.sh section 9.
-		if ( empty( $allowed_field_names ) ) {
-			return array();
-		}
-
-		$filters = array();
-
-		foreach ( $raw_meta as $key => $value ) {
-			// The owned list is the allow-list. Match the raw key: sanitize_key()
-			// lowercases, so a field id like `Color` would match nothing.
-			$key = (string) $key;
-			if ( ! in_array( $key, $allowed_field_names, true ) ) {
-				continue;
-			}
-
-			// Several ticked values: a post with any of them shows. Meta Box stores
-			// each value of a multi-value field as its own meta row, so one exact
-			// IN clause matches them.
-			if ( is_array( $value ) ) {
-				$values = $this->ticked_values( $value );
-
-				if ( empty( $values ) ) {
-					continue;
-				}
-
-				$filters[] = array(
-					'key'     => $key,
-					'value'   => $values,
-					'compare' => 'IN',
-				);
-				continue;
-			}
-
-			$value = sanitize_text_field( $value );
-
-			if ( '' === $value ) {
-				continue;
-			}
-
-			$filters[] = array(
-				'key'   => $key,
-				'value' => $value,
-			);
-		}
-
-		return $filters;
-	}
-
-	/**
-	 * Submitted values (ticked, or a single one cast to an array), sanitized, with
-	 * empty ones dropped.
-	 *
-	 * Only an empty string is dropped: "0" is a real value, and a truthiness test
-	 * such as array_filter() without a callback loses it.
-	 *
-	 * @param array $values Raw ticked values.
-	 * @return string[]
-	 */
-	private function ticked_values( $values ) {
-		$values = array_map( 'sanitize_text_field', $values );
-
-		return array_values(
-			array_filter(
-				$values,
-				static function ( $value ) {
-					return '' !== $value;
-				}
-			)
-		);
-	}
-
-	/**
-	 * Get ACF filters from the unified meta parameter array.
-	 *
-	 * Both Meta Box and ACF fields share the gbqf_meta namespace (scoped or flat).
-	 * This method only processes keys that belong to configured ACF fields.
-	 * A value matches a field that stores it alone or inside a serialized list.
-	 * The values ticked in one field are ORed (a post with any of them shows); different
-	 * fields are ANDed.
-	 *
-	 * Format (flat, single):   gbqf_meta[field_name]=value
-	 * Format (flat, multi):    gbqf_meta[field_name][]=value1&gbqf_meta[field_name][]=value2
-	 * Format (scoped, single): gbqf[target][meta][field_name]=value
-	 * Format (scoped, multi):  gbqf[target][meta][field_name][]=value1&...
-	 *
-	 * @param string[] $allowed_field_names ACF field names owned by this block.
-	 *                                      EMPTY MEANS OWNS NOTHING — see get_meta_filters().
-	 * @param array    $raw_meta            Pre-fetched raw meta array (from Params::get_meta()).
-	 * @return array[] One OR group per field: an exact and a LIKE clause for each value.
-	 */
-	protected function get_acf_filters( $allowed_field_names = array(), $raw_meta = array() ) {
-		if ( ! $this->acf_enabled ) {
-			return array();
-		}
-
-		if ( empty( $raw_meta ) ) {
-			return array();
-		}
-
-		// Owns nothing, filters nothing. Same rule and same reason as
-		// get_meta_filters() — see the comment there.
-		if ( empty( $allowed_field_names ) ) {
-			return array();
-		}
-
-		$filters = array();
-
-		foreach ( $raw_meta as $field_name => $value ) {
-			// Raw key against the allow-list, as in get_meta_filters().
-			$field_name = (string) $field_name;
-			if ( ! in_array( $field_name, $allowed_field_names, true ) ) {
-				continue;
-			}
-
-			// Each value matches as the stored value or as an entry in a serialized list
-			// (checkbox, multiple select). The request's shape does not say which the
-			// field stores, and a field whose "multiple" setting changed stores both.
-			$group = array( 'relation' => 'OR' );
-			foreach ( $this->ticked_values( (array) $value ) as $single_value ) {
-				$group[] = array(
-					'key'   => $field_name,
-					'value' => $single_value,
-				);
-				$group[] = array(
-					'key'     => $field_name,
-					// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Matches how WordPress stores array meta values.
-					'value'   => serialize( $single_value ),
-					'compare' => 'LIKE',
-				);
-			}
-
-			if ( count( $group ) > 1 ) {
-				$filters[] = $group;
-			}
-		}
-
-		return $filters;
 	}
 
 	/**
@@ -698,10 +500,13 @@ class Filters {
 
 		// Custom fields, Meta Box and ACF alike: each builder returns ready clauses.
 		$raw_meta     = $params->get_meta();
-		$meta_clauses = array_merge(
-			$this->get_meta_filters( $target->mb_fields(), $raw_meta ),
-			$this->get_acf_filters( $target->acf_fields(), $raw_meta )
-		);
+		$meta_clauses = array();
+		foreach ( $target->fields() as $field ) {
+			$clause = $field->clause( $raw_meta );
+			if ( null !== $clause ) {
+				$meta_clauses[] = $clause;
+			}
+		}
 		foreach ( $meta_clauses as &$clause ) {
 			$clause[ Counts::FIELD_KEY ] = 'meta';
 		}

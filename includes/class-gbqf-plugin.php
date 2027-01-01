@@ -66,6 +66,9 @@ final class Plugin {
 	private function includes() {
 		require_once GBQF_PLUGIN_DIR . 'includes/class-gbqf-settings.php';
 		require_once GBQF_PLUGIN_DIR . 'includes/class-gbqf-params.php';
+		require_once GBQF_PLUGIN_DIR . 'includes/class-gbqf-custom-field.php';
+		require_once GBQF_PLUGIN_DIR . 'includes/class-gbqf-meta-box-field.php';
+		require_once GBQF_PLUGIN_DIR . 'includes/class-gbqf-acf-field.php';
 		require_once GBQF_PLUGIN_DIR . 'includes/class-gbqf-target.php';
 		require_once GBQF_PLUGIN_DIR . 'includes/class-gbqf-targeting.php';
 		require_once GBQF_PLUGIN_DIR . 'includes/class-gbqf-blocks.php';

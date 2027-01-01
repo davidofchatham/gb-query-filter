@@ -569,6 +569,134 @@ foreach ( $cnt['posts'] as $slug => list( $title, $term_slugs, $color ) ) {
 		: $bad( "counts post {$slug} is missing, or lacks a term or its color" );
 }
 
+// --- custom field match rules (FW-18) ------------------------------------------
+//
+// A filter block's attributes and a submitted value in, the meta_query clause out.
+$cf_attrs = array(
+	'enableMetaBoxFilter' => true,
+	'metaBoxFields'       => array( array( 'id' => $fields['mb']['id'] ) ),
+	'enableAcfFilter'     => true,
+	'acfFields'           => array( array( 'id' => $fields['acf']['name'] ) ),
+);
+// The clauses for a request, in the block's field order.
+$cf_clauses = function ( array $attrs, array $raw ) {
+	$clauses = array();
+	foreach ( \GBQF\Custom_Field::from_attributes( $attrs ) as $field ) {
+		$clause = $field->clause( $raw );
+		if ( null !== $clause ) {
+			$clauses[] = $clause;
+		}
+	}
+	return $clauses;
+};
+$cf_is      = function ( $expected, array $attrs, array $raw, $label ) use ( $cf_clauses, $ok, $bad ) {
+	$actual = $cf_clauses( $attrs, $raw );
+	$actual === $expected
+		? $ok( "custom fields: {$label}" )
+		: $bad( "custom fields: {$label} - got " . wp_json_encode( $actual ) );
+};
+$cf_mb      = $fields['mb']['id'];
+$cf_acf     = $fields['acf']['name'];
+
+$cf_is(
+	array(
+		array(
+			'key'   => $cf_mb,
+			'value' => 'red',
+		),
+	),
+	$cf_attrs,
+	array( $cf_mb => 'red' ),
+	'a Meta Box value matches exactly'
+);
+$cf_is(
+	array(
+		array(
+			'key'     => $cf_mb,
+			'value'   => array( 'red', 'blue' ),
+			'compare' => 'IN',
+		),
+	),
+	$cf_attrs,
+	array( $cf_mb => array( 'red', '', 'blue' ) ),
+	'several Meta Box values match any of them, empty ones dropped'
+);
+$cf_is(
+	array(
+		array(
+			'key'   => $cf_mb,
+			'value' => '0',
+		),
+	),
+	$cf_attrs,
+	array( $cf_mb => '0' ),
+	'"0" is a value'
+);
+$cf_is(
+	array(
+		array(
+			'relation' => 'OR',
+			array(
+				'key'   => $cf_acf,
+				'value' => 'large',
+			),
+			array(
+				'key'     => $cf_acf,
+				'value'   => 's:5:"large";',
+				'compare' => 'LIKE',
+			),
+		),
+	),
+	$cf_attrs,
+	array( $cf_acf => 'large' ),
+	'an ACF value matches stored alone or in a list'
+);
+$cf_is(
+	array(),
+	$cf_attrs,
+	array(
+		$cf_mb  => '',
+		$cf_acf => array( '' ),
+	),
+	'empty values filter nothing'
+);
+$cf_is( array(), $cf_attrs, array( '_gbqf_undeclared' => 'zulu' ), 'a key the block does not list filters nothing' );
+
+// An integration turned off owns nothing, so it renders and filters nothing.
+foreach ( array(
+	\GBQF\Settings::OPTION_KEY     => array( 'Meta Box', $cf_acf ),
+	\GBQF\Settings::OPTION_KEY_ACF => array( 'ACF', $cf_mb ),
+) as $option => list( $integration, $left ) ) {
+	add_filter( 'pre_option_' . $option, '__return_zero' );
+	$ids = array();
+	foreach ( \GBQF\Custom_Field::from_attributes( $cf_attrs ) as $field ) {
+		$ids[] = $field->id();
+	}
+	remove_filter( 'pre_option_' . $option, '__return_zero' );
+	array( $left ) === $ids
+		? $ok( "custom fields: {$integration} turned off lists no {$integration} field" )
+		: $bad( "custom fields: {$integration} turned off still lists " . wp_json_encode( $ids ) );
+}
+
+// One field name in both integrations is one control and one clause, Meta Box's.
+$cf_both = array(
+	'enableMetaBoxFilter' => true,
+	'metaBoxFields'       => array( array( 'id' => $cf_mb ) ),
+	'enableAcfFilter'     => true,
+	'acfFields'           => array( array( 'id' => $cf_mb ) ),
+);
+$cf_is(
+	array(
+		array(
+			'key'   => $cf_mb,
+			'value' => 'red',
+		),
+	),
+	$cf_both,
+	array( $cf_mb => 'red' ),
+	'a name listed in both integrations is matched once'
+);
+
 // --- environment ------------------------------------------------------------
 class_exists( '\GBQF\Filters' )
 	? $ok( 'gb-query-filter loaded' )
