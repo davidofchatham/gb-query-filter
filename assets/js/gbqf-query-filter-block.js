@@ -485,7 +485,7 @@
                 ( csv || '' )
                     .split( ',' )
                     .map( ( v ) => v.trim() )
-                    .filter( Boolean )
+                    .filter( ( id, i, ids ) => id && ids.indexOf( id ) === i )
                     .map( ( id ) => ( { id, controlType: 'auto' } ) );
 
             if ( enableMetaBoxFilter && ( ! metaBoxFields || metaBoxFields.length === 0 ) && metaBoxFieldId && metaBoxFieldId.trim() ) {
