@@ -361,6 +361,13 @@ function gbqf_fixture_query_filters_late_constraint( $args, $attributes ) {
  * seed.php does the asserting, once, where a missing plugin is actionable.
  */
 function gbqf_fixture_query_filters_register() {
+	// render-surface.sh section 25 turns one integration off for a single request.
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Fixture flag.
+	$off = isset( $_GET['gbqfx_off'] ) ? sanitize_key( wp_unslash( $_GET['gbqfx_off'] ) ) : '';
+	if ( 'metabox' === $off || 'acf' === $off ) {
+		add_filter( "pre_option_gbqf_enable_{$off}_integration", '__return_zero' );
+	}
+
 	add_filter( 'rwmb_meta_boxes', 'gbqf_fixture_query_filters_mb_boxes' );
 
 	// Hooked UNCONDITIONALLY, and this is the whole subtlety of the file.

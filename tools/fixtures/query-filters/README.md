@@ -162,6 +162,12 @@ Every defect below was committed here as a **failing** test before being fixed, 
 
 Sections 1 and 3 pass — scoped targeting works by id, and forged params for an unregistered target are ignored — which is what kept §4 and §5 attributable to the targeting rule rather than to the plugin being broken generally.
 
+### Integration turned off (§25)
+
+`gbqfx_off=metabox` or `gbqfx_off=acf` turns that integration off for one request (`schema.php`), so the shared site's settings are never changed. §25 asks the controls page for the fields that must disappear and the targeting page for a value that must no longer filter. `verify.php` checks each match rule directly: a filter block's attributes and a submitted value in, the `meta_query` clause out.
+
+A deactivated Meta Box or ACF plugin is not automated, because switching a plugin off affects everyone on the site.
+
 ## Running it
 
 `run.sh [--seed]` does the whole run in one call from any directory inside WSL: it recycles lsphp, seeds when asked, then runs verify and the render harness, printing only FAIL lines and each stage's total. From Windows Git Bash, `bash tools/fixtures/query-filters/run.sh` relaunches itself inside WSL. The stages by hand, for a full log:

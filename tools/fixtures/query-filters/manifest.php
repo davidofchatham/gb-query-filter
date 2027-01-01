@@ -51,8 +51,7 @@ return array(
 	 * "owns" — so they could not see the second half of what a Target carries.
 	 *
 	 * A Target is a claimed loop PLUS the field lists that block owns
-	 * (`mb_fields()`, `acf_fields()`), and `Filters::get_meta_filters()` /
-	 * `get_acf_filters()` skip any key not in those lists. That skip is an
+	 * (`fields()`), and `Filters` asks only those fields for a query clause. That skip is an
 	 * ownership rule in the same family as the targeting rule: block A's
 	 * namespace must not become a way to filter on a field block A never
 	 * declared. Nothing exercised it until v3.
