@@ -58,7 +58,7 @@ A block applies on selection only when AJAX is on **and** it has a `targetId`; o
 
 ## Domain language
 
-- **Target** — a Query Loop that a filter block has claimed, plus what that block owns (its Meta Box and ACF field lists). Represented by [class-gbqf-target.php](includes/class-gbqf-target.php), immutable, built only by Targeting.
+- **Target** — a Query Loop that a filter block has claimed, plus what that block owns (its custom fields and taxonomies). Represented by [class-gbqf-target.php](includes/class-gbqf-target.php), immutable, built only by Targeting.
 - **Scope ID** — a Target's `scope_id()`: the key the matching filter block *registered*, which is what selects the URL namespace. **Never the Query Loop's own HTML ID** — the two differ whenever the match was by class, and confusing them made class-based targeting a silent no-op before 0.4.0. Empty string means flat mode.
 - **Custom field** — a field defined in Meta Box or ACF. Not a *meta key*, which is any stored post value, private ones included: a visitor can put any meta key in the URL, but only a custom field the filter block owns may filter (security invariant 3). _Avoid_: meta field.
 - **Targeting rule** — registered HTML ID, then registered target name as a whole class name. Nothing else claims a loop.

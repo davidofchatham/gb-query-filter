@@ -154,7 +154,7 @@ class Params {
 
 	/**
 	 * Returns the raw meta key=>value(s) array, unslashed (not yet sanitized).
-	 * Used by get_meta_filters() and get_acf_filters().
+	 * Each Custom_Field reads its own key from it.
 	 *
 	 * @return array<string, mixed>
 	 */
