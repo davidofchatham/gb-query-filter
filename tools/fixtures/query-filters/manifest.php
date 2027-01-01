@@ -1077,8 +1077,7 @@ return array(
 	 *
 	 * Its own post type, so no other page's row count moves. Term names are the
 	 * slugs in title case. `dogs` is a child of `animals` and `town` of `north`:
-	 * a category counts its direct posts only (animals 2, where counting
-	 * children gives 5), a custom taxonomy counts children too (north 5, where
+	 * a parent counts its children's posts too (animals and north 5, where
 	 * direct posts give 2).
 	 *
 	 * Posts: category / tag / topic / gbqf_color

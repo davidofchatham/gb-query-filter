@@ -1458,13 +1458,13 @@ DOGS=$(term_id cnt-dogs)
 BLUE=$(term_id cnt-blue)
 [ -n "${DOGS}" ] && [ -n "${BLUE}" ] || err "counts terms missing - reseed (run.sh --seed)"
 
-ALL='category[cnt-animals=2,cnt-dogs=3] gbqf_topic[cnt-north=5,cnt-town=3] post_tag[cnt-blue=3,cnt-red=2]'
+ALL='category[cnt-animals=5,cnt-dogs=3] gbqf_topic[cnt-north=5,cnt-town=3] post_tag[cnt-blue=3,cnt-red=2]'
 
 CNT=$(fetch '' "${CNT_PAGE}")
 expect "${CNT}" GBQFX-CNT-MAIN 2 'counts precondition: the main loop pages at 2'
-cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'no filters; category counts direct posts, a custom taxonomy counts children'
-cnt "${CNT}" gbqf-loop-cnt-preset 'category[cnt-animals=1,cnt-dogs=2]' "the loop's own preset applies; unowned taxonomies are left out"
-cnt "${CNT}" gbqf-loop-cnt-late 'category[cnt-animals=2,cnt-dogs=2] gbqf_topic[cnt-north=4,cnt-town=2] post_tag[cnt-blue=2,cnt-red=2]' 'a constraint hooked after ours applies'
+cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'no filters; a parent term counts its children, category and custom taxonomy alike'
+cnt "${CNT}" gbqf-loop-cnt-preset 'category[cnt-animals=3,cnt-dogs=2]' "the loop's own preset applies; unowned taxonomies are left out"
+cnt "${CNT}" gbqf-loop-cnt-late 'category[cnt-animals=4,cnt-dogs=2] gbqf_topic[cnt-north=4,cnt-town=2] post_tag[cnt-blue=2,cnt-red=2]' 'a constraint hooked after ours applies'
 cnt "${CNT}" gbqf-loop-cnt-offset 'none' 'an offset loop has no counts'
 cnt "${CNT}" gbqf-loop-cnt-off 'none' 'a block with the setting off writes nothing'
 cnt "${CNT}" gbqf-loop-cnt-none 'none' 'an unclaimed loop has no counts'
@@ -1478,22 +1478,27 @@ n=$(count_re "${CNT}" 'data-gbqf-options-updated="Filter options updated"')
     || bad "counts: expected the refresh message on 5 status regions, got ${n}"
 
 CNT=$(fetch "$(cnt_q '%5Bcat%5D%5B%5D' "${DOGS}")" "${CNT_PAGE}")
-cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=2,cnt-dogs=3] gbqf_topic[cnt-north=3,cnt-town=3] post_tag[cnt-blue=2,cnt-red=1]' 'a selection is ignored by its own field and applies to the others'
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=5,cnt-dogs=3] gbqf_topic[cnt-north=3,cnt-town=3] post_tag[cnt-blue=2,cnt-red=1]' 'a selection is ignored by its own field and applies to the others'
 
 CNT=$(fetch "$(cnt_q '%5Bcat%5D%5B%5D' "${DOGS}")&$(cnt_q '%5Btag%5D%5B%5D' "${BLUE}")" "${CNT_PAGE}")
-cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-north=2,cnt-town=2] post_tag[cnt-blue=2,cnt-red=1]' 'two fields together'
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=3,cnt-dogs=2] gbqf_topic[cnt-north=2,cnt-town=2] post_tag[cnt-blue=2,cnt-red=1]' 'two fields together'
 
 CNT=$(fetch "$(cnt_q '%5Bsearch%5D' 'Lima')" "${CNT_PAGE}")
-cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=2,cnt-red=1]' 'search applies'
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=3,cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=2,cnt-red=1]' 'search applies'
 
 CNT=$(fetch "$(cnt_q '%5Bsearch%5D' 'Lima')&$(cnt_q '%5Btax%5D%5Bgbqf_topic%5D%5B%5D' "$(term_id cnt-town)")" "${CNT_PAGE}")
-cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=1,cnt-red=1]' 'search and a taxonomy'
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=2,cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=1,cnt-red=1]' 'search and a taxonomy'
 
 CNT=$(fetch "$(cnt_q '%5Bmeta%5D%5Bgbqf_color%5D' 'red')" "${CNT_PAGE}")
-cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=1,cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=1,cnt-red=2]' 'a custom field applies'
+cnt "${CNT}" "${CNT_MAIN}" 'category[cnt-animals=3,cnt-dogs=2] gbqf_topic[cnt-north=3,cnt-town=2] post_tag[cnt-blue=1,cnt-red=2]' 'a custom field applies'
 
 CNT=$(fetch 'query-gbqfcnm0-page=2' "${CNT_PAGE}")
 cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'a later page counts every matching post'
+
+# The count is a promise: the parent category returns its child's posts too
+# (FW-17). Its direct posts alone give 1.
+CNT=$(fetch "$(scoped gbqf-loop-cnt-preset '%5Bcat%5D%5B%5D' "$(term_id cnt-animals)")" "${CNT_PAGE}")
+expect "${CNT}" GBQFX-CNT-PRESET 3 'counts: a parent category returns the posts of its child categories'
 
 # Options with no results (FW-10, limitOptions). The loop holds Kilo One (red)
 # and Lima Four (blue): a term emptied by a filter is listed as 0, and one the

@@ -317,7 +317,7 @@ async function caseK(page) {
 	};
 	const TAGS = 'All,Cnt Blue (3),Cnt Red (2)';
 
-	await expect('on load', 'Cnt Animals (2),Cnt Dogs (3)', TAGS, 'All,Cnt North (5),Cnt Town (3)');
+	await expect('on load', 'Cnt Animals (5),Cnt Dogs (3)', TAGS, 'All,Cnt North (5),Cnt Town (3)');
 
 	const categories = await page.textContent(form + ' [data-gbqf-taxonomy="category"]');
 	check('K: a term with no results shows (0)', categories.includes('(0)'), categories);
@@ -326,7 +326,7 @@ async function caseK(page) {
 	await page.focus(form + ' select[name$="[tag][]"]');
 	await page.selectOption(form + ' select[name$="[tag][]"]', { label: 'Cnt Blue (3)' });
 	await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', form + ' ' + STATUS, { timeout: 5000 });
-	await expect('after an update', 'Cnt Animals (1),Cnt Dogs (2)', TAGS, 'All,Cnt North (3),Cnt Town (2)');
+	await expect('after an update', 'Cnt Animals (3),Cnt Dogs (2)', TAGS, 'All,Cnt North (3),Cnt Town (2)');
 	check('K: focus stays on the select', await page.evaluate(() => document.activeElement.tagName === 'SELECT'));
 	check('K: no navigation', await marked(page));
 }
@@ -436,8 +436,8 @@ async function caseM(page) {
 			check('M ' + loop + ': status ' + when, got === want, got);
 		};
 		const results = () => page.locator('#gbqf-loop-cnt-' + loop + ' li').count();
-		const FULL = 'Cnt Animals (2),Cnt Dogs (3),Cnt Blue (3),Cnt Red (2)';
-		const BLUE = 'Cnt Animals (1),Cnt Dogs (1),Cnt Blue (2)';
+		const FULL = 'Cnt Animals (5),Cnt Dogs (3),Cnt Blue (3),Cnt Red (2)';
+		const BLUE = 'Cnt Animals (2),Cnt Dogs (1),Cnt Blue (2)';
 		let requests = 0;
 		const count = (r) => {
 			if (r.url().includes('gbqf-counts') && r.resourceType() === 'fetch') {
@@ -492,7 +492,7 @@ async function caseM(page) {
 		const counts = (url) => url.href.includes('gbqf-counts');
 		await page.route(counts, (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><p>no loop</p>' }));
 		await page.selectOption(color, '');
-		await expect('after a failed request', 'Cnt Animals (1),Cnt Dogs (1),Cnt Blue (2),Cnt Red (0)');
+		await expect('after a failed request', 'Cnt Animals (2),Cnt Dogs (1),Cnt Blue (2),Cnt Red (0)');
 		await said('after a failed request', '');
 		const tags = await page.$$eval(form + ' [data-gbqf-taxonomy="post_tag"] option', (nodes) => nodes.map((n) => n.textContent.trim()).join());
 		check('M ' + loop + ': terms that never apply stay out', tags === 'All,Cnt Blue (2),Cnt Red (0)', tags);
@@ -504,7 +504,7 @@ async function caseM(page) {
 		await page.selectOption(color, 'red');
 		await page.click(form + ' button[type="submit"]');
 		await page.waitForURL(/red/);
-		await expect('after Apply', 'Cnt Animals (1),Cnt Dogs (2),Cnt Blue (1),Cnt Red (2)');
+		await expect('after Apply', 'Cnt Animals (3),Cnt Dogs (2),Cnt Blue (1),Cnt Red (2)');
 		check('M ' + loop + ': Apply cancels the refresh', requests === (ajax ? 1 : 0), requests);
 		check('M ' + loop + ': results after Apply', await results() === 3);
 		await said('after Apply', ajax ? 'Showing 3 results' : '');
