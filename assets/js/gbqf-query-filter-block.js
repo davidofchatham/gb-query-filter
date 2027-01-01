@@ -325,8 +325,9 @@
         category: 'widgets',
 
         // A newly inserted block starts with every filter and AJAX off and the Apply button on.
-        // The registered defaults stay as they are on purpose: a saved block omits an
-        // attribute when it equals the default, so flipping one would change all of them.
+        // Attributes and their defaults are registered in PHP only (class-gbqf-blocks.php), and
+        // WordPress hands them to this script. A saved block omits an attribute that equals its
+        // default, so flipping one there would change all of them.
         variations: [
             {
                 name: 'gbqf-query-filter',
@@ -337,151 +338,6 @@
                 scope: [ 'inserter', 'transform' ],
             },
         ],
-
-        attributes: {
-            // Target Query Block ID (Element ID, no "#").
-            targetId: {
-                type: 'string',
-                default: '',
-            },
-
-            // UI toggles.
-            enableSearch: {
-                type: 'boolean',
-                default: true,
-            },
-
-            // Hide the visible search label (it stays for screen readers).
-            hideSearchLabel: {
-                type: 'boolean',
-                default: false,
-            },
-
-            // Search button beside the input, off unless turned on.
-            enableSearchButton: {
-                type: 'boolean',
-                default: false,
-            },
-            searchButtonDisplay: {
-                type: 'string',
-                default: 'icon',
-            },
-            searchClass: {
-                type: 'string',
-                default: '',
-            },
-
-            // Taxonomy filters: [ { slug, controlType } ]. No default on purpose: absent
-            // means a block saved before this attribute existed, which the legacy
-            // attributes below still describe.
-            taxonomies: {
-                type: 'array',
-            },
-
-            // Legacy taxonomy attributes. Read only while `taxonomies` is absent.
-            enableCategories: {
-                type: 'boolean',
-                default: false,
-            },
-            enableTags: {
-                type: 'boolean',
-                default: false,
-            },
-            categoriesControlType: {
-                type: 'string',
-                default: 'checkboxes',
-            },
-            tagsControlType: {
-                type: 'string',
-                default: 'checkboxes',
-            },
-            extraTaxonomiesControlType: {
-                type: 'string',
-                default: 'checkboxes',
-            },
-            enableExtraTaxonomies: {
-                type: 'boolean',
-                default: false,
-            },
-            // Comma-separated list of additional taxonomies (slugs).
-            extraTaxonomies: {
-                type: 'string',
-                default: '',
-            },
-
-            // Space-separated CSS classes for the `buttons` control and actions.
-            buttonClass: {
-                type: 'string',
-                default: '',
-            },
-            applyClass: {
-                type: 'string',
-                default: '',
-            },
-            resetClass: {
-                type: 'string',
-                default: '',
-            },
-
-            // Result counts on taxonomy options.
-            showCounts: {
-                type: 'boolean',
-                default: false,
-            },
-
-            // Options with no results.
-            limitOptions: {
-                type: 'boolean',
-                default: true,
-            },
-
-            // Matches the PHP registration. It was false here, so a block with AJAX switched off in
-            // the editor omitted the attribute and the front end rendered AJAX on.
-            enableAjax: {
-                type: 'boolean',
-                default: true,
-            },
-
-            // Apply button toggle.
-            enableApplyButton: {
-                type: 'boolean',
-                default: false, // default: manual Apply button.
-            },
-
-            // Meta Box integration.
-            enableMetaBoxFilter: {
-                type: 'boolean',
-                default: false,
-            },
-
-            // One or more Meta Box field IDs (comma-separated).
-            metaBoxFieldId: {
-                type: 'string',
-                default: '',
-            },
-            // Repeater-style Meta Box fields with control overrides.
-            metaBoxFields: {
-                type: 'array',
-                default: [],
-            },
-
-            // ACF integration.
-            enableAcfFilter: {
-                type: 'boolean',
-                default: false,
-            },
-
-            // One or more ACF field names (comma-separated).
-            acfFieldId: {
-                type: 'string',
-                default: '',
-            },
-            // Repeater-style ACF fields with control overrides.
-            acfFields: {
-                type: 'array',
-                default: [],
-            },
-        },
 
         edit( props ) {
             const { attributes, setAttributes, clientId } = props;
@@ -624,6 +480,7 @@
             const sourceLabel = { mb: __( 'Meta Box', 'gb-query-filter' ), acf: __( 'ACF', 'gb-query-filter' ) };
 
             // Initialize the repeater arrays from the legacy CSV if needed.
+            // Old blocks hold a comma-separated list. Must agree with Custom_Field::listed() in PHP.
             const csvToFields = ( csv ) =>
                 ( csv || '' )
                     .split( ',' )

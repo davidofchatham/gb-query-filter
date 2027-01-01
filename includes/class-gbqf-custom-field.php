@@ -176,7 +176,8 @@ abstract class Custom_Field {
 	 *
 	 * Prefers the list attribute; a block saved before it existed has only the
 	 * comma-separated one, whose fields get the automatic control. A field listed
-	 * twice keeps its first position and its last control type.
+	 * twice keeps its first position and its last control type. The editor script
+	 * translates the comma-separated list too (csvToFields) and must agree.
 	 *
 	 * @since Unreleased
 	 *
