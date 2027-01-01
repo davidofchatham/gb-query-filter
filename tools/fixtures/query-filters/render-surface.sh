@@ -514,7 +514,7 @@ n=$(count_re "${TX}" '<label>')
 check_refs "${TX}" 'taxonomy page'
 
 # v6. The `buttons` control, on its own page (blueprint v6): one filter block,
-# Categories only, rendered as a group of native radios with a leading "Any".
+# Categories only, rendered as a group of native radios with a leading "All".
 #
 # The block is seeded with deliberately dirty class attributes (leading dots,
 # a stray quote and angle brackets); every assertion below is on what survives
@@ -538,14 +538,14 @@ n=$(count_re "${BT}" "<label id=\"gbqf[0-9]+_cat_label\"")
 
 n=$(count_re "${BT}" '<input type="radio" name="[^"]*" value="" ')
 [ "${n}" = "1" ] \
-    && ok 'buttons: "Any" is a radio with value=""' \
-    || bad "buttons: expected exactly 1 \"Any\" radio with value=\"\", got ${n}"
+    && ok 'buttons: "All" is a radio with value=""' \
+    || bad "buttons: expected exactly 1 \"All\" radio with value=\"\", got ${n}"
 
-# "Any" comes first in the group, and is the checked one with nothing selected.
+# "All" comes first in the group, and is the checked one with nothing selected.
 n=$(count_re "${BT}" 'gbqf-filter-buttons"[^>]*><label[^>]*><input[^>]* value="" +checked')
 [ "${n}" = "1" ] \
-    && ok 'buttons: "Any" is first and checked when nothing is selected' \
-    || bad "buttons: expected \"Any\" first and checked, got ${n}"
+    && ok 'buttons: "All" is first and checked when nothing is selected' \
+    || bad "buttons: expected \"All\" first and checked, got ${n}"
 
 n=$(count_re "${BT}" '<input type="radio" name="[^"]*" value="[0-9]+"')
 [ "${n}" -gt 0 ] \
@@ -568,8 +568,8 @@ n=$(count_re "${BT}" '<label class="gbqf-filter-option gbqf-filter-button fx-btn
 
 n=$(count_re "${BT}" 'gbqf-filter-buttons"[^>]*><label class="gbqf-filter-option gbqf-filter-button fx-btn evilx"><input[^>]* value="" +checked')
 [ "${n}" = "1" ] \
-    && ok 'buttons: the checked option (Any) carries the same button class' \
-    || bad "buttons: expected the checked \"Any\" label to carry \"fx-btn evilx\", got ${n}"
+    && ok 'buttons: the checked option (All) carries the same button class' \
+    || bad "buttons: expected the checked \"All\" label to carry \"fx-btn evilx\", got ${n}"
 
 n=$(count_re "${BT}" '<button type="submit" class="fx-apply"')
 [ "${n}" = "1" ] \
@@ -1551,8 +1551,7 @@ cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=2]' 'inherit: counts of a filt
 # 24. Every custom field control (FW-8, blueprint v22).
 #
 # One filter block per control type, each holding the same eight fields, no loop.
-# The expected control per cell is tabled in manifest.php `controls`. The label
-# of the unfiltered choice is never read, only its empty value.
+# The expected control per cell is tabled in manifest.php `controls`.
 #
 # The selection rows send one value per field, first as a plain parameter and
 # then as a list. Both filter a loop the same way, so both must show in every
@@ -1627,6 +1626,13 @@ groups=$(count_re "${CTL}" 'role="group" aria-labelledby="gbqf[0-9]+_(mb|acf)_')
 { [ "${n}" = 54 ] && [ $((fors + ids)) = "${n}" ] && [ "${ids}" = "${groups}" ]; } \
     && ok "controls: every field is labeled (${fors} by for, ${ids} named groups)" \
     || bad "controls: expected 54 labeled fields, got ${n} fields, ${fors} for, ${ids} label ids, ${groups} named groups"
+
+# The unfiltered choice reads "All" in every dropdown, radio list, and button row.
+n=$(count_re "${CTL}" '<option value="">|<input type="radio" [^>]*value="" ')
+m=$(count_re "${CTL}" '<option value="">All</option>|<input type="radio" [^>]*value="" [^>]*><span>All</span>')
+{ [ "${n}" -gt 0 ] && [ "${m}" = "${n}" ]; } \
+    && ok "controls: the unfiltered choice says \"All\" (${n})" \
+    || bad "controls: ${m} of ${n} unfiltered choices say \"All\""
 
 # all_picked <body> <label> <finish in checkbox sets> <field=value>...
 all_picked(){

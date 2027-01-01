@@ -308,16 +308,16 @@ async function caseK(page) {
 	const texts = (slug) => page.$$eval(
 		form + ' [data-gbqf-taxonomy="' + slug + '"] :is(option, .gbqf-filter-option span)',
 		// Other fixtures' terms are listed too, all with no results here.
-		(nodes) => nodes.map((n) => n.textContent.trim()).filter((t) => /^(Any$|Cnt )/.test(t) || !t.endsWith(' (0)')).join());
+		(nodes) => nodes.map((n) => n.textContent.trim()).filter((t) => /^(All$|Cnt )/.test(t) || !t.endsWith(' (0)')).join());
 	const expect = async (when, category, tag, topic) => {
 		for (const [slug, want] of [['category', category], ['post_tag', tag], ['gbqf_topic', topic]]) {
 			const got = await texts(slug);
 			check('K: ' + slug + ' ' + when, got === want, got);
 		}
 	};
-	const TAGS = 'Any,Cnt Blue (3),Cnt Red (2)';
+	const TAGS = 'All,Cnt Blue (3),Cnt Red (2)';
 
-	await expect('on load', 'Cnt Animals (2),Cnt Dogs (3)', TAGS, 'Any,Cnt North (5),Cnt Town (3)');
+	await expect('on load', 'Cnt Animals (2),Cnt Dogs (3)', TAGS, 'All,Cnt North (5),Cnt Town (3)');
 
 	const categories = await page.textContent(form + ' [data-gbqf-taxonomy="category"]');
 	check('K: a term with no results shows (0)', categories.includes('(0)'), categories);
@@ -326,7 +326,7 @@ async function caseK(page) {
 	await page.focus(form + ' select[name$="[tag][]"]');
 	await page.selectOption(form + ' select[name$="[tag][]"]', { label: 'Cnt Blue (3)' });
 	await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', form + ' ' + STATUS, { timeout: 5000 });
-	await expect('after an update', 'Cnt Animals (1),Cnt Dogs (2)', TAGS, 'Any,Cnt North (3),Cnt Town (2)');
+	await expect('after an update', 'Cnt Animals (1),Cnt Dogs (2)', TAGS, 'All,Cnt North (3),Cnt Town (2)');
 	check('K: focus stays on the select', await page.evaluate(() => document.activeElement.tagName === 'SELECT'));
 	check('K: no navigation', await marked(page));
 }
@@ -342,7 +342,7 @@ async function caseL(page) {
 		const box = n.tagName === 'OPTION' ? n : n.parentNode;
 		const mark = box.hidden ? '-' : (n.disabled ? 'x' : '');
 		return mark + (n.tagName === 'OPTION' ? n : n.nextElementSibling).textContent.trim();
-	}).filter((t) => /^[-x]?(Any$|Cnt )/.test(t)).join());
+	}).filter((t) => /^[-x]?(All$|Cnt )/.test(t)).join());
 	const expect = async (when, category, tag, topic) => {
 		for (const [slug, want] of [['category', category], ['post_tag', tag], ['gbqf_topic', topic]]) {
 			const got = await state(slug);
@@ -358,13 +358,13 @@ async function caseL(page) {
 	};
 
 	await page.goto(BASE + '/gbqf-counts/');
-	const full = ['Cnt Animals,-Cnt Dogs', 'Any,Cnt Blue,Cnt Red', 'Any,Cnt North,-Cnt Town'];
+	const full = ['Cnt Animals,-Cnt Dogs', 'All,Cnt Blue,Cnt Red', 'All,Cnt North,-Cnt Town'];
 	await expect('on load', ...full);
 	const shown = await page.$$eval(form('empty') + ' [data-gbqf-taxonomy]', (nodes) => nodes.filter((n) => n.offsetParent).length);
 	check('L: fields with no applicable term are hidden', shown === 0, shown);
 
 	await pick('red');
-	await expect('emptied tag', 'Cnt Animals,-Cnt Dogs', 'Any,Cnt Red', 'Any,Cnt North,-Cnt Town');
+	await expect('emptied tag', 'Cnt Animals,-Cnt Dogs', 'All,Cnt Red', 'All,Cnt North,-Cnt Town');
 	await pick('');
 	await expect('restored', ...full);
 
@@ -377,8 +377,8 @@ async function caseL(page) {
 	url.searchParams.append('gbqf[gbqf-loop-cnt-limit][cat][]', dogs);
 	url.searchParams.append('gbqf[gbqf-loop-cnt-limit][tax][gbqf_topic][]', north);
 	await page.goto(url.toString());
-	await expect('with selections', 'Cnt Animals,Cnt Dogs', 'Any', 'Any,Cnt North,-Cnt Town');
-	check('L: "Any" stays enabled', await page.isEnabled(field('gbqf_topic') + ' input[value=""]'));
+	await expect('with selections', 'Cnt Animals,Cnt Dogs', 'All', 'All,Cnt North,-Cnt Town');
+	check('L: "All" stays enabled', await page.isEnabled(field('gbqf_topic') + ' input[value=""]'));
 	const emptyUrl = new URL(BASE + '/gbqf-counts/');
 	emptyUrl.searchParams.append('gbqf[gbqf-loop-cnt-empty][cat][]', animals);
 	await page.goto(emptyUrl.toString());
@@ -392,7 +392,7 @@ async function caseL(page) {
 	tagUrl.searchParams.append('gbqf[gbqf-loop-cnt-empty][tag][]', red);
 	await page.goto(tagUrl.toString());
 	const options = await page.$$eval(tag + ' option', (nodes) => nodes.map((n) => n.textContent.trim()).join());
-	check('L: a dropdown keeps only the selected option of those that never apply', options === 'Any,Cnt Red', options);
+	check('L: a dropdown keeps only the selected option of those that never apply', options === 'All,Cnt Red', options);
 
 	await page.goto(BASE + '/gbqf-counts/');
 	await mark(page);
@@ -406,7 +406,7 @@ async function caseL(page) {
 	check('L: the focused option is not disabled', await page.isEnabled(box));
 	await page.focus(lim + ' input[name$="[search]"]');
 	await page.waitForFunction((s) => document.querySelector(s).disabled, box, { timeout: 2000 });
-	await expect('emptied by search', 'xCnt Animals,-Cnt Dogs', 'Any', 'Any,xCnt North,-Cnt Town');
+	await expect('emptied by search', 'xCnt Animals,-Cnt Dogs', 'All', 'All,xCnt North,-Cnt Town');
 	const cue = await page.$eval(box + ' + span', (el) => getComputedStyle(el).textDecorationLine);
 	check('L: a disabled option is struck through', cue === 'line-through', cue);
 	check('L: no navigation', await marked(page));
@@ -495,7 +495,7 @@ async function caseM(page) {
 		await expect('after a failed request', 'Cnt Animals (1),Cnt Dogs (1),Cnt Blue (2),Cnt Red (0)');
 		await said('after a failed request', '');
 		const tags = await page.$$eval(form + ' [data-gbqf-taxonomy="post_tag"] option', (nodes) => nodes.map((n) => n.textContent.trim()).join());
-		check('M ' + loop + ': terms that never apply stay out', tags === 'Any,Cnt Blue (2),Cnt Red (0)', tags);
+		check('M ' + loop + ': terms that never apply stay out', tags === 'All,Cnt Blue (2),Cnt Red (0)', tags);
 		check('M ' + loop + ': no navigation after a failure', await marked(page));
 		await page.unroute(counts);
 
