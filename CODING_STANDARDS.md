@@ -27,7 +27,7 @@ Check each against the diff. The owner decides what the rule says.
 | Block attribute defaults do not change, and the JS and PHP registrations agree. | `CONTEXT.md` §Non-obvious gotchas |
 | The upstream PR never carries the update checker. | `CONTEXT.md` §Non-obvious gotchas |
 | Fork-only paths are not mixed into a core-path commit, and fork-only lines in shared files carry `[fork]`. | `CLAUDE.md` §Commit hygiene for upstream PRs |
-| A change to how a filter control behaves (its choices, counts, empty options, reset, or announcements) follows the shared filter rules. Existing behavior that differs is tracked in FW-17 and is not a finding on a diff that does not touch it. | The maintainer's private shared reference, `practices/filter-controls.md`; without access to it, the gaps listed in `docs/future-work.md` FW-17 |
+| A change to how a filter control behaves (its choices, counts, empty options, reset, or announcements) follows the shared filter rules. | The maintainer's private shared reference, `practices/filter-controls.md`; without access to it, ADR-0003 |
 | Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. | `docs/agents/issue-tracker.md` |
 | A committed file never cites a `.scratch/` or `.claude/` path. | `docs/agents/issue-tracker.md`; `tools/guards/check-private-citations.sh` |
 | Committed text passes the PII guard. | `CLAUDE.md` §Spec lifecycle; `tools/guards/check-tracked-pii.sh` |

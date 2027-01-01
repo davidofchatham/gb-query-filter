@@ -145,24 +145,9 @@ Detail home: the scope section of `docs/design-history/result-counts.md`, and th
 
 Progress: Not started. Split out of FW-10 on 2026-12-28. The `row:FW-10` blocker cleared when FW-10 closed.
 
-Open: How to count serialized values without one query per choice, and whether the cost is acceptable.
+Open: How to count serialized values without one query per choice, and whether the cost is acceptable. Once counted, these fields also take the two taxonomy rules from FW-17: a filter that cannot narrow the loop is hidden, and a dropdown with only "All" left is disabled.
 
-Blocked by: —  •  Interacts with: FW-10 (closed), FW-14 (a new control type would need counts too), FW-15 (counts must match the way values are compared)
-
-#### FW-17 — Bring the filter controls in line with the shared filter rules
-
-The maintainer's plugins share one set of rules for how a front-end filter behaves. These are the places this plugin differs:
-
-- The unfiltered choice says "Any"; it becomes "All" in every control, custom fields included.
-- A dropdown left with only its unfiltered choice stays live. It becomes disabled, except while it has focus.
-- A filter that cannot narrow the loop still shows when its only term is on every post. It becomes hidden, label included, unless it has a selection. A lone term that only some posts have keeps its filter.
-- Child terms are listed flat. They become indented under their parent.
-
-Detail home: the list above is the whole scope; the reasons are in the maintainer's private shared reference, `practices/filter-controls.md`
-
-Progress: Not started. The gaps were read from source on 2027-01-01 at `84416d0`, not run.
-
-Blocked by: —  •  Interacts with: FW-8 (closed) (both touch the control renderers)
+Blocked by: —  •  Interacts with: FW-10 (closed), FW-14 (a new control type would need counts too), FW-15 (counts must match the way values are compared), FW-17 (closed)
 
 ### Accessibility
 
@@ -195,6 +180,7 @@ Append-only ledger. Ids are **permanent**: a retired `FW-N` is never reused or r
 | FW-9 | Browser smoke run for AJAX, front-end JS and the editor | A local Playwright run (`tools/browser-smoke/`) over the AJAX announcer and focus handling, the front-end basics, and saving from the editor sidebar. Not a release gate and not run in CI. | `f38d82a`, `6488848`; `docs/design-history/browser-smoke.md` |
 | FW-10 | Facet counts and unavailable options for taxonomy filters | Optional result counts on taxonomy options, and options with no results hidden, disabled, or removed (on by default), refreshed before Apply. Ships without a cache: on 5,000 posts with no persistent object cache, a median 46 to 67 ms added per uncached render. Custom fields are FW-16. A screen reader run is not recorded. | `a1d0419`, CHANGELOG `[Unreleased]`; `docs/design-history/result-counts.md` |
 | FW-11 | Optional Search button for the search filter | An off-by-default submit button beside the search input, showing a magnifier icon, "Search", or both, with its own class box. A screen reader run was not done. | `69ea74e`, CHANGELOG `[Unreleased]`; `docs/design-history/search-button.md` |
+| FW-17 | Bring the filter controls in line with the shared filter rules | The unfiltered choice says "All" everywhere. Terms are listed as an indented tree, a taxonomy filter that cannot narrow its loop is hidden, and a dropdown with only "All" left is disabled. A parent category now includes its child categories, decided on the way because the indent exposed the difference. A screen reader run was not done. | `9a8165e`, `1d31247`, `ccb93c4`, `6cefc99`, `c2c1137`, CHANGELOG `[Unreleased]`; [ADR-0003](adr/0003-accessibility-target-current-wcag-aa.md) |
 
 ## Maintenance
 
