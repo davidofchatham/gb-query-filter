@@ -102,8 +102,10 @@ return array(
 	 * v21 saves the `counts` limitOptions loops without the attribute and the others
 	 * with it off, now that it is on by default (FW-10).
 	 * v22 adds the custom field controls page (`controls`, below), for FW-8.
+	 * v23 adds the `idle` loop, two posts kept apart from the other loops, and a
+	 * third-level term to `counts`, for FW-17.
 	 */
-	'version'       => 22,
+	'version'       => 23,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -1086,6 +1088,12 @@ return array(
 	 *   Lima Three  dogs    / red  / town  / red
 	 *   Lima Four   animals / blue / north / blue
 	 *   Lima Five   dogs    / blue / town  / red
+	 *   Mike Six    no terms               / blue   (v23, `apart`)
+	 *   Mike Seven                 / ash   / blue   (v23, `apart`)
+	 *
+	 * `ash` is a child of `town` whose name sorts before both of its ancestors, so
+	 * a list in name order cannot pass for one in tree order. No loop shows Mike
+	 * Seven, which only keeps the term from being empty.
 	 */
 	'counts'        => array(
 		'page'      => array(
@@ -1102,6 +1110,7 @@ return array(
 			'cnt-blue'    => array( 'post_tag', 'Cnt Blue', '' ),
 			'cnt-north'   => array( 'gbqf_topic', 'Cnt North', '' ),
 			'cnt-town'    => array( 'gbqf_topic', 'Cnt Town', 'cnt-north' ),
+			'cnt-ash'     => array( 'gbqf_topic', 'Ash', 'cnt-town' ),
 		),
 		// Slug => [ title, term slugs, color ].
 		'posts'     => array(
@@ -1110,12 +1119,16 @@ return array(
 			'gbqf-cnt-3' => array( 'Lima Three', array( 'cnt-dogs', 'cnt-red', 'cnt-town' ), 'red' ),
 			'gbqf-cnt-4' => array( 'Lima Four', array( 'cnt-animals', 'cnt-blue', 'cnt-north' ), 'blue' ),
 			'gbqf-cnt-5' => array( 'Lima Five', array( 'cnt-dogs', 'cnt-blue', 'cnt-town' ), 'red' ),
+			'gbqf-cnt-6' => array( 'Mike Six', array(), 'blue' ),
+			'gbqf-cnt-7' => array( 'Mike Seven', array( 'cnt-ash' ), 'blue' ),
 		),
+		// Posts only on a loop that names them; `posts` => null leaves them out.
+		'apart'     => array( 'gbqf-cnt-6', 'gbqf-cnt-7' ),
 
 		/*
 		 * Each loop: `block` is the filter block's taxonomies ([] = no filter
 		 * block at all), `counts` turns showCounts on, `limit` limitOptions (on by omitting it), `apply` the Apply button, `posts` is the loop's own
-		 * preset (null = all five), `query` extra loop query args. schema.php
+		 * preset (null = all but `apart`), `query` extra loop query args. schema.php
 		 * drops Lima Five from the `late` loop from a hook that runs after GBQF.
 		 */
 		'loops'     => array(
@@ -1187,7 +1200,8 @@ return array(
 				'limit'  => true,
 				'ajax'   => true,
 				'color'  => true,
-				'posts'  => array( 'gbqf-cnt-1', 'gbqf-cnt-4' ),
+				// Mike Six has no terms: without it Animals and North are on every post.
+				'posts'  => array( 'gbqf-cnt-1', 'gbqf-cnt-4', 'gbqf-cnt-6' ),
 				'query'  => array(),
 			),
 			'empty'  => array(
@@ -1236,6 +1250,27 @@ return array(
 				'apply'  => true,
 				'color'  => true,
 				'posts'  => null,
+				'query'  => array(),
+			),
+
+			/*
+			 * v23. Every post is in Dogs and Town, so Animals and North hold every
+			 * post too: neither of those filters can narrow the loop. Tags can.
+			 */
+			'idle'   => array(
+				'id'     => 'gbqf-loop-cnt-idle',
+				'uid'    => 'gbqfcni0',
+				'marker' => 'GBQFX-CNT-IDLE',
+				'block'  => array(
+					'category'   => 'checkboxes',
+					'post_tag'   => 'buttons',
+					'gbqf_topic' => 'select',
+				),
+				'counts' => true,
+				'limit'  => true,
+				'ajax'   => true,
+				'color'  => true,
+				'posts'  => array( 'gbqf-cnt-2', 'gbqf-cnt-3', 'gbqf-cnt-5' ),
 				'query'  => array(),
 			),
 			'none'   => array(

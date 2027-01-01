@@ -554,8 +554,8 @@ $ctl_flag && 'true_false' === $ctl_flag['type'] && $ctl_memo && 'text' === $ctl_
 $cnt      = $manifest['counts'];
 $cnt_page = get_page_by_path( $cnt['page']['slug'] );
 $cnt_page && 'publish' === $cnt_page->post_status
-	&& 9 === substr_count( $cnt_page->post_content, 'wp:gbqf/query-filter ' )
-	&& 6 === substr_count( $cnt_page->post_content, '"showCounts":true' )
+	&& 10 === substr_count( $cnt_page->post_content, 'wp:gbqf/query-filter ' )
+	&& 7 === substr_count( $cnt_page->post_content, '"showCounts":true' )
 	&& 5 === substr_count( $cnt_page->post_content, '"limitOptions":false' )
 	&& 2 === substr_count( $cnt_page->post_content, '"enableApplyButton":true' )
 	? $ok( "page {$cnt['page']['slug']} carries every filter block" )

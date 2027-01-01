@@ -306,7 +306,7 @@ async function caseK(page) {
 	await page.goto(BASE + '/gbqf-counts/');
 	const form = '[data-gbqf-target-id="gbqf-loop-cnt-main"]';
 	const texts = (slug) => page.$$eval(
-		form + ' [data-gbqf-taxonomy="' + slug + '"] :is(option, .gbqf-filter-option span)',
+		form + ' [data-gbqf-taxonomy="' + slug + '"] :is(option, .gbqf-filter-option input + span)',
 		// Other fixtures' terms are listed too, all with no results here.
 		(nodes) => nodes.map((n) => n.textContent.trim()).filter((t) => /^(All$|Cnt )/.test(t) || !t.endsWith(' (0)')).join());
 	const expect = async (when, category, tag, topic) => {
@@ -370,7 +370,7 @@ async function caseL(page) {
 
 	const animals = await page.$eval(field('category') + ' input:visible', (el) => el.value);
 	const north = await page.$eval(field('gbqf_topic') + ' input:not([value=""])', (el) => el.value);
-	const dogs = await page.$$eval(field('category') + ' label', (labels) => labels.find((l) => l.textContent.trim() === 'Cnt Dogs').querySelector('input').value);
+	const dogs = await page.$$eval(field('category') + ' label', (labels) => labels.find((l) => l.textContent.trim().startsWith('Cnt Dogs')).querySelector('input').value);
 
 	// Selected options with no results stay usable, one of them never applying.
 	const url = new URL(BASE + '/gbqf-counts/');

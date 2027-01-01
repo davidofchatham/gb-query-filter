@@ -1470,8 +1470,8 @@ cnt "${CNT}" gbqf-loop-cnt-off 'none' 'a block with the setting off writes nothi
 cnt "${CNT}" gbqf-loop-cnt-none 'none' 'an unclaimed loop has no counts'
 
 n=$(count_re "${CNT}" 'data-gbqf-taxonomy="[^"]*"')
-[ "${n}" = "18" ] && ok 'counts: only blocks with a setting on mark their taxonomy fields' \
-    || bad "counts: expected 18 marked taxonomy fields, got ${n}"
+[ "${n}" = "21" ] && ok 'counts: only blocks with a setting on mark their taxonomy fields' \
+    || bad "counts: expected 21 marked taxonomy fields, got ${n}"
 
 n=$(count_re "${CNT}" 'data-gbqf-options-updated="Filter options updated"')
 [ "${n}" = "5" ] && ok 'counts: each Apply form with a setting on can announce a refresh, AJAX on or off' \
@@ -1500,8 +1500,8 @@ cnt "${CNT}" "${CNT_MAIN}" "${ALL}" 'a later page counts every matching post'
 CNT=$(fetch "$(scoped gbqf-loop-cnt-preset '%5Bcat%5D%5B%5D' "$(term_id cnt-animals)")" "${CNT_PAGE}")
 expect "${CNT}" GBQFX-CNT-PRESET 3 'counts: a parent category returns the posts of its child categories'
 
-# Options with no results (FW-10, limitOptions). The loop holds Kilo One (red)
-# and Lima Four (blue): a term emptied by a filter is listed as 0, and one the
+# Options with no results (FW-10, limitOptions). The loop holds Kilo One (red),
+# Lima Four (blue), and Mike Six (no terms): a term emptied by a filter is listed as 0, and one the
 # loop never has (Dogs, Town) is left out.
 LIM='gbqf-loop-cnt-limit'
 lim_q(){ scoped "${LIM}" "${1}" "${2}"; }
@@ -1515,6 +1515,33 @@ CNT=$(fetch "$(lim_q '%5Bsearch%5D' 'nomatch')" "${CNT_PAGE}")
 cnt "${CNT}" "${LIM}" "${NONE_LEFT}" 'limit: a search does not change which terms apply'
 CNT=$(fetch "$(lim_q '%5Bcat%5D%5B%5D' "${DOGS}")" "${CNT_PAGE}")
 cnt "${CNT}" "${LIM}" 'category[cnt-animals=2] gbqf_topic[cnt-north=0] post_tag[cnt-blue=0,cnt-red=0]' 'limit: a taxonomy selection does not change which terms apply'
+
+# Terms are listed in tree order, and a child is indented where options stack
+# (FW-17). Ash, the deepest, would come first by name.
+# tree <body> <loop id> <taxonomy>  - "depth:name" per option, hidden text included.
+tree(){
+    printf '%s' "${1}" | python3 -c '
+import html, re, sys
+form = sys.stdin.read().split("data-gbqf-target-id=\"%s\"" % sys.argv[1])[1].split("</form>")[0]
+field = re.split(r"gbqf-filter-field|gbqf-filter-actions", form.split("data-gbqf-taxonomy=\"%s\"" % sys.argv[2])[1])[0]
+out = []
+for attrs, body in re.findall(r"<(?:option|label)\b([^>]*(?:value=|gbqf-filter-option)[^>]*)>(.*?)</(?:option|label)>", field, re.S):
+    text = html.unescape(re.sub(r"<[^>]*>", "", body))
+    name = text.lstrip("\u00a0")
+    style = re.search(r"--gbqf-depth: (\d+)", attrs)
+    out.append("%d:%s" % (int(style.group(1)) if style else (len(text) - len(name)) // 3, name.strip()))
+print("|".join(out))
+' "${2}" "${3}"
+}
+# tree_is <loop id> <taxonomy> <expected> <label>
+tree_is(){
+    local got; got=$(tree "${CNT}" "${1}" "${2}")
+    [ "${got}" = "${3}" ] && ok "tree: ${4}" || bad "tree: ${4} - expected '${3}', got '${got}'"
+}
+CNT=$(fetch '' "${CNT_PAGE}")
+tree_is gbqf-loop-cnt-late gbqf_topic '0:Cnt North|1:Cnt Town, in Cnt North|2:Ash, in Cnt Town' 'checkboxes indent each level and name the parent'
+tree_is gbqf-loop-cnt-idle gbqf_topic '0:All|0:Cnt North|1:Cnt Town|2:Ash' 'a dropdown indents each level'
+tree_is "${CNT_MAIN}" gbqf_topic '0:All|0:Cnt North|0:Cnt Town|0:Ash' 'buttons take the order without the indent'
 
 # ---------------------------------------------------------------------------
 # 23. Result counts on an inherited query (FW-10, blueprint v18).

@@ -794,7 +794,7 @@ foreach ( $cnt['loops'] as $spec ) {
 		$spec['id'],
 		'',
 		$spec['marker'],
-		null === $spec['posts'] ? array_keys( $cnt['posts'] ) : $spec['posts'],
+		null === $spec['posts'] ? array_values( array_diff( array_keys( $cnt['posts'] ), $cnt['apart'] ) ) : $spec['posts'],
 		$spec['uid'],
 		array_merge( array( 'post_type' => $cnt['post_type'] ), $spec['query'] )
 	);
