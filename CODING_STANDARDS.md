@@ -24,7 +24,7 @@ Check each against the diff. The owner decides what the rule says.
 | A change to how `Filters` writes query args only narrows the loop, keeps render-surface §11 passing, and adds a §11 row for any new arg. | `CONTEXT.md` §Security invariants (invariant 1), ADR-0004 |
 | Any control or output added or modified meets the accessibility gate. A miss is a blocker. | `CONTEXT.md` §Accessibility, ADR-0003 |
 | Settings are read through `Settings`, filter params through `Params`, and the targeting decision is made only in `Targeting::match()`. | `CONTEXT.md` §Architecture |
-| Block attribute defaults do not change, and the JS and PHP registrations agree. | `CONTEXT.md` §Non-obvious gotchas |
+| Block attribute defaults do not change, attributes are registered in PHP only, and the PHP and editor-script translations of old blocks agree. | `CONTEXT.md` §Non-obvious gotchas |
 | The upstream PR never carries the update checker. | `CONTEXT.md` §Non-obvious gotchas |
 | Fork-only paths are not mixed into a core-path commit, and fork-only lines in shared files carry `[fork]`. | `CLAUDE.md` §Commit hygiene for upstream PRs |
 | A change to how a filter control behaves (its choices, counts, empty options, reset, or announcements) follows the shared filter rules. | The maintainer's private shared reference, `practices/filter-controls.md`; without access to it, ADR-0003 |
