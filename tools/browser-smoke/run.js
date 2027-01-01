@@ -360,6 +360,7 @@ async function caseL(page) {
 	await page.goto(BASE + '/gbqf-counts/');
 	const full = ['Cnt Animals,-Cnt Dogs', 'All,Cnt Blue,Cnt Red', 'All,Cnt North,-Cnt Town'];
 	await expect('on load', ...full);
+	check('L: a dropdown with options is enabled', await page.isEnabled(field('post_tag') + ' select'));
 	const shown = await page.$$eval(form('empty') + ' [data-gbqf-taxonomy]', (nodes) => nodes.filter((n) => n.offsetParent).length);
 	check('L: fields with no applicable term are hidden', shown === 0, shown);
 
@@ -378,6 +379,10 @@ async function caseL(page) {
 	url.searchParams.append('gbqf[gbqf-loop-cnt-limit][tax][gbqf_topic][]', north);
 	await page.goto(url.toString());
 	await expect('with selections', 'Cnt Animals,Cnt Dogs', 'All', 'All,Cnt North,-Cnt Town');
+	const tags = field('post_tag') + ' select';
+	check('L: a dropdown with only "All" left is disabled', await page.isDisabled(tags));
+	const border = await page.$eval(tags, (el) => getComputedStyle(el).borderTopStyle);
+	check('L: a disabled dropdown has a dashed border', border === 'dashed', border);
 	check('L: "All" stays enabled', await page.isEnabled(field('gbqf_topic') + ' input[value=""]'));
 	const emptyUrl = new URL(BASE + '/gbqf-counts/');
 	emptyUrl.searchParams.append('gbqf[gbqf-loop-cnt-empty][cat][]', animals);
@@ -410,6 +415,23 @@ async function caseL(page) {
 	const cue = await page.$eval(box + ' + span', (el) => getComputedStyle(el).textDecorationLine);
 	check('L: a disabled option is struck through', cue === 'line-through', cue);
 	check('L: no navigation', await marked(page));
+
+	// A dropdown that empties while it has focus is disabled once focus leaves, and comes back.
+	const search = async (term) => {
+		const answered = page.waitForResponse((r) => r.url().includes('gbqf-counts'));
+		await page.$eval(lim + ' form', (f, v) => { f.querySelector('input[name$="[search]"]').value = v; f.requestSubmit(); }, term);
+		await answered;
+		await page.waitForFunction((s) => document.querySelector(s).textContent.trim() !== '', lim + ' ' + STATUS, { timeout: 5000 });
+	};
+	await page.goto(BASE + '/gbqf-counts/');
+	await page.focus(tags);
+	await search('nomatch');
+	check('L: the focused dropdown is not disabled', await page.isEnabled(tags) && await page.evaluate((s) => document.activeElement === document.querySelector(s), tags));
+	await page.focus(lim + ' input[name$="[search]"]');
+	await page.waitForTimeout(300);
+	check('L: it is disabled once focus has left', await page.isDisabled(tags));
+	await search('');
+	check('L: it is enabled when its options return', await page.isEnabled(tags));
 }
 
 // Case M: with an Apply button, each change refreshes the options; the results wait.
@@ -488,6 +510,17 @@ async function caseM(page) {
 		await first.continue().catch(() => {});
 		await expect('after the older one answers', BLUE);
 		await page.unroute(red);
+
+		// A dropdown with nothing left is disabled, and usable again while newer counts load.
+		const tagSelect = form + ' [data-gbqf-taxonomy="post_tag"] select';
+		await page.fill(search, 'nomatch');
+		await page.press(search, 'Tab');
+		await page.waitForTimeout(1500);
+		check('M ' + loop + ': an emptied dropdown is disabled', await page.isDisabled(tagSelect));
+		await page.fill(search, '');
+		await page.dispatchEvent(search, 'change');
+		check('M ' + loop + ': it is usable while a request runs', await page.isEnabled(tagSelect));
+		await expect('after the search is cleared', BLUE);
 
 		const counts = (url) => url.href.includes('gbqf-counts');
 		await page.route(counts, (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><p>no loop</p>' }));
