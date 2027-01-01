@@ -129,6 +129,10 @@ A page, `/gbqf-counts/`, carries ten loops over five posts of its own post type 
 
 The v11 archive's claimed block also owns categories and has "Show result counts" on. §23 reads its counts with no filter, under a search, and from page 2, each scoped to the archive's four posts.
 
+### Custom field controls page (v22, §24)
+
+A page, `/gbqf-controls/`, carries eight filter blocks and no loop, for FW-8. Six hold the same eight Meta Box and ACF fields, one block per control type, because a block shows a field with one control type only; the seventh has only the legacy comma-separated attributes, and the eighth lists one field twice. The control each cell renders is tabled in `manifest.php` `controls`. §24 reads the control kind, that every field is labeled, the selection for no value, a plain value, and a list, and how many empty choices a field that defines its own offers. It never reads the text of the unfiltered choice. Written first against the old code, 7 of its 21 assertions failed: a list showed nothing in ACF radios and selects and "Array" in a text input, a plain value ticked no checkbox, and a field's own empty choice showed beside "Any".
+
 ## Adding a page or field
 
 A new page or field touches these files, in this order. Copy the nearest existing page: v9 (presets) for a loop with its own scoped block, v10 (acfmulti) for one block that owns several fields.
@@ -175,5 +179,4 @@ If the field controls render without options, the mu-plugin stub is missing — 
 
 ## Known gaps
 
-- **Three control shapes, not all of them.** The Meta Box field renders as a `select`, the ACF field `gbqf_size` as a radio group and `gbqf_finish` as a checkbox set, so both naming mechanisms are exercised (`<label for>` and `role="group"` + `aria-labelledby`). Meta Box `text`, ACF `true_false` / `text` and the no-choices fallback are still unrendered by any fixture (ACF `checkboxes` is rendered on the v10 page).
 - **AJAX is off** on every fixture filter block except the v4 paging page and the v14 basics page. The AJAX path re-derives targeting in JS (`assets/js/gbqf-frontend.js`), and the targeting page measures the PHP rule; leaving it on would let a JS-side decision color a PHP-side result. This harness does not test the JS rule. The paging page (`/gbqf-paging/`, blueprint v4) has AJAX on but only pins the server-rendered Reset href; the JS half of the pagination-key fix is a manual browser check (`docs/design-history/ajax-page-reset.md`).

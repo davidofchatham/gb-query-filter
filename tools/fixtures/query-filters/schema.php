@@ -62,7 +62,7 @@ function gbqf_fixture_query_filters_fields() {
  */
 function gbqf_fixture_query_filters_mb_boxes( $meta_boxes ) {
 	$fields = array();
-	foreach ( array( 'mb', 'mb_multi' ) as $which ) {
+	foreach ( array( 'mb', 'mb_multi', 'mb_empty', 'mb_text' ) as $which ) {
 		$mb       = gbqf_fixture_query_filters_fields()[ $which ];
 		$fields[] = array(
 			'id'      => $mb['id'],
@@ -101,7 +101,7 @@ function gbqf_fixture_query_filters_acf_group() {
 	}
 
 	$defs = array_values(
-		array_intersect_key( gbqf_fixture_query_filters_fields(), array_flip( array( 'acf', 'acf_multi' ) ) )
+		array_intersect_key( gbqf_fixture_query_filters_fields(), array_flip( array( 'acf', 'acf_multi', 'acf_empty', 'acf_bool', 'acf_text' ) ) )
 	);
 
 	$fields = array();

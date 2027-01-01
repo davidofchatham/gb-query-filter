@@ -101,8 +101,9 @@ return array(
 	 * v20 adds the `apply` and `noajax` loops to `counts`, for the refresh before Apply (FW-10).
 	 * v21 saves the `counts` limitOptions loops without the attribute and the others
 	 * with it off, now that it is on by default (FW-10).
+	 * v22 adds the custom field controls page (`controls`, below), for FW-8.
 	 */
-	'version'       => 21,
+	'version'       => 22,
 
 	/*
 	 * Composes on core-structures for the `department` taxonomy alone (the v5
@@ -321,6 +322,50 @@ return array(
 				'cool'    => 'Cool',
 				'neutral' => 'Neutral',
 			),
+		),
+		// v22. Rendered only on the controls page; no post stores a value for them.
+		// The two selects define their own empty choice, and the text fields and the
+		// true/false field have no choices.
+		'mb_empty'  => array(
+			'id'      => 'gbqf_shape',
+			'name'    => 'GBQF Shape',
+			'type'    => 'select',
+			'options' => array(
+				''       => 'Pick a shape',
+				'round'  => 'Round',
+				'square' => 'Square',
+			),
+		),
+		'mb_text'   => array(
+			'id'      => 'gbqf_note',
+			'name'    => 'GBQF Note',
+			'type'    => 'text',
+			'options' => array(),
+		),
+		'acf_empty' => array(
+			'key'     => 'field_gbqf_style',
+			'name'    => 'gbqf_style',
+			'label'   => 'GBQF Style',
+			'type'    => 'select',
+			'choices' => array(
+				''      => 'Pick a style',
+				'plain' => 'Plain',
+				'fancy' => 'Fancy',
+			),
+		),
+		'acf_bool'  => array(
+			'key'     => 'field_gbqf_flag',
+			'name'    => 'gbqf_flag',
+			'label'   => 'GBQF Flag',
+			'type'    => 'true_false',
+			'choices' => array(),
+		),
+		'acf_text'  => array(
+			'key'     => 'field_gbqf_memo',
+			'name'    => 'gbqf_memo',
+			'label'   => 'GBQF Memo',
+			'type'    => 'text',
+			'choices' => array(),
 		),
 	),
 
@@ -624,6 +669,68 @@ return array(
 				'targetId'          => 'gbqf-am-apply',
 				'enableApplyButton' => true,
 				'applyClass'        => 'fx-am-apply',
+			),
+		),
+	),
+
+	/*
+	 * v22. The controls page: every custom field control, no loop. One filter block
+	 * per control type, each holding every field in `mb` and `acf`, because a block
+	 * shows a field with one control type only. Targets are `ctl-<type>`.
+	 *
+	 * The control each cell renders:
+	 *
+	 *   block       color   note  shape   size      finish    style     flag     memo
+	 *   auto        select  text  select  select    checkbox  select    radio    text
+	 *   select      select  text  select  select    select    select    radio    text
+	 *   radio       radio   text  radio   radio     radio     radio     radio    text
+	 *   buttons     buttons text  buttons buttons   buttons   buttons   buttons  text
+	 *   checkboxes  select  text  select  checkbox  checkbox  checkbox  radio    text
+	 *   text        text    text  text    text      text      text      radio    text
+	 *
+	 * Meta Box has no checkboxes control, so a saved `checkboxes` renders a select.
+	 *
+	 * `extra` holds two more blocks: `ctl-legacy` has only the comma-separated
+	 * attributes (with a blank and a repeated entry), and `ctl-dup` lists one field
+	 * twice, where the second control type wins.
+	 */
+	'controls'      => array(
+		'page'  => array(
+			'slug'  => 'gbqf-controls',
+			'title' => 'GBQF custom field controls',
+		),
+		'types' => array( 'auto', 'select', 'radio', 'buttons', 'checkboxes', 'text' ),
+		'mb'    => array( 'gbqf_color', 'gbqf_note', 'gbqf_shape' ),
+		'acf'   => array( 'gbqf_size', 'gbqf_finish', 'gbqf_style', 'gbqf_flag', 'gbqf_memo' ),
+		'extra' => array(
+			array(
+				'targetId'            => 'ctl-legacy',
+				'enableSearch'        => false,
+				'enableAjax'          => false,
+				'enableMetaBoxFilter' => true,
+				'metaBoxFieldId'      => 'gbqf_color, ,gbqf_shape,gbqf_color',
+				'enableAcfFilter'     => true,
+				'acfFieldId'          => 'gbqf_finish, gbqf_flag',
+			),
+			array(
+				'targetId'            => 'ctl-dup',
+				'enableSearch'        => false,
+				'enableAjax'          => false,
+				'enableMetaBoxFilter' => true,
+				'metaBoxFields'       => array(
+					array(
+						'id'          => 'gbqf_color',
+						'controlType' => 'radio',
+					),
+					array(
+						'id'          => 'gbqf_shape',
+						'controlType' => 'radio',
+					),
+					array(
+						'id'          => 'gbqf_color',
+						'controlType' => 'text',
+					),
+				),
 			),
 		),
 	),

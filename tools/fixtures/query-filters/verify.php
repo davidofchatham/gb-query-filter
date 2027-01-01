@@ -528,6 +528,28 @@ $am_page && 'publish' === $am_page->post_status
 	? $ok( "page {$manifest['applymode']['page']['slug']} carries every filter block" )
 	: $bad( "page {$manifest['applymode']['page']['slug']} is missing or lacks a filter block" );
 
+// --- v22: controls page ---------------------------------------------------------
+$ctl      = $manifest['controls'];
+$ctl_page = get_page_by_path( $ctl['page']['slug'] );
+$ctl_page && 'publish' === $ctl_page->post_status
+	&& count( $ctl['types'] ) + count( $ctl['extra'] ) === substr_count( $ctl_page->post_content, 'wp:gbqf/query-filter ' )
+	? $ok( "page {$ctl['page']['slug']} carries every filter block" )
+	: $bad( "page {$ctl['page']['slug']} is missing or lacks a filter block" );
+
+// An integration that dropped the empty choice itself would leave section 24 nothing to measure.
+$ctl_shape = rwmb_get_registry( 'field' )->get( $fields['mb_empty']['id'], 'post' );
+$ctl_style = acf_get_field( $fields['acf_empty']['name'] );
+isset( $ctl_shape['options'][''], $ctl_style['choices'][''] )
+	? $ok( 'both empty-choice fields are registered with their empty choice' )
+	: $bad( 'an empty-choice field lost its empty choice' );
+
+$ctl_flag = acf_get_field( $fields['acf_bool']['name'] );
+$ctl_memo = acf_get_field( $fields['acf_text']['name'] );
+$ctl_flag && 'true_false' === $ctl_flag['type'] && $ctl_memo && 'text' === $ctl_memo['type']
+	&& rwmb_get_registry( 'field' )->get( $fields['mb_text']['id'], 'post' )
+	? $ok( 'the true/false and text fields are registered' )
+	: $bad( 'a true/false or text field is not registered with its type' );
+
 // --- v17: result-counts page ----------------------------------------------------
 $cnt      = $manifest['counts'];
 $cnt_page = get_page_by_path( $cnt['page']['slug'] );

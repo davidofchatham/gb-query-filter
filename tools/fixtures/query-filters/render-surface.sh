@@ -1547,6 +1547,130 @@ AR=$(fetch "gbqfx_constrain=1&$(scoped "${AR_TARGET}" '%5Bmeta%5D%5Bgbqf_color%5
 expect "${AR}" "${M_INHERIT}" 2 'inherit: replaying a constrained query does not narrow it'
 cnt "${AR}" "${AR_TARGET}" 'category[gbqf-fixture=2]' 'inherit: counts of a filtered, constrained query'
 
+# ---------------------------------------------------------------------------
+# 24. Every custom field control (FW-8, blueprint v22).
+#
+# One filter block per control type, each holding the same eight fields, no loop.
+# The expected control per cell is tabled in manifest.php `controls`. The label
+# of the unfiltered choice is never read, only its empty value.
+#
+# The selection rows send one value per field, first as a plain parameter and
+# then as a list. Both filter a loop the same way, so both must show in every
+# control: the value sent, whatever the control. A list of two shows both in a
+# checkbox set and the first elsewhere.
+# ---------------------------------------------------------------------------
+CTL_PAGE='gbqf-controls'
+CTL_TYPES='auto select radio buttons checkboxes text'
+CTL_FIELDS='color note shape size finish style flag memo'
+
+echo ""
+echo "24. custom field controls (page: /${CTL_PAGE}/)"
+
+# ctl <body> <block> <field>  — that control's inputs, one per line, each after
+# its option label if it has one, or its select with the options.
+ctl(){
+    printf '%s' "${1}" | grep -o -E "(<label class=\"[^\"]*\">)?<(input|select)[^>]* name=\"gbqf\[ctl-${2}\]\[meta\]\[gbqf_${3}\](\[\])?\"[^>]*>(<option[^>]*>[^<]*</option>)*" || true
+}
+
+# kind <control>  — which control it is.
+kind(){
+    case "${1}" in
+        *gbqf-filter-button*)   echo buttons ;;
+        *'type="radio"'*)       echo radio ;;
+        *'type="checkbox"'*)    echo checkbox ;;
+        *'type="text"'*)        echo text ;;
+        *'<select'*)            echo select ;;
+        *)                      echo none ;;
+    esac
+}
+
+# picked <control>  — its selected values, comma-separated, empty ones left out.
+picked(){
+    printf '%s' "${1}" \
+        | grep -o -E "<input type=\"text\"[^>]*>|<[^>]* (checked|selected)=[^>]*>" \
+        | sed -E 's/.* value="([^"]*)".*/\1/' | grep -v '^$' | paste -sd, - || true
+}
+
+# kinds <body> <block> <expected, in CTL_FIELDS order>
+kinds(){
+    local got='' f
+    for f in ${CTL_FIELDS}; do got="${got}$(kind "$(ctl "${1}" "${2}" "${f}")") "; done
+    [ "${got% }" = "${3}" ] \
+        && ok "controls: '${2}' renders ${3}" \
+        || bad "controls: '${2}' expected \"${3}\", got \"${got% }\""
+}
+
+CTL=$(fetch '' "${CTL_PAGE}")
+kinds "${CTL}" auto       'select text select select checkbox select radio text'
+kinds "${CTL}" select     'select text select select select select radio text'
+kinds "${CTL}" radio      'radio text radio radio radio radio radio text'
+kinds "${CTL}" buttons    'buttons text buttons buttons buttons buttons buttons text'
+kinds "${CTL}" checkboxes 'select text select checkbox checkbox checkbox radio text'
+kinds "${CTL}" text       'text text text text text text radio text'
+kinds "${CTL}" legacy     'select none select none checkbox none radio none'
+kinds "${CTL}" dup        'text none radio none none none none none'
+
+check_refs "${CTL}" 'controls page'
+
+# A group named by nothing has no reference for check_refs to find, so count them.
+n=$(count_re "${CTL}" 'class="gbqf-filter-field ')
+fors=$(count_re "${CTL}" '<label for="[^"]*" class="gbqf-filter-label"')
+ids=$(count_re "${CTL}" '<label id="[^"]*" class="gbqf-filter-label"')
+groups=$(count_re "${CTL}" 'role="group" aria-labelledby="gbqf[0-9]+_(mb|acf)_')
+{ [ "${n}" = 54 ] && [ $((fors + ids)) = "${n}" ] && [ "${ids}" = "${groups}" ]; } \
+    && ok "controls: every field is labeled (${fors} by for, ${ids} named groups)" \
+    || bad "controls: expected 54 labeled fields, got ${n} fields, ${fors} for, ${ids} label ids, ${groups} named groups"
+
+# all_picked <body> <label> <finish in checkbox sets> <field=value>...
+all_picked(){
+    local body="${1}" label="${2}" multi="${3}" t pair f want c got wrong=''
+    shift 3
+    for t in ${CTL_TYPES}; do
+        for pair in "${@}"; do
+            f="${pair%%=*}"; want="${pair#*=}"
+            c=$(ctl "${body}" "${t}" "${f}")
+            [ "${f}" != finish ] || [ "$(kind "${c}")" != checkbox ] || want="${multi}"
+            got=$(picked "${c}")
+            [ "${got}" = "${want}" ] || wrong="${wrong} ${t}/${f}=\"${got}\""
+        done
+    done
+    [ -z "${wrong}" ] && ok "controls: ${label}" || bad "controls: ${label}, but:${wrong}"
+}
+
+all_picked "${CTL}" 'nothing is selected without a filter' '' color= note= shape= size= finish= style= flag= memo=
+
+VALUES='color=blue note=hello shape=round size=large finish=gloss style=plain flag=0 memo=hello'
+one=''; list=''
+for t in ${CTL_TYPES}; do
+    for pair in ${VALUES}; do
+        one="${one}&$(scoped "ctl-${t}" "%5Bmeta%5D%5Bgbqf_${pair%%=*}%5D" "${pair#*=}")"
+        list="${list}&$(scoped "ctl-${t}" "%5Bmeta%5D%5Bgbqf_${pair%%=*}%5D%5B%5D" "${pair#*=}")"
+    done
+    list="${list}&$(scoped "ctl-${t}" '%5Bmeta%5D%5Bgbqf_finish%5D%5B%5D' 'satin')"
+done
+
+CTL_ONE=$(fetch "${one#&}" "${CTL_PAGE}")
+# shellcheck disable=SC2086
+all_picked "${CTL_ONE}" 'a plain value shows in every control' 'gloss' ${VALUES}
+CTL_LIST=$(fetch "${list#&}" "${CTL_PAGE}")
+# shellcheck disable=SC2086
+all_picked "${CTL_LIST}" 'a listed value shows in every control' 'gloss,satin' ${VALUES}
+
+# The field's own empty choice filters nothing, as the unfiltered choice does.
+for pair in 'select 1' 'radio 1' 'buttons 1' 'checkboxes 0'; do
+    t="${pair% *}"; want="${pair#* }"
+    n=$(count_re "$(ctl "${CTL}" "${t}" style)" 'value=""')
+    [ "${n}" = "${want}" ] \
+        && ok "controls: '${t}' offers ${n} empty choice(s) for a field that defines its own" \
+        || bad "controls: '${t}' offers ${n} empty choices for a field that defines its own, expected ${want}"
+done
+for t in select radio buttons; do
+    n=$(count_re "$(ctl "${CTL}" "${t}" shape)" 'value=""')
+    [ "${n}" = 1 ] \
+        && ok "controls: Meta Box '${t}' offers one empty choice for a field that defines its own" \
+        || bad "controls: Meta Box '${t}' offers ${n} empty choices, expected 1"
+done
+
 echo ""
 if [ "${FAIL}" -gt 0 ]; then
     echo -e "\033[31m[X]\033[0m ${FAIL} failed, ${PASS} passed"

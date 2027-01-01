@@ -679,6 +679,35 @@ foreach ( $manifest['applymode']['blocks'] as $am_attrs ) {
 $upsert_page( $manifest['applymode']['page'], wp_slash( implode( "\n\n", $am_blocks ) ) );
 
 // ---------------------------------------------------------------------------
+// v22. The controls page: one filter block per control type, no loop.
+// ---------------------------------------------------------------------------
+$ctl        = $manifest['controls'];
+$ctl_blocks = array();
+foreach ( $ctl['types'] as $ctl_type ) {
+	$ctl_entry    = static function ( $id ) use ( $ctl_type ) {
+		return array(
+			'id'          => $id,
+			'controlType' => $ctl_type,
+		);
+	};
+	$ctl_blocks[] = array(
+		'targetId'            => 'ctl-' . $ctl_type,
+		'enableSearch'        => false,
+		'enableAjax'          => false,
+		'buttonClass'         => 'fx-btn',
+		'enableMetaBoxFilter' => true,
+		'metaBoxFields'       => array_map( $ctl_entry, $ctl['mb'] ),
+		'enableAcfFilter'     => true,
+		'acfFields'           => array_map( $ctl_entry, $ctl['acf'] ),
+	);
+}
+$ctl_markup = array();
+foreach ( array_merge( $ctl_blocks, $ctl['extra'] ) as $ctl_attrs ) {
+	$ctl_markup[] = '<!-- wp:gbqf/query-filter ' . wp_json_encode( $ctl_attrs, JSON_HEX_TAG ) . ' /-->';
+}
+$upsert_page( $ctl['page'], wp_slash( implode( "\n\n", $ctl_markup ) ) );
+
+// ---------------------------------------------------------------------------
 // v17. The result-counts page: its own terms and posts, then one loop per case.
 // ---------------------------------------------------------------------------
 $cnt     = $manifest['counts'];
